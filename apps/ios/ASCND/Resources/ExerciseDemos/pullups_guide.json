@@ -1,0 +1,187 @@
+{
+  "schema": 1,
+  "primary": [
+    "lats"
+  ],
+  "secondary": [
+    "biceps",
+    "traps",
+    "delt_rear"
+  ],
+  "stand": "pullup_bar",
+  "shadow": [
+    1.0,
+    1.0
+  ],
+  "heights": {
+    "angle": 5.4,
+    "front": 5.3,
+    "side": 5.3,
+    "back": 5.3
+  },
+  "steps": [
+    {
+      "id": "whole",
+      "view": "angle",
+      "height": 5.8,
+      "lines": [],
+      "text": {
+        "en": {
+          "title": "Watch the whole rep",
+          "body": "Main muscle: lats. Also working: biceps, mid back, rear delts. Pull up firmly, lower slowly."
+        },
+        "es": {
+          "title": "Mira la repetición completa",
+          "body": "Músculo principal: dorsales. También trabajan: bíceps, espalda media, hombro posterior. Sube con decisión y baja despacio."
+        },
+        "vi": {
+          "title": "Xem trọn động tác",
+          "body": "Cơ chính: xô. Cơ phụ: tay trước, lưng giữa, vai sau. Kéo người lên, siết xô, rồi hạ chậm hết tay."
+        }
+      }
+    },
+    {
+      "id": "hang",
+      "view": "front",
+      "height": 5.8,
+      "pause": 0.2,
+      "lines": [
+        {
+          "from": {
+            "joint": "shoulder"
+          },
+          "to": {
+            "joint": "wrist"
+          },
+          "style": "solid",
+          "dots": [
+            true,
+            true
+          ],
+          "mirror": true
+        }
+      ],
+      "text": {
+        "en": {
+          "title": "Start from a full hang",
+          "body": "Palms face forward. Hands a little wider than your shoulders, arms straight."
+        },
+        "es": {
+          "title": "Empieza colgado del todo",
+          "body": "Palmas al frente. Manos un poco más anchas que los hombros, brazos rectos."
+        },
+        "vi": {
+          "title": "Treo thẳng tay",
+          "body": "Lòng bàn tay hướng ra trước, nắm rộng hơn vai một chút."
+        }
+      }
+    },
+    {
+      "id": "blades",
+      "view": "back",
+      "height": 5.8,
+      "pause": 0.7,
+      "lines": [
+        {
+          "from": {
+            "joint": "neck"
+          },
+          "to": {
+            "joint": "shoulder"
+          },
+          "style": "solid",
+          "dots": [
+            true,
+            true
+          ],
+          "mirror": true
+        }
+      ],
+      "text": {
+        "en": {
+          "title": "Shoulders down first",
+          "body": "Draw your shoulder blades down, then bend your elbows. Keep your shoulders away from your ears."
+        },
+        "es": {
+          "title": "Primero baja los hombros",
+          "body": "Lleva las escápulas abajo y luego dobla los codos. Hombros lejos de las orejas."
+        },
+        "vi": {
+          "title": "Hạ vai trước, kéo sau",
+          "body": "Kéo vai xuống xa tai rồi mới gập khuỷu. Xô vào việc, không phải tay trước."
+        }
+      }
+    },
+    {
+      "id": "elbows",
+      "view": "front",
+      "height": 5.8,
+      "pause": 1.9,
+      "lines": [
+        {
+          "from": {
+            "joint": "shoulder"
+          },
+          "to": {
+            "joint": "elbow"
+          },
+          "style": "solid",
+          "dots": [
+            true,
+            true
+          ],
+          "mirror": true
+        }
+      ],
+      "text": {
+        "en": {
+          "title": "Drive your elbows down",
+          "body": "Think of bringing your elbows to your ribs, not of pulling with your hands."
+        },
+        "es": {
+          "title": "Lleva los codos abajo",
+          "body": "Piensa en llevar los codos a las costillas, no en tirar con las manos."
+        },
+        "vi": {
+          "title": "Kéo khuỷu về túi quần",
+          "body": "Nghĩ là kéo bằng khuỷu, bàn tay chỉ móc vào xà. Cảm nhận xô siết lại."
+        }
+      }
+    },
+    {
+      "id": "top",
+      "view": "angle",
+      "height": 5.8,
+      "pause": 1.9,
+      "lines": [
+        {
+          "from": {
+            "joint": "hip"
+          },
+          "to": {
+            "joint": "shoulder"
+          },
+          "style": "solid",
+          "dots": [
+            true,
+            true
+          ]
+        }
+      ],
+      "text": {
+        "en": {
+          "title": "Chin over the bar",
+          "body": "Chest open, do not stretch your neck. No swinging or kicking for momentum."
+        },
+        "es": {
+          "title": "Barbilla sobre la barra",
+          "body": "Pecho abierto, sin estirar el cuello. Sin balanceo ni patadas para coger impulso."
+        },
+        "vi": {
+          "title": "Cằm qua xà là xong rep",
+          "body": "Ngực mở, không rướn cổ. Không đung đưa, không đá chân lấy đà."
+        }
+      }
+    }
+  ]
+}

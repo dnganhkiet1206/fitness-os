@@ -1,0 +1,57 @@
+{
+  "schema_version": 1,
+  "exercise_id": "band_pull_apart",
+  "exercise_name": "Band Pull-Apart",
+  "exercise_category": "upper_body_pull",
+  "equipment": [
+    "resistance_band"
+  ],
+  "primary_muscles": [
+    "deltoid_posterior",
+    "trapezius"
+  ],
+  "secondary_muscles": [
+    "infraspinatus"
+  ],
+  "stabilizing_muscles": [
+    "rectus_abdominis"
+  ],
+  "motion_source_id": "solved_figure_pose_v1",
+  "motion_source_type": "MANUAL_KEYFRAME",
+  "motion_source_license": "Original motion solved by figure/pullapart.py in this repository. No third-party motion data, no motion capture, no generated video.",
+  "motion_source_verification": "UNVERIFIED — NOT APPROVED FOR PRODUCTION",
+  "app_demo": {
+    "title": "Band Pull-Apart",
+    "family_label": "band_pull_apart (nhân vật tự nặn)",
+    "figure_only": true,
+    "note": "28/12: bản chuẩn, lòng bàn tay úp, kéo ngang ngực; chưa có huấn luyện viên duyệt",
+    "review": null,
+    "aliases": [
+      "band pull-apart",
+      "band pull apart",
+      "band pull-aparts",
+      "band pull aparts",
+      "resistance band pull-apart",
+      "resistance band pull apart"
+    ],
+    "catalog_order": 9,
+    "duration_s": 4.2
+  },
+  "motion_provenance": [
+    {
+      "what": "motion",
+      "source": "figure/pullapart.py (this repository): the arms sweep round the figure's own shoulders; the end is where the straight band meets the chest",
+      "license": "original work of this repository"
+    },
+    {
+      "what": "hands in front at shoulder height, nearly straight arms, arms out to a T with the band at the chest, slow return",
+      "source": "YouTube 'How to Do Band Pull Aparts: A Guide from Physical Therapists' (Hinge Health, bYsgk9SrJ48, frames at 18.5-28 s) and 'Band Pull Apart' (Functional Bodybuilding, MnDpmNYUjbc, frames at 0.6-9.6 s)",
+      "license": "facts (watched only, nothing downloaded or copied)"
+    },
+    {
+      "what": "muscles and hand position: in the horizontal pull-apart, palms down gave the highest mean activity of the posterior deltoid (48 % MVC) and middle trapezius (62 % MVC); no slack in the band at the start",
+      "source": "Fukunaga et al. 2022, Int J Sports Phys Ther 17(3):400-408, PMC8975561 (methods and table 1 read; 10 men)",
+      "license": "facts"
+    }
+  ]
+}

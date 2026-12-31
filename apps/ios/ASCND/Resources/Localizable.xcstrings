@@ -14978,6 +14978,75 @@
         }
       }
     },
+    "mr.spatial.a11y": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Room depth"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chiều sâu của phòng"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Profundidad de la sala"
+          }
+        }
+      }
+    },
+    "mr.spatial.off": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Off"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tắt"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Desactivada"
+          }
+        }
+      }
+    },
+    "mr.spatial.on": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "On"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bật"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Activada"
+          }
+        }
+      }
+    },
     "mr.walk.a11y": {
       "extractionState": "manual",
       "localizations": {
@@ -70066,6 +70135,167 @@
         }
       }
     },
+    "eg.figure.phase.close": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Return"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Về chậm"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vuelve"
+          }
+        }
+      }
+    },
+    "eg.figure.phase.open": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pull apart"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kéo ra"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abre"
+          }
+        }
+      }
+    },
+    "eg.figure.phase.pull": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pull"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kéo"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tira"
+          }
+        }
+      }
+    },
+    "eg.figure.phase.push": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Push"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đẩy"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Empuja"
+          }
+        }
+      }
+    },
+    "eg.figure.phase.ready": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ready"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sẵn sàng"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Listo"
+          }
+        }
+      }
+    },
+    "eg.figure.phase.squeeze": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Squeeze"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Siết"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aprieta"
+          }
+        }
+      }
+    },
+    "eg.figure.phase.together": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bring together"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Khép"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Junta"
+          }
+        }
+      }
+    },
     "eg.figure.phase.up": {
       "extractionState": "manual",
       "localizations": {
@@ -70319,25 +70549,94 @@
         }
       }
     },
+    "eg.demo3d.legend.infraspinatus": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rotator cuff"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chóp xoay vai"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Manguito rotador"
+          }
+        }
+      }
+    },
     "eg.demo3d.legend.pectoralisMajor": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Pectoralis major"
+            "value": "Chest"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Pectoral mayor"
+            "value": "Pecho"
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cơ ngực lớn"
+            "value": "Ngực"
+          }
+        }
+      }
+    },
+    "eg.demo3d.legend.pectoralisMajorClavicular": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Upper chest"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pecho superior"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ngực trên"
+          }
+        }
+      }
+    },
+    "eg.demo3d.legend.pectoralisMajorSternocostal": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mid & lower chest"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pecho medio e inferior"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ngực giữa, dưới"
           }
         }
       }
@@ -70348,19 +70647,157 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Anterior deltoid"
+            "value": "Front delts"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Deltoides anterior"
+            "value": "Hombro anterior"
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cơ delta trước"
+            "value": "Vai trước"
+          }
+        }
+      }
+    },
+    "eg.demo3d.legend.gastrocnemius": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Calves"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gemelos"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bắp chân"
+          }
+        }
+      }
+    },
+    "eg.demo3d.legend.gastrocnemiusMedial": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Inner calves"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gemelo interno"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bắp chân trong"
+          }
+        }
+      }
+    },
+    "eg.demo3d.legend.gastrocnemiusLateral": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Outer calves"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gemelo externo"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bắp chân ngoài"
+          }
+        }
+      }
+    },
+    "eg.demo3d.legend.soleus": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lower calves"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sóleo"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bắp chân dưới"
+          }
+        }
+      }
+    },
+    "eg.demo3d.legend.brachialis": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Brachialis"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Braquial"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tay trước ngoài"
+          }
+        }
+      }
+    },
+    "eg.demo3d.legend.brachioradialis": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Forearms"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Antebrazos"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cẳng tay"
           }
         }
       }
@@ -70371,19 +70808,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Triceps brachii"
+            "value": "Triceps"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tríceps braquial"
+            "value": "Tríceps"
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cơ tam đầu"
+            "value": "Tay sau"
           }
         }
       }
@@ -70705,7 +71142,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cơ nhị đầu"
+            "value": "Tay trước"
           }
         }
       }
@@ -70728,7 +71165,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cơ cẳng tay"
+            "value": "Cẳng tay"
           }
         }
       }
@@ -70739,7 +71176,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Quadriceps"
+            "value": "Quads"
           }
         },
         "es": {
@@ -70751,7 +71188,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cơ tứ đầu đùi"
+            "value": "Đùi trước"
           }
         }
       }
@@ -70774,7 +71211,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cơ mông lớn"
+            "value": "Mông"
           }
         }
       }
@@ -70785,7 +71222,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Adductors"
+            "value": "Inner thighs"
           }
         },
         "es": {
@@ -70797,7 +71234,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cơ khép đùi"
+            "value": "Đùi trong"
           }
         }
       }
@@ -70814,13 +71251,13 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Erectores espinales"
+            "value": "Zona lumbar"
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cơ dựng sống"
+            "value": "Lưng dưới"
           }
         }
       }
@@ -70837,13 +71274,13 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Deltoides lateral"
+            "value": "Hombro lateral"
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cơ delta giữa"
+            "value": "Vai giữa"
           }
         }
       }
@@ -70854,19 +71291,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Middle & lower trapezius"
+            "value": "Mid back"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Trapecio medio e inferior"
+            "value": "Espalda media"
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cơ thang giữa, dưới"
+            "value": "Lưng giữa"
           }
         }
       }
@@ -70883,13 +71320,13 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Isquiotibiales"
+            "value": "Isquios"
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cơ đùi sau"
+            "value": "Đùi sau"
           }
         }
       }
@@ -70906,13 +71343,13 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dorsal ancho"
+            "value": "Dorsales"
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cơ lưng xô"
+            "value": "Xô"
           }
         }
       }
@@ -70929,13 +71366,13 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Deltoides posterior"
+            "value": "Hombro posterior"
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cơ delta sau"
+            "value": "Vai sau"
           }
         }
       }
@@ -70946,19 +71383,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Serratus anterior"
+            "value": "Serratus"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Serrato anterior"
+            "value": "Serrato"
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cơ răng trước"
+            "value": "Răng cưa (sườn)"
           }
         }
       }
@@ -70981,7 +71418,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cơ bắp chân"
+            "value": "Bắp chân"
           }
         }
       }
@@ -70992,19 +71429,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Infraspinatus, teres minor"
+            "value": "Rotator cuff"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Infraespinoso, redondo menor"
+            "value": "Manguito rotador"
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cơ dưới gai, tròn bé"
+            "value": "Chóp xoay vai"
           }
         }
       }
@@ -71337,7 +71774,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Upper trapezius"
+            "value": "Upper traps"
           }
         },
         "es": {
@@ -71349,7 +71786,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cơ thang trên"
+            "value": "Cầu vai"
           }
         }
       }
@@ -71372,7 +71809,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cơ trám"
+            "value": "Lưng giữa (cơ trám)"
           }
         }
       }
@@ -71389,13 +71826,13 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Recto abdominal"
+            "value": "Abdomen"
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cơ bụng thẳng"
+            "value": "Bụng"
           }
         }
       }

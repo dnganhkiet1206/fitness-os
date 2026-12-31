@@ -54,15 +54,15 @@
       "text": {
         "en": {
           "title": "Watch the whole rep",
-          "body": "Feel your chest. Go down slowly, push the floor away firmly."
+          "body": "Main muscle: chest. Also working: front delts, triceps. Go down slowly, push the floor away firmly."
         },
         "es": {
           "title": "Mira la repetición completa",
-          "body": "Siente el pecho. Baja despacio y empuja el suelo con decisión."
+          "body": "Músculo principal: pecho. También trabajan: hombro anterior, tríceps. Baja despacio y empuja el suelo con decisión."
         },
         "vi": {
           "title": "Xem trọn động tác",
-          "body": "Tập trung vào ngực. Hạ người chậm, đẩy sàn dứt khoát."
+          "body": "Cơ chính: ngực. Cơ phụ: vai trước, tay sau. Hạ người chậm, rồi đẩy mạnh sàn để lên."
         }
       }
     },
@@ -88,15 +88,15 @@
       "text": {
         "en": {
           "title": "One straight line",
-          "body": "Head to heels stay in line. Squeeze your glutes and abs so your back does not sag."
+          "body": "Head to heels stay in line. Brace your core and squeeze your glutes so your back does not sag."
         },
         "es": {
           "title": "Una línea recta",
-          "body": "De la cabeza a los talones, en línea. Aprieta glúteos y abdomen para no hundir la espalda."
+          "body": "De la cabeza a los talones, en línea. Aprieta el core y los glúteos para no hundir la espalda."
         },
         "vi": {
-          "title": "Thân thẳng một đường",
-          "body": "Từ đầu tới gót luôn thẳng hàng. Siết mông và bụng để lưng không võng."
+          "title": "Người thẳng như tấm ván",
+          "body": "Gồng core, siết mông. Lưng không võng, mông không chổng."
         }
       }
     },
@@ -145,7 +145,7 @@
         },
         "vi": {
           "title": "Tay rộng hơn vai một chút",
-          "body": "Đặt hai bàn tay ngoài vai một chút, ngón tay hướng về trước."
+          "body": "Bàn tay đặt ngang ngực, ngón tay hướng ra trước."
         }
       }
     },
@@ -176,11 +176,11 @@
         },
         "es": {
           "title": "Codos hacia atrás",
-          "body": "Mantén los codos a unos 45 grados del cuerpo, no rectos hacia los lados."
+          "body": "Mantén los codos a unos 45 grados del cuerpo, sin abrirlos en cruz."
         },
         "vi": {
-          "title": "Khuỷu chếch về sau",
-          "body": "Giữ khuỷu cách thân khoảng 45 độ, không bè thẳng sang hai bên."
+          "title": "Khuỷu chếch 45 độ",
+          "body": "Nhìn từ trên xuống, tay và thân giống mũi tên. Bè ngang thành chữ T dễ đau vai."
         }
       }
     },
@@ -217,8 +217,8 @@
           "body": "Baja hasta que el pecho quede justo sobre el suelo y sube todo el cuerpo a la vez."
         },
         "vi": {
-          "title": "Ngực xuống gần sàn",
-          "body": "Hạ tới khi ngực gần chạm sàn, rồi đẩy cả người lên cùng lúc."
+          "title": "Ngực gần chạm sàn",
+          "body": "Xuống hết cỡ mới tính một rep. Lên thì cả người lên cùng lúc."
         }
       }
     }

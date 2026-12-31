@@ -94,6 +94,11 @@
       "what": "muscle roles (target -> primary, synergists -> secondary, stabilizers -> stabilizing)",
       "source": "ExRx https://exrx.net/WeightExercises/Biceps/DBCurl",
       "license": "facts"
+    },
+    {
+      "what": "figure version (28/12/2026): palms up the whole way, elbows by the ribs, stops before the shoulders",
+      "source": "figure/curl.py (this repository), solved from the figure's own lengths; technique checked against YouTube MC2pnJ7l59U (watched only, nothing downloaded or copied)",
+      "license": "original work of this repository; facts"
     }
   ],
   "exercise_phases": [
@@ -307,7 +312,7 @@
   "app_demo": {
     "title": "Dumbbell Biceps Curl",
     "family_label": "curl",
-    "note": null,
+    "note": "28/12: dựng lại trên nhân vật tự nặn, bản chuẩn (không phải biến thể); chưa có huấn luyện viên duyệt",
     "review": {
       "date": "16/11",
       "checked": [

@@ -1,0 +1,50 @@
+{
+  "schema_version": 1,
+  "exercise_id": "straight_arm_pulldown",
+  "exercise_name": "Straight-Arm Pulldown",
+  "exercise_category": "upper_body_pull",
+  "equipment": [
+    "cable_machine"
+  ],
+  "primary_muscles": [
+    "latissimus_dorsi"
+  ],
+  "secondary_muscles": [
+    "triceps_brachii",
+    "deltoid_posterior"
+  ],
+  "stabilizing_muscles": [
+    "rectus_abdominis"
+  ],
+  "motion_source_id": "solved_figure_pose_v1",
+  "motion_source_type": "MANUAL_KEYFRAME",
+  "motion_source_license": "Original motion solved by figure/straightarm.py in this repository. No third-party motion data, no motion capture, no generated video.",
+  "motion_source_verification": "UNVERIFIED — NOT APPROVED FOR PRODUCTION",
+  "app_demo": {
+    "title": "Straight-Arm Pulldown",
+    "family_label": "straight_arm_pulldown (nhân vật tự nặn)",
+    "figure_only": true,
+    "note": "29/12: bản chuẩn trên máy cáp với thanh thẳng, nắm sấp rộng hơn vai một chút; chưa có huấn luyện viên duyệt",
+    "review": null,
+    "aliases": [
+      "straight-arm pulldown",
+      "straight arm pulldown",
+      "straight-arm pulldowns",
+      "straight arm lat pulldown"
+    ],
+    "catalog_order": 52,
+    "duration_s": 4.3
+  },
+  "motion_provenance": [
+    {
+      "what": "motion",
+      "source": "figure/straightarm.py (this repository): every pose is solved from the lengths of the hand-made figure",
+      "license": "original work of this repository"
+    },
+    {
+      "what": "standing an arm length from the tower, trunk tipped forward a little and still, overhand grip, one soft bend of the elbows kept throughout, bar in one arc from eye level to the thighs, slow return",
+      "source": "YouTube r34PR1mxzmU (Bodybuilding.com, Straight-Arm Pulldown); athleanx.com, totalshape.com, setforset.com, masterclass.com and inspireusafoundation.org straight-arm pulldown (search summaries)",
+      "license": "facts (read or watched only, nothing downloaded or copied)"
+    }
+  ]
+}

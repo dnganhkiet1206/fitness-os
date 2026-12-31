@@ -1,0 +1,55 @@
+{
+  "schema": 1,
+  "id": "incline_dumbbell_flyes",
+  "title": "Incline Dumbbell Flyes",
+  "family_label": "incline_dumbbell_flyes (nhân vật tự nặn)",
+  "aliases": [
+    "incline dumbbell flyes",
+    "incline dumbbell fly",
+    "incline dumbbell flye",
+    "incline fly"
+  ],
+  "usdz": null,
+  "loop": null,
+  "poster": "incline_dumbbell_flyes_poster",
+  "duration_s": 5.0,
+  "camera": {
+    "position": null,
+    "target": null
+  },
+  "legend": [
+    {
+      "hex": "#E8552B",
+      "name_key": "eg.demo3d.legend.pectoralisMajorClavicular",
+      "role_key": "eg.demo3d.legend.primary"
+    },
+    {
+      "hex": "#F2A33A",
+      "name_key": "eg.demo3d.legend.pectoralisMajorSternocostal",
+      "role_key": "eg.demo3d.legend.secondary"
+    },
+    {
+      "hex": "#F2A33A",
+      "name_key": "eg.demo3d.legend.deltoidAnterior",
+      "role_key": "eg.demo3d.legend.secondary"
+    }
+  ],
+  "roles": {
+    "primary": [
+      "pectoralis_major_clavicular"
+    ],
+    "secondary": [
+      "pectoralis_major_sternocostal",
+      "deltoid_anterior"
+    ],
+    "stabilizing": [
+      "rectus_abdominis"
+    ]
+  },
+  "focus_prefix": null,
+  "motion": null,
+  "full_prefix": null,
+  "review": null,
+  "note": "29/12: bản chuẩn, ghế nghiêng 45 độ, hạ tới khi bắp tay ngang vai; chưa có huấn luyện viên duyệt",
+  "modules": {}
+}

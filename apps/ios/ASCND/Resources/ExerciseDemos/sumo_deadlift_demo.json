@@ -1,0 +1,67 @@
+{
+  "schema": 1,
+  "id": "sumo_deadlift",
+  "title": "Sumo Deadlift",
+  "family_label": "sumo_deadlift (nhân vật tự nặn)",
+  "aliases": [
+    "sumo deadlift",
+    "barbell sumo deadlift",
+    "sumo deadlifts"
+  ],
+  "usdz": null,
+  "loop": null,
+  "poster": "sumo_deadlift_poster",
+  "duration_s": 4.6,
+  "camera": {
+    "position": null,
+    "target": null
+  },
+  "legend": [
+    {
+      "hex": "#E8552B",
+      "name_key": "eg.demo3d.legend.gluteusMaximus",
+      "role_key": "eg.demo3d.legend.primary"
+    },
+    {
+      "hex": "#E8552B",
+      "name_key": "eg.demo3d.legend.quadriceps",
+      "role_key": "eg.demo3d.legend.primary"
+    },
+    {
+      "hex": "#F2A33A",
+      "name_key": "eg.demo3d.legend.adductors",
+      "role_key": "eg.demo3d.legend.secondary"
+    },
+    {
+      "hex": "#F2A33A",
+      "name_key": "eg.demo3d.legend.hamstrings",
+      "role_key": "eg.demo3d.legend.secondary"
+    },
+    {
+      "hex": "#F2A33A",
+      "name_key": "eg.demo3d.legend.erectorSpinae",
+      "role_key": "eg.demo3d.legend.secondary"
+    }
+  ],
+  "roles": {
+    "primary": [
+      "gluteus_maximus",
+      "quadriceps"
+    ],
+    "secondary": [
+      "adductors",
+      "hamstrings",
+      "erector_spinae"
+    ],
+    "stabilizing": [
+      "rectus_abdominis",
+      "trapezius_upper"
+    ]
+  },
+  "focus_prefix": null,
+  "motion": null,
+  "full_prefix": null,
+  "review": null,
+  "note": "29/12: bản chuẩn, chân rộng gần gấp đôi vai, mũi chân xoay 40 độ, tay bên trong gối; chưa có huấn luyện viên duyệt",
+  "modules": {}
+}

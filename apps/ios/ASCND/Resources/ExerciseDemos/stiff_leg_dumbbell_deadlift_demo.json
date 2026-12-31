@@ -52,7 +52,7 @@
     },
     {
       "hex": "#6FA7C9",
-      "name_key": "eg.demo3d.legend.rhomboids",
+      "name_key": "eg.demo3d.legend.trapezius",
       "role_key": "eg.demo3d.legend.stabilizer"
     },
     {
@@ -90,7 +90,7 @@
     ],
     "remaining": []
   },
-  "note": null,
+  "note": "28/12: dựng lại trên nhân vật tự nặn, bản chuẩn (không phải biến thể); chưa có huấn luyện viên duyệt",
   "modules": {
     "tempo": "stiff_leg_dumbbell_deadlift_tempo"
   }

@@ -36,11 +36,6 @@
       "role_key": "eg.demo3d.legend.primary"
     },
     {
-      "hex": "#E8552B",
-      "name_key": "eg.demo3d.legend.rhomboids",
-      "role_key": "eg.demo3d.legend.primary"
-    },
-    {
       "hex": "#F2A33A",
       "name_key": "eg.demo3d.legend.deltoidPosterior",
       "role_key": "eg.demo3d.legend.secondary"
@@ -105,7 +100,7 @@
   "motion": "bent_over_two_dumbbell_row_motion",
   "full_prefix": "bent_over_two_dumbbell_row_full",
   "review": null,
-  "note": "Kiệt 14–15/11: sai tư thế. Làm lại theo 2 video YouTube người thật + Garage Gym Reviews, PowerliftingTechnique, Muscle & Strength: thân gập ~52° và giữ nguyên, gối hơi gập, lưng thẳng, cổ trung tính; khuỷu sát thân kéo về phía hông, tạ lên ngang eo. QA 17/17. Chờ Kiệt xem lại",
+  "note": "28/12: dựng lại trên nhân vật tự nặn, bản chuẩn (không phải biến thể); chưa có huấn luyện viên duyệt",
   "modules": {
     "tempo": "bent_over_two_dumbbell_row_tempo"
   }

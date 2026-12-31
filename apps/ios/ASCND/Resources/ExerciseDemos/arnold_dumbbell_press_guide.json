@@ -1,0 +1,149 @@
+{
+  "schema": 1,
+  "primary": [
+    "delt_front",
+    "delt_side"
+  ],
+  "secondary": [
+    "triceps",
+    "traps"
+  ],
+  "equipment": "dumbbell_12kg",
+  "pair": true,
+  "stand": "shoulder_bench",
+  "center": -0.12,
+  "shadow": [
+    1.2,
+    1.5
+  ],
+  "steps": [
+    {
+      "id": "whole",
+      "view": "angle",
+      "height": 4.4,
+      "lines": [],
+      "text": {
+        "en": {
+          "title": "Watch the whole rep",
+          "body": "Main muscles: front delts, side delts. Also working: triceps, traps. Turn your hands as you press, lower slowly along the same path."
+        },
+        "es": {
+          "title": "Mira la repetición completa",
+          "body": "Músculos principales: hombro anterior, hombro lateral. También trabajan: tríceps, trapecios. Gira las manos mientras empujas y baja despacio por el mismo camino."
+        },
+        "vi": {
+          "title": "Xem trọn động tác",
+          "body": "Cơ chính: vai trước, vai giữa. Cơ phụ: tay sau, cầu vai. Vừa đẩy vừa xoay tay, xuống tạ chậm theo đúng đường cũ."
+        }
+      }
+    },
+    {
+      "id": "start",
+      "view": "angle",
+      "height": 3.4,
+      "pause": 0.2,
+      "lines": [
+        {
+          "from": {
+            "joint": "elbow"
+          },
+          "to": {
+            "joint": "wrist"
+          },
+          "style": "solid",
+          "dots": [
+            true,
+            true
+          ],
+          "mirror": true
+        }
+      ],
+      "text": {
+        "en": {
+          "title": "Start in front of your chin",
+          "body": "Palms facing you, elbows in front of your body, forearms upright."
+        },
+        "es": {
+          "title": "Empieza frente a la barbilla",
+          "body": "Palmas hacia ti, codos delante del cuerpo, antebrazos verticales."
+        },
+        "vi": {
+          "title": "Bắt đầu: tạ trước cằm",
+          "body": "Lòng bàn tay quay vào mặt, khuỷu tay ở trước người. Giống điểm cuối của bài Curl."
+        }
+      }
+    },
+    {
+      "id": "turn",
+      "view": "front",
+      "height": 4.0,
+      "pause": 1.0,
+      "lines": [
+        {
+          "from": {
+            "joint": "elbow"
+          },
+          "to": {
+            "joint": "wrist"
+          },
+          "style": "solid",
+          "dots": [
+            true,
+            true
+          ],
+          "mirror": true
+        }
+      ],
+      "text": {
+        "en": {
+          "title": "Open and turn",
+          "body": "Bring your elbows out to the sides while your palms turn forward. One smooth motion, no jerking."
+        },
+        "es": {
+          "title": "Abre y gira",
+          "body": "Lleva los codos a los lados mientras giras las palmas al frente. Un solo movimiento, sin tirones."
+        },
+        "vi": {
+          "title": "Mở khuỷu, xoay tay",
+          "body": "Đưa khuỷu sang hai bên, lòng bàn tay xoay dần ra trước. Làm liền một mạch, không khựng."
+        }
+      }
+    },
+    {
+      "id": "top",
+      "view": "front",
+      "height": 4.2,
+      "pause": 2.3,
+      "lines": [
+        {
+          "from": {
+            "joint": "shoulder"
+          },
+          "to": {
+            "joint": "wrist"
+          },
+          "style": "dotted",
+          "dots": [
+            true,
+            true
+          ],
+          "mirror": true
+        }
+      ],
+      "text": {
+        "en": {
+          "title": "Finish over your shoulders",
+          "body": "Palms face forward, the dumbbells come close without touching. Keep your back on the pad."
+        },
+        "es": {
+          "title": "Termina sobre los hombros",
+          "body": "Palmas al frente, las mancuernas se acercan sin tocarse. La espalda sigue en el respaldo."
+        },
+        "vi": {
+          "title": "Đẩy thẳng lên trên vai",
+          "body": "Lên hết cỡ thì lòng bàn tay hướng ra trước. Gồng core, lưng không rời ghế."
+        }
+      }
+    }
+  ]
+}

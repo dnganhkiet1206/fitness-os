@@ -1,0 +1,55 @@
+{
+  "schema": 1,
+  "id": "smith_machine_squat",
+  "title": "Smith Machine Squat",
+  "family_label": "smith_machine_squat (nhân vật tự nặn)",
+  "aliases": [
+    "smith machine squat",
+    "smith squat",
+    "smith machine squats",
+    "smith machine back squat"
+  ],
+  "usdz": null,
+  "loop": null,
+  "poster": "smith_machine_squat_poster",
+  "duration_s": 4.4,
+  "camera": {
+    "position": null,
+    "target": null
+  },
+  "legend": [
+    {
+      "hex": "#E8552B",
+      "name_key": "eg.demo3d.legend.quadriceps",
+      "role_key": "eg.demo3d.legend.primary"
+    },
+    {
+      "hex": "#E8552B",
+      "name_key": "eg.demo3d.legend.gluteusMaximus",
+      "role_key": "eg.demo3d.legend.primary"
+    },
+    {
+      "hex": "#F2A33A",
+      "name_key": "eg.demo3d.legend.adductors",
+      "role_key": "eg.demo3d.legend.secondary"
+    }
+  ],
+  "roles": {
+    "primary": [
+      "quadriceps",
+      "gluteus_maximus"
+    ],
+    "secondary": [
+      "adductors"
+    ],
+    "stabilizing": [
+      "rectus_abdominis"
+    ]
+  },
+  "focus_prefix": null,
+  "motion": null,
+  "full_prefix": null,
+  "review": null,
+  "note": "29/12: bản chuẩn trên máy Smith, thanh trên cơ cầu vai, chân trước thanh; chưa có huấn luyện viên duyệt",
+  "modules": {}
+}

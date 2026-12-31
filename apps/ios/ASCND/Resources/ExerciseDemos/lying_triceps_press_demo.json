@@ -1,0 +1,43 @@
+{
+  "schema": 1,
+  "id": "lying_triceps_press",
+  "title": "Lying Triceps Press",
+  "family_label": "lying_triceps_press (nhân vật tự nặn)",
+  "aliases": [
+    "lying triceps press",
+    "skull crusher",
+    "skullcrusher",
+    "barbell skull crusher",
+    "lying triceps extension"
+  ],
+  "usdz": null,
+  "loop": null,
+  "poster": "lying_triceps_press_poster",
+  "duration_s": 4.6,
+  "camera": {
+    "position": null,
+    "target": null
+  },
+  "legend": [
+    {
+      "hex": "#E8552B",
+      "name_key": "eg.demo3d.legend.tricepsBrachii",
+      "role_key": "eg.demo3d.legend.primary"
+    }
+  ],
+  "roles": {
+    "primary": [
+      "triceps_brachii"
+    ],
+    "secondary": [],
+    "stabilizing": [
+      "rectus_abdominis"
+    ]
+  },
+  "focus_prefix": null,
+  "motion": null,
+  "full_prefix": null,
+  "review": null,
+  "note": "29/12: biến thể đòn thẳng (danh mục ghi đòn EZ), ghế phẳng, hạ tới ngay trên trán; chưa có huấn luyện viên duyệt",
+  "modules": {}
+}

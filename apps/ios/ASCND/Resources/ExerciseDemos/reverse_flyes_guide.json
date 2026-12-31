@@ -1,0 +1,160 @@
+{
+  "schema": 1,
+  "primary": [
+    "delt_rear"
+  ],
+  "secondary": [
+    "traps"
+  ],
+  "equipment": "dumbbell_12kg",
+  "pair": true,
+  "heights": {
+    "angle": 4.8,
+    "front": 5.0,
+    "side": 4.2,
+    "back": 5.0
+  },
+  "steps": [
+    {
+      "id": "whole",
+      "view": "angle",
+      "height": 4.8,
+      "lines": [],
+      "text": {
+        "en": {
+          "title": "Watch the whole rep",
+          "body": "Main muscle: rear delts. Also working: mid back. No bench needed. Go light: open wide, squeeze, lower slowly."
+        },
+        "es": {
+          "title": "Mira la repetición completa",
+          "body": "Músculo principal: hombro posterior. También trabaja: espalda media. Sin banco. Usa poco peso: abre, aprieta y baja despacio."
+        },
+        "vi": {
+          "title": "Xem trọn động tác",
+          "body": "Cơ chính: vai sau. Cơ phụ: lưng giữa. Mở tay sang hai bên, siết vai sau, rồi hạ chậm. Đi tạ nhẹ."
+        }
+      }
+    },
+    {
+      "id": "hinge",
+      "view": "side",
+      "height": 4.0,
+      "pause": 0.2,
+      "lines": [
+        {
+          "from": {
+            "joint": "hip"
+          },
+          "to": {
+            "joint": "shoulder"
+          },
+          "style": "solid",
+          "dots": [
+            true,
+            true
+          ]
+        }
+      ],
+      "text": {
+        "en": {
+          "title": "Hinge with a flat back",
+          "body": "Hips back, knees soft. Keep your body still for the whole set, no bouncing."
+        },
+        "es": {
+          "title": "Inclínate con la espalda recta",
+          "body": "Cadera atrás, rodillas algo flexionadas. Mantén el cuerpo quieto, sin rebotes."
+        },
+        "vi": {
+          "title": "Cúi người, lưng thẳng",
+          "body": "Đẩy mông ra sau, gối hơi cong. Giữ yên thân người cả set."
+        }
+      }
+    },
+    {
+      "id": "elbow",
+      "view": "front",
+      "height": 5.0,
+      "pause": 0.9,
+      "lines": [
+        {
+          "from": {
+            "joint": "shoulder"
+          },
+          "to": {
+            "joint": "elbow"
+          },
+          "style": "solid",
+          "dots": [
+            true,
+            true
+          ],
+          "mirror": true
+        },
+        {
+          "from": {
+            "joint": "elbow"
+          },
+          "to": {
+            "joint": "wrist"
+          },
+          "style": "solid",
+          "dots": [
+            true,
+            true
+          ],
+          "mirror": true
+        }
+      ],
+      "text": {
+        "en": {
+          "title": "Palms face each other",
+          "body": "Dumbbells run along your body, thumbs forward. Keep the same slight elbow bend as you open."
+        },
+        "es": {
+          "title": "Palmas enfrentadas",
+          "body": "Las mancuernas van a lo largo del cuerpo, pulgares al frente. Mantén el codo un poco doblado al abrir."
+        },
+        "vi": {
+          "title": "Cầm tạ dọc theo người",
+          "body": "Hai lòng bàn tay quay vào nhau, ngón cái hướng ra trước. Khuỷu hơi cong và giữ nguyên."
+        }
+      }
+    },
+    {
+      "id": "top",
+      "view": "back",
+      "height": 5.0,
+      "pause": 1.5,
+      "lines": [
+        {
+          "from": {
+            "joint": "shoulder"
+          },
+          "to": {
+            "joint": "elbow"
+          },
+          "style": "solid",
+          "dots": [
+            true,
+            true
+          ],
+          "mirror": true
+        }
+      ],
+      "text": {
+        "en": {
+          "title": "Stop at shoulder height",
+          "body": "Draw your shoulder blades together gently, no shrugging. Lower slowly."
+        },
+        "es": {
+          "title": "Detente a la altura del hombro",
+          "body": "Junta suavemente las escápulas, sin encoger los hombros. Baja despacio."
+        },
+        "vi": {
+          "title": "Mở tới khi tay ngang vai",
+          "body": "Nghĩ là đẩy tạ ra xa nhau, không giật lên. Vai không rụt lên tai."
+        }
+      }
+    }
+  ]
+}

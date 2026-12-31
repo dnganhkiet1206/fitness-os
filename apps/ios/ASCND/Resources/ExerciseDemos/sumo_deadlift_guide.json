@@ -1,0 +1,165 @@
+{
+  "schema": 1,
+  "primary": [
+    "glutes",
+    "quads"
+  ],
+  "secondary": [
+    "adductors",
+    "hams",
+    "lower_back"
+  ],
+  "equipment": "barbell_60kg",
+  "heights": {
+    "angle": 4.8,
+    "front": 4.8,
+    "side": 4.4,
+    "back": 4.8
+  },
+  "steps": [
+    {
+      "id": "whole",
+      "view": "angle",
+      "height": 4.8,
+      "lines": [],
+      "text": {
+        "en": {
+          "title": "Watch the whole rep",
+          "body": "Main muscles: glutes, quads. Also working: inner thighs, hamstrings, lower back. Push the floor away, keep the bar close, stand tall, lower under control."
+        },
+        "es": {
+          "title": "Mira la repetición completa",
+          "body": "Músculos principales: glúteos, cuádriceps. También trabajan: aductores, isquios, zona lumbar. Empuja el suelo, la barra cerca, ponte de pie y baja con control."
+        },
+        "vi": {
+          "title": "Xem trọn động tác",
+          "body": "Cơ chính: mông, đùi trước. Cơ phụ: đùi trong, đùi sau, lưng dưới. Đạp sàn đứng lên, rồi hạ thanh xuống có kiểm soát."
+        }
+      }
+    },
+    {
+      "id": "stance",
+      "view": "front",
+      "height": 4.6,
+      "pause": 0.2,
+      "lines": [
+        {
+          "from": {
+            "joint": "hip"
+          },
+          "to": {
+            "joint": "knee"
+          },
+          "style": "solid",
+          "dots": [
+            true,
+            true
+          ],
+          "mirror": true
+        },
+        {
+          "from": {
+            "joint": "knee"
+          },
+          "to": {
+            "joint": "ankle"
+          },
+          "style": "solid",
+          "dots": [
+            true,
+            true
+          ],
+          "mirror": true
+        }
+      ],
+      "text": {
+        "en": {
+          "title": "Wide stance, toes out",
+          "body": "Hands inside your knees, about shoulder-width. Push your knees out over your toes."
+        },
+        "es": {
+          "title": "Piernas abiertas, puntas afuera",
+          "body": "Manos por dentro de las rodillas, al ancho de hombros. Empuja las rodillas hacia las puntas."
+        },
+        "vi": {
+          "title": "Chân rộng, tay nắm bên trong",
+          "body": "Mũi chân xoay ra ngoài, gối mở theo mũi chân. Tay thẳng, nắm giữa hai chân."
+        }
+      }
+    },
+    {
+      "id": "back",
+      "view": "side",
+      "height": 4.4,
+      "pause": 1.0,
+      "lines": [
+        {
+          "from": {
+            "joint": "hip"
+          },
+          "to": {
+            "joint": "shoulder"
+          },
+          "style": "solid",
+          "dots": [
+            true,
+            true
+          ]
+        }
+      ],
+      "text": {
+        "en": {
+          "title": "Keep your back flat",
+          "body": "Your trunk is more upright than in a regular deadlift. Chest open, brace before you pull."
+        },
+        "es": {
+          "title": "Espalda siempre recta",
+          "body": "El torso va más erguido que en el peso muerto normal. Pecho abierto, abdomen firme antes de tirar."
+        },
+        "vi": {
+          "title": "Gồng core rồi mới kéo",
+          "body": "Ngực mở, lưng thẳng, người dựng hơn Deadlift thường. Đừng giật thanh."
+        }
+      }
+    },
+    {
+      "id": "path",
+      "view": "side",
+      "height": 4.4,
+      "pause": 1.8,
+      "fade_equipment": true,
+      "lines": [
+        {
+          "from": {
+            "joint": "bar"
+          },
+          "to": {
+            "joint": "bar",
+            "axis": {
+              "y": 0
+            }
+          },
+          "style": "dotted",
+          "dots": [
+            true,
+            false
+          ]
+        }
+      ],
+      "text": {
+        "en": {
+          "title": "Bar close to your legs",
+          "body": "Knees and hips open together. Stand tall at the top and squeeze your glutes, do not lean back."
+        },
+        "es": {
+          "title": "Barra pegada a las piernas",
+          "body": "Rodillas y cadera se abren a la vez. Arriba ponte recto y aprieta los glúteos, sin inclinarte atrás."
+        },
+        "vi": {
+          "title": "Đạp sàn, siết mông",
+          "body": "Thanh sát chân, gối và hông duỗi cùng lúc. Đứng thẳng là xong rep, không ngả ra sau."
+        }
+      }
+    }
+  ]
+}

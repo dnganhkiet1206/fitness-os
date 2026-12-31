@@ -1,0 +1,155 @@
+{
+  "schema": 1,
+  "primary": [
+    "triceps"
+  ],
+  "secondary": [
+    "chest",
+    "delt_front"
+  ],
+  "equipment": "barbell_60kg",
+  "stand": "flat_bench",
+  "center": 0.1,
+  "shadow": [
+    1.5,
+    2.2
+  ],
+  "heights": {
+    "angle": 4.8,
+    "front": 5.0,
+    "side": 4.4,
+    "back": 5.0
+  },
+  "steps": [
+    {
+      "id": "whole",
+      "view": "angle",
+      "height": 4.8,
+      "lines": [],
+      "text": {
+        "en": {
+          "title": "Watch the whole rep",
+          "body": "Main muscle: triceps. Also working: chest, front delts. Lower the bar slowly, press until your arms are straight."
+        },
+        "es": {
+          "title": "Mira la repetición completa",
+          "body": "Músculo principal: tríceps. También trabajan: pecho, hombro anterior. Baja la barra despacio y empuja hasta estirar los brazos."
+        },
+        "vi": {
+          "title": "Xem trọn động tác",
+          "body": "Cơ chính: tay sau. Cơ phụ: ngực, vai trước. Hạ thanh chậm, rồi đẩy lên tới khi tay thẳng."
+        }
+      }
+    },
+    {
+      "id": "grip",
+      "view": "front",
+      "height": 4.6,
+      "pause": 0.2,
+      "lines": [
+        {
+          "from": {
+            "joint": "shoulder"
+          },
+          "to": {
+            "joint": "wrist"
+          },
+          "style": "solid",
+          "dots": [
+            true,
+            true
+          ],
+          "mirror": true
+        }
+      ],
+      "text": {
+        "en": {
+          "title": "Hands shoulder-width apart",
+          "body": "Any narrower can hurt your wrists. Wrap your thumbs around the bar."
+        },
+        "es": {
+          "title": "Manos al ancho de hombros",
+          "body": "Más estrecho puede dañar las muñecas. Rodea la barra con los pulgares."
+        },
+        "vi": {
+          "title": "Nắm rộng bằng vai",
+          "body": "Hẹp hơn không ăn tay sau nhiều hơn, chỉ đau cổ tay. Ngón cái vòng qua thanh."
+        }
+      }
+    },
+    {
+      "id": "tuck",
+      "view": "angle",
+      "height": 4.4,
+      "pause": 2.4,
+      "lines": [
+        {
+          "from": {
+            "joint": "elbow"
+          },
+          "to": {
+            "joint": "wrist"
+          },
+          "style": "solid",
+          "dots": [
+            true,
+            true
+          ]
+        }
+      ],
+      "text": {
+        "en": {
+          "title": "Tuck your elbows",
+          "body": "They travel down close to your sides, not flaring out. That keeps the work in your triceps."
+        },
+        "es": {
+          "title": "Codos cerca del cuerpo",
+          "body": "Bajan junto a los costados, sin abrirse. Así trabajan más los tríceps."
+        },
+        "vi": {
+          "title": "Khép khuỷu gần sườn",
+          "body": "Khuỷu gần người hơn Bench Press thường. Khuỷu bè ra thì ngực làm thay tay sau."
+        }
+      }
+    },
+    {
+      "id": "touch",
+      "view": "side",
+      "height": 4.2,
+      "pause": 2.4,
+      "fade_equipment": true,
+      "lines": [
+        {
+          "from": {
+            "joint": "bar"
+          },
+          "to": {
+            "joint": "bar",
+            "axis": {
+              "y": 0
+            }
+          },
+          "style": "dotted",
+          "dots": [
+            true,
+            false
+          ]
+        }
+      ],
+      "text": {
+        "en": {
+          "title": "Touch your lower chest lightly",
+          "body": "Touch, then press back up over your shoulders. Do not bounce the bar."
+        },
+        "es": {
+          "title": "Toca suave el pecho bajo",
+          "body": "Toca y empuja de nuevo sobre los hombros. No rebotes la barra."
+        },
+        "vi": {
+          "title": "Chạm nhẹ ngực dưới",
+          "body": "Chạm rồi đẩy lên trên vai, siết tay sau. Không nảy thanh trên ngực."
+        }
+      }
+    }
+  ]
+}

@@ -2,10 +2,13 @@
 import bpy, sys, os, json, math
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path[:0] = [HERE, HERE + '/../stills']; sys.dont_write_bytecode = True
 import numpy as np, logo
+from parts import PARTS, part
 from mathutils import Vector as V, Matrix as M
 C = json.load(open(sys.argv[-1])); s = bpy.context.scene; b, sh = bpy.data.objects['Figure'], bpy.data.objects['Shorts']
 MARK = HERE + '/../../../apps/ios/ASCND/Resources/Assets.xcassets/BrandMark.imageset/brand-mark-light.png'
 for ob in (b, sh): ob.modifiers.clear(); ob.parent = None
+for g in [g for g in C.get('lit', ()) if g in PARTS]:
+    n = len(b.data.vertices); co, v = np.empty(n * 3), np.empty(n, np.float32); b.data.vertices.foreach_get('co', co); b.data.attributes['lit_' + PARTS[g]].data.foreach_get('value', v); b.data.attributes.new('lit_' + g, 'FLOAT', 'POINT').data.foreach_set('value', part(g, co.reshape(-1, 3), v).astype(np.float32))
 def mat(name, c, ro, lit=(), glow=.35, hot=(.85, .13, .02), mark=False):
     m = bpy.data.materials.new(name); m.use_nodes = True; nt = m.node_tree; p = [x for x in nt.nodes if x.type == 'BSDF_PRINCIPLED'][0]; p.inputs['Base Color'].default_value = (*c, 1); p.inputs['Roughness'].default_value = ro; add = None; col = None
     for n in lit:
@@ -37,7 +40,61 @@ if C.get('cache'):
 if C.get('set'):                                  # things that stand still: {"blend": path from this folder, "objects": [...]}
     with bpy.data.libraries.load(os.path.join(HERE, C['set']['blend'])) as (a, t): t.objects = C['set']['objects']
     for ob in t.objects: s.collection.objects.link(ob)
+if C.get('stand'):                                # a bench of the app: {"stand": path of its usdz}
+    had = set(bpy.data.objects); bpy.ops.wm.usd_import(filepath=C['stand']); bpy.context.view_layer.update()
+    for ob in [x for x in bpy.data.objects if x not in had]:
+        if ob.type != 'MESH': continue
+        q = M(((1, 0, 0, 0), (0, 0, -1, 0), (0, 1, 0, 0), (0, 0, 0, 1))) @ ob.matrix_world; ob.parent = None; ob.matrix_world = q; ob.name not in s.collection.objects and s.collection.objects.link(ob)
+    for ob in [x for x in bpy.data.objects if x not in had and x.type != 'MESH']: bpy.data.objects.remove(ob)
+def app_model(path):
+    """The meshes of one of the app's models, z up again."""
+    had = set(bpy.data.objects); bpy.ops.wm.usd_import(filepath=path); bpy.context.view_layer.update(); new = [x for x in bpy.data.objects if x not in had]; keep = []
+    for ob in new:
+        if ob.type == 'MESH': q = M(((1, 0, 0, 0), (0, 0, -1, 0), (0, 1, 0, 0), (0, 0, 0, 1))) @ ob.matrix_world; ob.parent = None; ob.matrix_world = q; ob.name not in s.collection.objects and s.collection.objects.link(ob); keep.append(ob)
+    for ob in new:
+        if ob.type != 'MESH': bpy.data.objects.remove(ob)
+    return keep
+cable = None
+if C.get('cable'):                                # the exercise's cable machine, from its CABLE: {"cable": "pulldown"}; same rule as the app: the load rises by as much as the cable is pulled out
+    import importlib; EX = importlib.import_module(C['cable']); cable = EX.CABLE; root = HERE + '/../../../apps/ios/ASCND/Resources/ExerciseDemos/equipment_'; at_ = V(cable.get('at', (0, 0, 0)))
+    if not C.get('no_tower'):
+        for ob in app_model(root + cable['tower'] + '.usdz'): ob.location += at_
+    LOAD = [] if C.get('no_tower') else app_model(root + cable['load'] + '.usdz'); TOOL = app_model(root + cable['bar'] + '.usdz'); steel = mat('steel', (.35, .35, .36), .35); WIRE = []
+    for ob in LOAD: ob.location += at_
+    L0, T0 = [ob.location.copy() for ob in LOAD], [ob.location.copy() for ob in TOOL]
+    for k in (0, 1): c_ = bpy.data.meshes.new('wire'); bm_ = __import__('bmesh').new(); __import__('bmesh').ops.create_cone(bm_, cap_ends=True, segments=16, radius1=.0032, radius2=.0032, depth=1.); bm_.to_mesh(c_); c_.materials.append(steel); w_ = bpy.data.objects.new('wire', c_); s.collection.objects.link(w_); WIRE.append(w_)
+def pull(f):
+    hook = lambda i: V(EX.frame(i)[1]) + V(cable['hook']); out = V(cable['pulley']) + at_; c = V(EX.frame(f)[1]); h = hook(f); up = max((out - h).length - (out - hook(0)).length, 0); load = V(cable['drop']) + at_; low = V((load.x, load.y, cable['top'] + up))
+    for ob, q in zip(TOOL, T0): ob.location = q + c
+    for ob, q in zip(LOAD, L0): ob.location = q + V((0, 0, up))
+    for w_, p_, q_ in ((WIRE[0], h, out), (WIRE[1], low, load)): w_.matrix_world = M.Translation((p_ + q_) / 2) @ (q_ - p_).to_track_quat('Z', 'Y').to_matrix().to_4x4() @ M.Diagonal((1, 1, (q_ - p_).length, 1))
+    WIRE[1].hide_render = bool(C.get('no_tower'))
+band = None
+if C.get('band'):                                 # the exercise's own band, drawn from its strip(): {"band": "pullapart"}
+    import importlib; EX = importlib.import_module(C['band']); band = bpy.data.objects.new('Band', bpy.data.meshes.new('Band')); s.collection.objects.link(band); BM = mat('band', (.62, .60, .56), .55)
+def draw(f):
+    _, P, Q = EX.grip(f); X, Wd, wi, th = EX.strip(P, Q); N = np.cross(np.gradient(X, axis=0), Wd); N /= np.linalg.norm(N, axis=1, keepdims=True); n = len(X); k = 12; a = np.arange(k) / k * 2 * np.pi
+    c, d_ = (np.sign(g(a)) * np.abs(g(a)) ** .5 for g in (np.cos, np.sin)); R = X[:, None] + Wd[:, None] * (wi[:, None] / 2 * c)[..., None] + N[:, None] * (th[:, None] / 2 * d_)[..., None]; V_, F_ = [], []
+    for sg in (1, -1):
+        o = len(V_); V_ += [(x * sg, y, z) for x, y, z in R.reshape(-1, 3)]; F_ += [(o + i * k + j, o + i * k + (j + 1) % k, o + (i + 1) * k + (j + 1) % k, o + (i + 1) * k + j)[::sg] for i in range(n - 1) for j in range(k)] + [tuple(range(o + (n - 1) * k, o + n * k))]
+    me = bpy.data.meshes.new('Band'); me.from_pydata(V_, [], F_); me.materials.append(BM); me.shade_smooth(); band.data = me
+pair = []
+if C.get('dumbbells'):                            # the exercise's own pair, placed by its marks(): {"dumbbells": "curl"}
+    import importlib; EX = importlib.import_module(C['dumbbells']); had = set(bpy.data.objects); bpy.ops.wm.usd_import(filepath=HERE + '/../../../apps/ios/ASCND/Resources/ExerciseDemos/equipment_%s.usdz' % getattr(EX, 'TOOL', 'dumbbell_12kg'))
+    new = [x for x in bpy.data.objects if x not in had and x.type == 'MESH']; src = new[0]
+    bpy.context.view_layer.update(); ms = [x.matrix_world.copy() for x in new]
+    for x, m in zip(new, ms): x.data = x.data.copy(); x.data.transform(m); x.data.transform(M([[1, 0, 0, 0], [0, 0, -1, 0], [0, 1, 0, 0], [0, 0, 0, 1]])); x.parent = None; x.matrix_basis.identity()   # the file is y-up
+    bpy.context.view_layer.update()
+    if len(new) > 1: bpy.ops.object.select_all(action='DESELECT'); [x.select_set(True) for x in new]; bpy.context.view_layer.objects.active = src; bpy.ops.object.join()
+    for g in (1, -1)[:1 if getattr(EX, "ONE", False) else 2]: x = bpy.data.objects.new("Dumbbell", src.data); s.collection.objects.link(x); pair.append((g, x))
+    for x in set(bpy.data.objects) - had - {x for _, x in pair}: bpy.data.objects.remove(x)
+def hold(f):
+    c, a, p = EX.marks(f)
+    for g, x in pair: q = np.array([g, 1, 1]); a_, p_ = a * q, p * q; m = np.eye(4); m[:3, 0], m[:3, 1], m[:3, 2], m[:3, 3] = a_, np.cross(p_, a_), p_, c * q; x.matrix_world = M(m.tolist())
 def put(f):
+    if band: draw(f)
+    if cable: pull(f)
+    if pair: hold(f)
     i = np.clip(np.searchsorted(fr, f), 1, len(fr) - 1); t = (f - fr[i - 1]) / (fr[i] - fr[i - 1]); a0, a1, a2, a3 = max(i - 2, 0), i - 1, i, min(i + 1, len(fr) - 1)
     cr = lambda X: .5 * (2 * X[a1] + (X[a2] - X[a0]) * t + (2 * X[a0] - 5 * X[a1] + 4 * X[a2] - X[a3]) * t ** 2 + (3 * X[a1] - X[a0] - 3 * X[a2] + X[a3]) * t ** 3)
     for ob, X in ((b, BO), (sh, SH)): ob.data.vertices.foreach_set('co', cr(X).astype(np.float32).ravel()); ob.data.update()

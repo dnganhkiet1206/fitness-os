@@ -1,0 +1,50 @@
+{
+  "schema": 1,
+  "id": "standing_biceps_cable_curl",
+  "title": "Standing Biceps Cable Curl",
+  "family_label": "standing_biceps_cable_curl (nhân vật tự nặn)",
+  "aliases": [
+    "standing biceps cable curl",
+    "cable curl",
+    "cable curls",
+    "cable biceps curl",
+    "cable bicep curl"
+  ],
+  "usdz": null,
+  "loop": null,
+  "poster": "standing_biceps_cable_curl_poster",
+  "duration_s": 4.2,
+  "camera": {
+    "position": null,
+    "target": null
+  },
+  "legend": [
+    {
+      "hex": "#E8552B",
+      "name_key": "eg.demo3d.legend.bicepsBrachii",
+      "role_key": "eg.demo3d.legend.primary"
+    },
+    {
+      "hex": "#F2A33A",
+      "name_key": "eg.demo3d.legend.forearms",
+      "role_key": "eg.demo3d.legend.secondary"
+    }
+  ],
+  "roles": {
+    "primary": [
+      "biceps_brachii"
+    ],
+    "secondary": [
+      "forearm_muscles"
+    ],
+    "stabilizing": [
+      "rectus_abdominis"
+    ]
+  },
+  "focus_prefix": null,
+  "motion": null,
+  "full_prefix": null,
+  "review": null,
+  "note": "29/12: bản chuẩn trên máy cáp, ròng rọc thấp, thanh thẳng nắm ngửa rộng bằng vai; chưa có huấn luyện viên duyệt",
+  "modules": {}
+}

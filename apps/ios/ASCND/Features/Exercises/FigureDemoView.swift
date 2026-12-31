@@ -31,7 +31,6 @@
     var onFullGuide: (() -> Void)?
 
     @Environment(\.dismiss) private var dismiss
-    @Environment(\.colorScheme) private var scheme
     @Environment(\.locale) private var locale
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var player = FigurePlayer()
@@ -47,9 +46,11 @@
     @State private var pinched: CGFloat = 1
     @State private var ticks: EventSubscription?
 
-    /// Cam của app trên nút và thanh tua; chữ trắng trên nền này đạt tương phản 4,5.
-    private static let ember = Color(red: 0.77, green: 0.26, blue: 0.11)
-    private static let spark = Color(red: 0.91, green: 0.33, blue: 0.17)
+    /// Màu nhấn của mọi màn tập luyện. Cam chỉ dành cho cơ đang làm việc.
+    private static let accent = WorkoutsHomeView.accent
+
+    /// Màu cơ phụ trên nhân vật (`FigureSkin.metal`, `second`).
+    private static let secondaryTint = Color(red: 0.93, green: 0.70, blue: 0.36)
 
     private var current: FigureGuide.Step? { pack.flatMap { $0.guide.steps.indices.contains(step) ? $0.guide.steps[step] : nil } }
 
@@ -59,7 +60,7 @@
       } else {
         ZStack(alignment: .bottom) {
           room
-          if pack != nil { guideLines }
+          if pack != nil, stage != nil { guideLines }
           sheet
         }
         .overlay(alignment: .top) { header }
@@ -67,7 +68,9 @@
         .coordinateSpace(.named("figure"))
         .dynamicTypeSize(...DynamicTypeSize.accessibility1)
         .loadTask { await load() }
-        .onChange(of: scheme) { _, _ in Task { await rebuild() } }
+        // Một phòng tối cho cả hai chế độ (Kiệt 28/12): nền sáng làm người than chì tương phản quá mạnh.
+        .environment(\.colorScheme, .dark)
+        .preferredColorScheme(.dark)
       }
     }
 
@@ -77,9 +80,7 @@
     // MARK: phòng
 
     private var backdrop: some View {
-      let c: [Color] = scheme == .dark
-        ? [Color(white: 0.44), Color(white: 0.305), Color(white: 0.215)]
-        : [Color(red: 0.98, green: 0.98, blue: 0.97), Color(red: 0.89, green: 0.88, blue: 0.865), Color(red: 0.81, green: 0.80, blue: 0.78)]
+      let c = [Color(white: 0.44), Color(white: 0.305), Color(white: 0.215)]
       return LinearGradient(colors: c, startPoint: .topTrailing, endPoint: .bottomLeading).ignoresSafeArea()
     }
 
@@ -109,7 +110,7 @@
       .onGeometryChange(for: CGSize.self) { $0.size } action: { player.size = $0 }
       .ignoresSafeArea()
       .gesture(turn.simultaneously(with: zoom))
-      .simultaneousGesture(TapGesture(count: 2).onEnded { if let current { face(current.view, height: current.height) } })
+      .simultaneousGesture(TapGesture(count: 2).onEnded { if let current { face(current.view, height: current.height, focus: current.focus) } })
       .accessibilityElement()
       .accessibilityLabel(Text(verbatim: "\(name), \(String(localized: "eg.demo3d.alt"))"))
       .accessibilityAdjustableAction { d in
@@ -136,35 +137,27 @@
     private var zoom: some Gesture {
       MagnifyGesture()
         .onChanged { v in
-          player.goal.height = min(max(player.goal.height * Float(pinched / v.magnification), FigurePlayer.heights.lowerBound), FigurePlayer.heights.upperBound)
+          player.zoom(by: Float(v.magnification / pinched), at: v.startLocation)
           pinched = v.magnification
         }
-        .onEnded { _ in pinched = 1 }
+        .onEnded { _ in pinched = 1; player.endZoom() }
     }
 
     /// Đường hướng dẫn vẽ trên người, đi theo khớp; ẩn khi người dùng xoay sang góc khác.
     private var guideLines: some View {
       // reduce-motion: chỉ vẽ theo đồng hồ của động tác; bật Giảm chuyển động thì đồng hồ dừng sẵn, người dùng tự bấm chạy
       TimelineView(.animation(paused: current?.lines.isEmpty != false || facing != current?.view)) { _ in
-        // Tính điểm ở đây (main actor); Canvas chỉ vẽ.
+        // Nét vẽ (Path), không dùng Canvas: Canvas phủ cả màn phải vẽ lại mọi điểm ảnh mỗi khung, trên iPhone 16 Pro Max
+        // kéo giao diện từ 120 xuống 60–80 khung/giây (đo 29/12/2026).
         let marks = marks()
-        let dark = scheme == .dark
-        Canvas { g, _ in
-          for m in marks {
-            let path = Path { $0.move(to: m.a); $0.addLine(to: m.b) }
-            if m.dotted {
-              let style = { (w: CGFloat) in StrokeStyle(lineWidth: w, lineCap: .round, dash: [0.5, 7]) }
-              g.stroke(path, with: .color((dark ? Color.black : .white).opacity(0.55)), style: style(5))
-              g.stroke(path, with: .color(dark ? .white : .black), style: style(2.4))
-            } else {
-              g.stroke(path, with: .color(.white), style: StrokeStyle(lineWidth: 3.5, lineCap: .round))
-            }
-          }
-          for p in marks.flatMap(\.dots) {
-            let dot = Path(ellipseIn: CGRect(x: p.x - 5.5, y: p.y - 5.5, width: 11, height: 11))
-            g.fill(dot, with: .color(.white))
-            g.stroke(dot, with: .color(Self.spark), lineWidth: 3)
-          }
+        let solid = Self.path(marks.filter { !$0.dotted }), dotted = Self.path(marks.filter(\.dotted))
+        let dots = Path { p in
+          for d in marks.flatMap(\.dots) { p.addEllipse(in: CGRect(x: d.x - 3, y: d.y - 3, width: 6, height: 6)) }
+        }
+        ZStack {
+          dotted.stroke(.white.opacity(0.7), style: StrokeStyle(lineWidth: 1.5, lineCap: .round, dash: [0.5, 5]))
+          solid.stroke(.white.opacity(0.9), style: StrokeStyle(lineWidth: 1.5, lineCap: .round))
+          dots.fill(.white)
         }
       }
       .ignoresSafeArea()
@@ -173,6 +166,10 @@
     }
 
     private struct Mark { let a: CGPoint; let b: CGPoint; let dotted: Bool; let dots: [CGPoint] }
+
+    private static func path(_ marks: [Mark]) -> Path {
+      Path { p in for m in marks { p.move(to: m.a); p.addLine(to: m.b) } }
+    }
 
     private func marks() -> [Mark] {
       guard let pack, let current, facing == current.view else { return [] }
@@ -196,13 +193,26 @@
     private var header: some View {
       HStack(spacing: DS.Spacing.sm) {
         round("xmark", label: "common.close") { dismiss() }
-        Text(verbatim: name)
-          .font(DS.TextStyle.title2)
-          .foregroundStyle(DS.Color.foreground.swiftUI)
-          .lineLimit(2)
-          .minimumScaleFactor(0.8)
-          .frame(maxWidth: .infinity, alignment: .leading)
-          .accessibilityAddTraits(.isHeader)
+        // Cùng kiểu đầu trang với màn đang tập: tên và dòng phụ ở giữa, nút tròn hai bên.
+        VStack(spacing: 1) {
+          Text(verbatim: name)
+            .font(DS.TextStyle.headline)
+            .foregroundStyle(DS.Color.foreground.swiftUI)
+            .lineLimit(2)
+            .multilineTextAlignment(.center)
+            .minimumScaleFactor(0.85)
+            .accessibilityAddTraits(.isHeader)
+          if !muscles.isEmpty {
+            muscleLine(muscles, role: "eg.demo3d.legend.primary", strong: true)
+          }
+          // Luôn chừa sẵn chỗ: bấm nút thì tên hiện ra, nhân vật không bị xê dịch.
+          if !secondaryMuscles.isEmpty {
+            muscleLine(secondaryMuscles, role: "eg.demo3d.legend.secondary", strong: false)
+              .opacity(showSecondary ? 1 : 0)
+              .accessibilityHidden(!showSecondary)
+          }
+        }
+        .frame(maxWidth: .infinity)
         if let onFullGuide { round("book", label: "eg.demo3d.fullGuide", action: onFullGuide) }
         if pack?.guide.secondary.isEmpty == false {
           round("square.3.layers.3d", label: showSecondary ? "eg.demo3d.hideSecondary" : "eg.demo3d.showSecondary", tint: showSecondary ? DS.Color.metricOrange.swiftUI : nil) {
@@ -214,6 +224,66 @@
       .padding(.horizontal, DS.Spacing.md)
       .padding(.top, DS.Spacing.xs)
       .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).maxY } action: { player.headY = $0 }
+    }
+
+    /// "Vai trước · Vai giữa": cơ chính của bài.
+    private var muscles: String {
+      (ExerciseDemo3D.demo(for: name)?.legend ?? [])
+        .filter { $0.roleKey == "eg.demo3d.legend.primary" }
+        .map { String(localized: String.LocalizationValue($0.nameKey)) }
+        .joined(separator: " · ")
+    }
+
+    /// Tên cơ phụ lấy từ đúng các vùng sáng lên khi bấm nút, không lấy từ chú giải của bài (chú giải có thể kể cơ không vẽ trên người).
+    private var secondaryMuscles: String {
+      guard let guide = pack?.guide else { return "" }
+      return guide.secondary.compactMap { Self.muscleKey($0, pull: guide.primary.contains { $0 == "lats" || $0 == "delt_rear" }) }
+        .map { String(localized: String.LocalizationValue("eg.demo3d.legend." + $0)) }
+        .joined(separator: " · ")
+    }
+
+    /// Vùng trên nhân vật → khoá tên cơ. Vùng cầu vai trải xuống giữa lưng: bài kéo gọi là lưng giữa, bài đẩy và nâng gọi là cầu vai.
+    private static func muscleKey(_ region: String, pull: Bool) -> String? {
+      switch region {
+      case "abs": "rectusAbdominis"
+      case "adductors": "adductors"
+      case "biceps": "bicepsBrachii"
+      case "brachialis": "brachialis"
+      case "calves": "calves"
+      case "chest": "pectoralisMajor"
+      case "chest_lower": "pectoralisMajorSternocostal"
+      case "chest_upper": "pectoralisMajorClavicular"
+      case "delt_front": "deltoidAnterior"
+      case "delt_rear": "deltoidPosterior"
+      case "delt_side": "deltoidLateral"
+      case "forearms": "forearms"
+      case "glutes": "gluteusMaximus"
+      case "hams": "hamstrings"
+      case "lats": "latissimusDorsi"
+      case "lower_back": "erectorSpinae"
+      case "quads": "quadriceps"
+      case "rear_cuff": "rotatorCuffPosterior"
+      case "traps": pull ? "trapezius" : "trapeziusUpper"
+      case "triceps": "tricepsBrachii"
+      default: nil
+      }
+    }
+
+    /// Một dòng tên cơ. Khi đang hiện cơ phụ, cả hai dòng có chấm màu và chữ Chính / Phụ để biết màu nào là cơ nào.
+    private func muscleLine(_ names: String, role: String, strong: Bool) -> some View {
+      HStack(spacing: 5) {
+        if showSecondary || !strong {
+          Circle().fill(strong ? DS.Color.metricOrange.swiftUI : Self.secondaryTint).frame(width: 6, height: 6)
+          Text(verbatim: String(localized: String.LocalizationValue(role)) + ": " + names)
+        } else {
+          Text(verbatim: names)
+        }
+      }
+      .font(DS.TextStyle.footnote)
+      .foregroundStyle(DS.Color.mutedForeground.swiftUI)
+      .lineLimit(1)
+      .minimumScaleFactor(0.75)
+      .accessibilityElement(children: .combine)
     }
 
     private func round(_ symbol: String, label: LocalizedStringKey, tint: Color? = nil, action: @escaping () -> Void) -> some View {
@@ -237,9 +307,11 @@
           ForEach(FigureGuide.View.allCases, id: \.self) { v in
             Button { face(v) } label: {
               Text(Self.key("eg.figure.view.", v.rawValue))
-                .font(.subheadline.weight(facing == v ? .bold : .medium))
-                .foregroundStyle(DS.Color.foreground.swiftUI.opacity(facing == v ? 1 : 0.66))
-                .padding(.horizontal, 13)
+                .font(DS.TextStyle.footnote.weight(.semibold))
+                .foregroundStyle(facing == v ? DS.Color.foreground.swiftUI : DS.Color.glassMuted.swiftUI)
+                .padding(.horizontal, 14)
+                .frame(minHeight: 36)
+                .background(DS.Color.foreground.swiftUI.opacity(facing == v ? 0.12 : 0), in: Capsule())
                 .frame(minHeight: 44)
                 .contentShape(Rectangle())
             }
@@ -261,7 +333,7 @@
         .frame(maxWidth: .infinity)
         .background {
           UnevenRoundedRectangle(topLeadingRadius: 28, topTrailingRadius: 28, style: .continuous)
-            .fill(scheme == .dark ? Color(white: 0.115) : .white)
+            .fill(DS.Color.card.swiftUI)
             .ignoresSafeArea()
         }
       }
@@ -292,7 +364,7 @@
               player.speed = slow ? 0.5 : 1
             } label: {
               Text(LocalizedStringKey(slow ? "eg.demo3d.tempo.slow" : "eg.demo3d.tempo.normal"))
-                .font(.subheadline.weight(.semibold))
+                .font(DS.TextStyle.mono(.footnote).weight(.semibold))
                 .foregroundStyle(DS.Color.mutedForeground.swiftUI)
                 .frame(minWidth: 44, minHeight: 44)
                 .contentShape(Rectangle())
@@ -307,7 +379,7 @@
               Spacer()
               Text(LocalizedStringKey(Self.breath(kind))).foregroundStyle(DS.Color.mutedForeground.swiftUI)
             }
-            .font(.footnote)
+            .font(DS.TextStyle.footnote)
             .padding(.horizontal, 56)
             .accessibilityHidden(true)
           }
@@ -317,10 +389,10 @@
 
     private static func breath(_ k: FigurePack.Phase.Kind) -> String {
       switch k {
-      case .top: "eg.figure.brace"
-      case .down: "eg.demo3d.tempo.inhale"
+      case .top, .ready: "eg.figure.brace"
+      case .down, .close: "eg.demo3d.tempo.inhale"
       case .bottom: "eg.demo3d.tempo.holdBreath"
-      case .up: "eg.demo3d.tempo.exhale"
+      case .up, .open, .pull, .push, .squeeze, .together: "eg.demo3d.tempo.exhale"
       }
     }
 
@@ -335,7 +407,7 @@
               let w = width * p.seconds / total
               Capsule().fill(DS.Color.foreground.swiftUI.opacity(0.13))
                 .overlay(alignment: .leading) {
-                  Capsule().fill(Self.spark).frame(width: w * (i < at.index ? 1 : i == at.index ? at.progress : 0))
+                  Capsule().fill(Self.accent).frame(width: w * (i < at.index ? 1 : i == at.index ? at.progress : 0))
                 }
                 .frame(width: w, height: 5)
             }
@@ -379,8 +451,8 @@
 
     private func copy(_ w: FigureGuide.Words?) -> some View {
       VStack(alignment: .leading, spacing: 4) {
-        Text(verbatim: w?.title ?? "").font(DS.TextStyle.title2).foregroundStyle(DS.Color.foreground.swiftUI)
-        Text(verbatim: w?.body ?? "").font(.subheadline).foregroundStyle(DS.Color.mutedForeground.swiftUI)
+        Text(verbatim: w?.title ?? "").font(DS.TextStyle.title).foregroundStyle(DS.Color.foreground.swiftUI)
+        Text(verbatim: w?.body ?? "").font(DS.TextStyle.body).foregroundStyle(DS.Color.mutedForeground.swiftUI)
       }
       .fixedSize(horizontal: false, vertical: true)
       .frame(maxWidth: .infinity, alignment: .leading)
@@ -390,7 +462,7 @@
       let n = pack?.guide.steps.count ?? 1
       return HStack(spacing: 0) {
         Button { go(step - 1) } label: {
-          Text("eg.figure.back").font(.body).foregroundStyle(DS.Color.mutedForeground.swiftUI)
+          Text("eg.figure.back").font(DS.TextStyle.body.weight(.semibold)).foregroundStyle(DS.Color.mutedForeground.swiftUI)
             .frame(minWidth: 52, minHeight: 48, alignment: .leading).contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -399,7 +471,7 @@
         Spacer(minLength: 0)
         HStack(spacing: 7) {
           ForEach(0..<n, id: \.self) { i in
-            Capsule().fill(i == step ? Self.spark : DS.Color.mutedForeground.swiftUI.opacity(0.45)).frame(width: i == step ? 18 : 7, height: 7)
+            Capsule().fill(i == step ? Self.accent : DS.Color.mutedForeground.swiftUI.opacity(0.45)).frame(width: i == step ? 18 : 7, height: 7)
           }
         }
         .accessibilityElement()
@@ -407,9 +479,9 @@
         Spacer(minLength: 0)
         Button { go(step + 1 < n ? step + 1 : 0) } label: {
           Text(LocalizedStringKey(step == 0 ? "eg.figure.start" : step + 1 < n ? "eg.figure.next" : "eg.figure.again"))
-            .font(.body.weight(.semibold)).foregroundStyle(.white).lineLimit(1)
-            .padding(.horizontal, 20).frame(minWidth: 120, minHeight: 48)
-            .background(Capsule().fill(Self.ember))
+            .font(DS.TextStyle.headline).foregroundStyle(DS.Color.primaryForeground.swiftUI).lineLimit(1)
+            .padding(.horizontal, 22).frame(minWidth: 132, minHeight: 50)
+            .background(Capsule().fill(Self.accent))
         }
         .buttonStyle(DSPressStyle())
         .accessibilityIdentifier("figure.next")
@@ -426,6 +498,11 @@
       player.still = reduceMotion
       player.center = [0, 0, p.guide.center ?? 0]
       player.rise = p.guide.rise ?? 0
+      if let yaw = p.guide.yaw {
+        player.angle = yaw * .pi / 180
+        player.now = player.view(.angle)
+        player.goal = player.now
+      }
       if let h = p.guide.steps.first?.height { player.now.height = h; player.goal.height = h }
       if reduceMotion { play(false); player.time = p.guide.steps.compactMap(\.pause).first ?? 0 }
       await rebuild()
@@ -433,13 +510,16 @@
 
     private func rebuild() async {
       guard let pack else { return }
-      if let s = await FigureStage(pack: pack, dark: scheme == .dark) { stage = s } else { failed = true }
+      if let s = await FigureStage(pack: pack) { stage = s } else { failed = true }
     }
 
     private func play(_ on: Bool) { running = on; player.running = on }
 
-    private func face(_ v: FigureGuide.View, height: Float? = nil) {
+    private func face(_ v: FigureGuide.View, height: Float? = nil, focus: Float? = nil) {
       facing = v
+      player.panGoal = .zero
+      player.focus = focus ?? player.focus
+      player.focusGoal = focus == nil ? 0 : 1
       player.turn(to: v, height: height ?? pack?.guide.heights?[v.rawValue])
     }
 
@@ -447,7 +527,7 @@
       guard let pack, pack.guide.steps.indices.contains(i) else { return }
       withAnimation(reduceMotion ? nil : .easeOut(duration: 0.2)) { step = i }
       let s = pack.guide.steps[i]
-      face(s.view, height: s.height)
+      face(s.view, height: s.height, focus: s.focus)
       player.equipmentGoal = s.fade_equipment == true ? 0.13 : 1
       if reduceMotion { player.time = s.pause ?? player.time } else {
         player.restart(pause: s.pause)

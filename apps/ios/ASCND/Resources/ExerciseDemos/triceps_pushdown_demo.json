@@ -1,0 +1,43 @@
+{
+  "schema": 1,
+  "id": "triceps_pushdown",
+  "title": "Triceps Pushdown",
+  "family_label": "triceps_pushdown (nhân vật tự nặn)",
+  "aliases": [
+    "triceps pushdown",
+    "tricep pushdown",
+    "triceps pushdowns",
+    "triceps push down",
+    "cable pushdown"
+  ],
+  "usdz": null,
+  "loop": null,
+  "poster": "triceps_pushdown_poster",
+  "duration_s": 3.8,
+  "camera": {
+    "position": null,
+    "target": null
+  },
+  "legend": [
+    {
+      "hex": "#E8552B",
+      "name_key": "eg.demo3d.legend.tricepsBrachii",
+      "role_key": "eg.demo3d.legend.primary"
+    }
+  ],
+  "roles": {
+    "primary": [
+      "triceps_brachii"
+    ],
+    "secondary": [],
+    "stabilizing": [
+      "rectus_abdominis"
+    ]
+  },
+  "focus_prefix": null,
+  "motion": null,
+  "full_prefix": null,
+  "review": null,
+  "note": "29/12: bản chuẩn trên máy cáp với thanh thẳng, nắm sấp rộng bằng vai; chưa có huấn luyện viên duyệt",
+  "modules": {}
+}

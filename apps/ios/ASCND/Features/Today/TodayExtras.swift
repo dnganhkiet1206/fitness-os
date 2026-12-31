@@ -377,13 +377,13 @@ struct TodayExtras<Plan: View>: View {
       Task { await reloadDay() }
     }) { item in
       switch item {
-      case .meal: LogMealView(userId: userId, prefill: scanned.foods, saveAtOnce: scanned.saveAtOnce).todayZoom(ifFrom: tileSource, in: zoom)
+      case .meal: LogMealView(userId: userId, prefill: scanned.foods, saveAtOnce: scanned.saveAtOnce).sheetZoom(ifFrom: tileSource, in: zoom)
       case .mealPhoto: LogMealView(userId: userId, start: .photo)
       case .mealScan: LogMealView(userId: userId, start: .scan)
       // "Nhập" (Kiệt 20/12): gõ tên món ngay — không có thì "Không thấy đúng món?" mở tấm tự nhập.
       case .mealManual: LogMealView(userId: userId, start: .search)
       case .sleep:
-        LogSleepView(makeLogger: { services.makeSleepLogger(userId: userId) }).todayZoom(ifFrom: tileSource, in: zoom)
+        LogSleepView(makeLogger: { services.makeSleepLogger(userId: userId) }).sheetZoom(ifFrom: tileSource, in: zoom)
       case .bio: LogBiometricsView(makeLogger: { services.makeBiometricLogger(userId: userId) })
       case .water:
         if let water {
@@ -397,7 +397,7 @@ struct TodayExtras<Plan: View>: View {
                 }
               }
           }
-            .todayZoom(ifFrom: tileSource, in: zoom)
+            .sheetZoom(ifFrom: tileSource, in: zoom)
         }
       case .workout, .weight: EmptyView()
       }
@@ -451,7 +451,7 @@ struct TodayExtras<Plan: View>: View {
           }
         }
         .fittedPageSheet()
-        .todayZoom(readinessSource, in: zoom)
+        .sheetZoom(ifFrom: readinessSource, in: zoom)
       }
     }
     .sheet(isPresented: $showsWeight) {
@@ -459,7 +459,7 @@ struct TodayExtras<Plan: View>: View {
         Task { await weight?.load() }
       }
       .onDisappear { Task { await reloadDay() } }
-      .todayZoom("weight", in: zoom)
+      .sheetZoom(ifFrom: "weight", in: zoom)
     }
     .navigationDestination(isPresented: $showsActivity) {
       if let activity {

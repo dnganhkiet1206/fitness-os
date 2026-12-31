@@ -1,0 +1,62 @@
+{
+  "schema": 1,
+  "id": "seated_cable_rows",
+  "title": "Seated Cable Rows",
+  "family_label": "seated_cable_rows (nhân vật tự nặn)",
+  "aliases": [
+    "seated cable row",
+    "seated cable rows",
+    "cable row",
+    "cable rows",
+    "low row"
+  ],
+  "usdz": null,
+  "loop": null,
+  "poster": "seated_cable_rows_poster",
+  "duration_s": 4.2,
+  "camera": {
+    "position": null,
+    "target": null
+  },
+  "legend": [
+    {
+      "hex": "#E8552B",
+      "name_key": "eg.demo3d.legend.trapezius",
+      "role_key": "eg.demo3d.legend.primary"
+    },
+    {
+      "hex": "#E8552B",
+      "name_key": "eg.demo3d.legend.latissimusDorsi",
+      "role_key": "eg.demo3d.legend.primary"
+    },
+    {
+      "hex": "#F2A33A",
+      "name_key": "eg.demo3d.legend.deltoidPosterior",
+      "role_key": "eg.demo3d.legend.secondary"
+    },
+    {
+      "hex": "#F2A33A",
+      "name_key": "eg.demo3d.legend.bicepsBrachii",
+      "role_key": "eg.demo3d.legend.secondary"
+    }
+  ],
+  "roles": {
+    "primary": [
+      "trapezius_middle",
+      "latissimus_dorsi"
+    ],
+    "secondary": [
+      "deltoid_posterior",
+      "biceps_brachii"
+    ],
+    "stabilizing": [
+      "erector_spinae"
+    ]
+  },
+  "focus_prefix": null,
+  "motion": null,
+  "full_prefix": null,
+  "review": null,
+  "note": "29/12: bản chuẩn trên máy kéo ngang với tay cầm chữ V, hai lòng bàn tay hướng vào nhau; chưa có huấn luyện viên duyệt",
+  "modules": {}
+}

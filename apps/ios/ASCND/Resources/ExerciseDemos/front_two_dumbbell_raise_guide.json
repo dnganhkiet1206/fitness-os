@@ -1,0 +1,159 @@
+{
+  "schema": 1,
+  "primary": [
+    "delt_front"
+  ],
+  "secondary": [
+    "delt_side",
+    "traps"
+  ],
+  "equipment": "dumbbell_12kg",
+  "pair": true,
+  "heights": {
+    "angle": 4.6,
+    "front": 4.6,
+    "side": 4.4,
+    "back": 4.6
+  },
+  "steps": [
+    {
+      "id": "whole",
+      "view": "angle",
+      "height": 4.6,
+      "lines": [],
+      "text": {
+        "en": {
+          "title": "Watch the whole rep",
+          "body": "Main muscle: front delts. Also working: side delts, traps. Lift with your shoulders, lower slowly."
+        },
+        "es": {
+          "title": "Mira la repetición completa",
+          "body": "Músculo principal: hombro anterior. También trabajan: hombro lateral, trapecios. Sube con los hombros y baja despacio."
+        },
+        "vi": {
+          "title": "Xem trọn động tác",
+          "body": "Cơ chính: vai trước. Cơ phụ: vai giữa, cầu vai. Nâng tạ ra trước, dừng một nhịp, rồi hạ chậm."
+        }
+      }
+    },
+    {
+      "id": "palms",
+      "view": "front",
+      "height": 3.8,
+      "pause": 0.9,
+      "lines": [
+        {
+          "from": {
+            "joint": "shoulder"
+          },
+          "to": {
+            "joint": "elbow"
+          },
+          "style": "solid",
+          "dots": [
+            true,
+            true
+          ],
+          "mirror": true
+        },
+        {
+          "from": {
+            "joint": "elbow"
+          },
+          "to": {
+            "joint": "wrist"
+          },
+          "style": "solid",
+          "dots": [
+            false,
+            true
+          ],
+          "mirror": true
+        }
+      ],
+      "text": {
+        "en": {
+          "title": "Palms facing down",
+          "body": "Dumbbells level, hands shoulder-width. Elbows softly bent, and they stay that way."
+        },
+        "es": {
+          "title": "Palmas hacia abajo",
+          "body": "Mancuernas a la misma altura, manos al ancho de los hombros. Codos apenas doblados, sin cambiar."
+        },
+        "vi": {
+          "title": "Lòng bàn tay úp xuống",
+          "body": "Hai tay rộng bằng vai. Khuỷu hơi cong và giữ nguyên."
+        }
+      }
+    },
+    {
+      "id": "height",
+      "view": "side",
+      "height": 4.0,
+      "pause": 2.0,
+      "lines": [
+        {
+          "from": {
+            "joint": "shoulder"
+          },
+          "to": {
+            "joint": "wrist"
+          },
+          "style": "solid",
+          "dots": [
+            true,
+            true
+          ]
+        }
+      ],
+      "text": {
+        "en": {
+          "title": "Stop at shoulder height",
+          "body": "Lift straight ahead until your arms are level with the floor, then pause."
+        },
+        "es": {
+          "title": "Para a la altura del hombro",
+          "body": "Sube al frente hasta que los brazos queden paralelos al suelo y haz una pausa."
+        },
+        "vi": {
+          "title": "Lên ngang vai thì dừng",
+          "body": "Tay song song với sàn, siết vai trước một nhịp. Không cần lên cao hơn."
+        }
+      }
+    },
+    {
+      "id": "still",
+      "view": "side",
+      "height": 4.0,
+      "lines": [
+        {
+          "from": {
+            "joint": "hip"
+          },
+          "to": {
+            "joint": "shoulder"
+          },
+          "style": "solid",
+          "dots": [
+            true,
+            true
+          ]
+        }
+      ],
+      "text": {
+        "en": {
+          "title": "Keep your body still",
+          "body": "Do not lean back or swing. If you need momentum, go lighter."
+        },
+        "es": {
+          "title": "Mantén el cuerpo quieto",
+          "body": "No te inclines atrás ni te balancees. Si necesitas impulso, baja el peso."
+        },
+        "vi": {
+          "title": "Không cheat",
+          "body": "Không ngả lưng, không vung tạ. Phải lấy đà thì bớt tạ."
+        }
+      }
+    }
+  ]
+}

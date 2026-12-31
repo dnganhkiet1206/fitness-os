@@ -29,15 +29,15 @@
       "text": {
         "en": {
           "title": "Watch the whole rep",
-          "body": "Feel your chest. Lower the bar slowly, press it up firmly."
+          "body": "Main muscle: chest. Also working: front delts, triceps. Lower the bar slowly, press it up firmly."
         },
         "es": {
           "title": "Mira la repetición completa",
-          "body": "Siente el pecho. Baja la barra despacio y empuja con decisión."
+          "body": "Músculo principal: pecho. También trabajan: hombro anterior, tríceps. Baja la barra despacio y empuja con decisión."
         },
         "vi": {
           "title": "Xem trọn động tác",
-          "body": "Tập trung vào ngực. Hạ đòn chậm, đẩy lên dứt khoát."
+          "body": "Cơ chính: ngực. Cơ phụ: vai trước, tay sau. Hạ thanh chậm khoảng 2 giây, rồi đẩy lên mạnh."
         }
       }
     },
@@ -77,15 +77,15 @@
       "text": {
         "en": {
           "title": "Set your base",
-          "body": "Head, upper back and glutes stay on the bench. Both feet flat on the floor."
+          "body": "Pull your shoulder blades back and down. Glutes on the bench, both feet planted."
         },
         "es": {
           "title": "Prepara tu base",
-          "body": "Cabeza, espalda alta y glúteos en el banco. Los dos pies planos en el suelo."
+          "body": "Junta las escápulas y llévalas abajo. Glúteos en el banco, los dos pies firmes."
         },
         "vi": {
-          "title": "Nằm vững trước đã",
-          "body": "Đầu, lưng trên và mông luôn chạm ghế. Hai bàn chân bẹt trên sàn."
+          "title": "Khoá người trên ghế",
+          "body": "Ép hai bả vai lại và xuống ghế. Mông chạm ghế, hai bàn chân đạp chắc sàn."
         }
       }
     },
@@ -131,8 +131,8 @@
           "body": "La barra toca la parte baja del pecho y vuelve hacia arriba, sobre los hombros."
         },
         "vi": {
-          "title": "Hạ xuống ngực dưới",
-          "body": "Đòn chạm nhẹ ngực dưới, rồi đẩy lên và hơi về phía vai."
+          "title": "Hạ thanh xuống ngực dưới",
+          "body": "Chạm nhẹ rồi đẩy lên, hơi chéo về phía vai. Không nảy thanh trên ngực."
         }
       }
     },
@@ -167,8 +167,8 @@
           "body": "Abajo, los antebrazos quedan verticales, con las muñecas sobre los codos."
         },
         "vi": {
-          "title": "Khuỷu nằm dưới đòn",
-          "body": "Ở đáy, cẳng tay dựng thẳng, cổ tay ngay trên khuỷu."
+          "title": "Khuỷu ngay dưới thanh",
+          "body": "Cẳng tay dựng đứng, cổ tay nằm ngay trên khuỷu. Lệch là mất lực và dễ đau cổ tay."
         }
       }
     },
@@ -195,15 +195,15 @@
       "text": {
         "en": {
           "title": "Do not flare your elbows",
-          "body": "Keep them a little closer to your body, not straight out to the sides."
+          "body": "Tuck them to about 45–70 degrees from your body. Straight out to the sides is hard on your shoulders."
         },
         "es": {
           "title": "No abras los codos",
-          "body": "Llévalos un poco hacia el cuerpo, no rectos hacia los lados."
+          "body": "Mantenlos a unos 45–70 grados del cuerpo. Abiertos en cruz castigan los hombros."
         },
         "vi": {
-          "title": "Đừng bè khuỷu ngang vai",
-          "body": "Khép khuỷu lại một chút về phía thân, không dang thẳng sang hai bên."
+          "title": "Khuỷu không bè ngang vai",
+          "body": "Khép khuỷu chếch về phía hông, khoảng 45–70 độ so với thân. Bè ngang dễ đau vai."
         }
       }
     }

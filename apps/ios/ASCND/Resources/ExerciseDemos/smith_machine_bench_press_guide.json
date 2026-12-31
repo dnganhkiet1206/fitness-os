@@ -1,0 +1,173 @@
+{
+  "schema": 1,
+  "primary": [
+    "chest"
+  ],
+  "secondary": [
+    "delt_front",
+    "triceps"
+  ],
+  "equipment": "smith_bar",
+  "stand": "smith_bench",
+  "center": 0.1,
+  "shadow": [
+    1.7,
+    2.3
+  ],
+  "heights": {
+    "angle": 5.4,
+    "front": 5.2,
+    "side": 5.2,
+    "back": 5.4
+  },
+  "steps": [
+    {
+      "id": "whole",
+      "view": "angle",
+      "height": 5.4,
+      "lines": [],
+      "text": {
+        "en": {
+          "title": "Watch the whole rep",
+          "body": "Main muscle: chest. Also working: front delts, triceps. Lower the bar slowly, press it up firmly."
+        },
+        "es": {
+          "title": "Mira la repetición completa",
+          "body": "Músculo principal: pecho. También trabajan: hombro anterior, tríceps. Baja la barra despacio y empuja con decisión."
+        },
+        "vi": {
+          "title": "Xem trọn động tác",
+          "body": "Cơ chính: ngực. Cơ phụ: vai trước, tay sau. Hạ thanh chậm khoảng 2 giây, rồi đẩy lên mạnh."
+        }
+      }
+    },
+    {
+      "id": "bench",
+      "view": "side",
+      "height": 5.2,
+      "pause": 2.4,
+      "fade_equipment": true,
+      "lines": [
+        {
+          "from": {
+            "joint": "hip"
+          },
+          "to": {
+            "joint": "shoulder"
+          },
+          "style": "solid",
+          "dots": [
+            true,
+            true
+          ]
+        }
+      ],
+      "text": {
+        "en": {
+          "title": "Line the bench up with the bar",
+          "body": "The bar only goes straight up and down. Place the bench so it lands on mid-chest, not your neck."
+        },
+        "es": {
+          "title": "Alinea el banco con la barra",
+          "body": "La barra solo sube y baja recta. Coloca el banco para que llegue al centro del pecho, no al cuello."
+        },
+        "vi": {
+          "title": "Kê ghế đúng dưới thanh",
+          "body": "Thanh máy chỉ đi thẳng lên xuống. Kê ghế để thanh hạ đúng giữa ngực, không phải cổ."
+        }
+      }
+    },
+    {
+      "id": "forearm",
+      "view": "front",
+      "height": 5.2,
+      "pause": 2.4,
+      "lines": [
+        {
+          "from": {
+            "joint": "elbow"
+          },
+          "to": {
+            "joint": "wrist"
+          },
+          "style": "solid",
+          "dots": [
+            true,
+            true
+          ],
+          "mirror": true
+        }
+      ],
+      "text": {
+        "en": {
+          "title": "Elbows under the bar",
+          "body": "At the bottom your forearms point straight up, wrists over elbows."
+        },
+        "es": {
+          "title": "Codos bajo la barra",
+          "body": "Abajo, los antebrazos quedan verticales, con las muñecas sobre los codos."
+        },
+        "vi": {
+          "title": "Khuỷu ngay dưới thanh",
+          "body": "Ở dưới cùng, cẳng tay dựng đứng, cổ tay nằm ngay trên khuỷu."
+        }
+      }
+    },
+    {
+      "id": "touch",
+      "view": "angle",
+      "height": 5.4,
+      "pause": 2.5,
+      "lines": [
+        {
+          "from": {
+            "joint": "shoulder"
+          },
+          "to": {
+            "joint": "elbow"
+          },
+          "style": "solid",
+          "dots": [
+            true,
+            true
+          ]
+        }
+      ],
+      "text": {
+        "en": {
+          "title": "Touch lightly, then press",
+          "body": "The bar just touches mid-chest, no bouncing. Shoulders and glutes stay on the bench."
+        },
+        "es": {
+          "title": "Toca suave y empuja",
+          "body": "La barra roza el centro del pecho, sin rebotar. Hombros y glúteos siempre en el banco."
+        },
+        "vi": {
+          "title": "Chạm nhẹ giữa ngực",
+          "body": "Chạm rồi đẩy lên, siết ngực, không nảy thanh. Bả vai ép xuống ghế."
+        }
+      }
+    },
+    {
+      "id": "stops",
+      "view": "front",
+      "height": 5.2,
+      "pause": 3.6,
+      "lines": [],
+      "text": {
+        "en": {
+          "title": "Set the safety stops first",
+          "body": "Put them just below chest height. After the set, turn the bar onto its hooks."
+        },
+        "es": {
+          "title": "Coloca antes los topes",
+          "body": "Justo por debajo del pecho. Al terminar, gira la barra para engancharla."
+        },
+        "vi": {
+          "title": "Cài chốt an toàn trước",
+          "body": "Chốt nằm thấp hơn ngực một chút. Xong set thì xoay thanh gài vào móc."
+        }
+      }
+    }
+  ]
+}

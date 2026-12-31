@@ -1,0 +1,57 @@
+{
+  "schema": 1,
+  "id": "band_pull_apart",
+  "title": "Band Pull-Apart",
+  "family_label": "band_pull_apart (nhân vật tự nặn)",
+  "aliases": [
+    "band pull-apart",
+    "band pull apart",
+    "band pull-aparts",
+    "band pull aparts",
+    "resistance band pull-apart",
+    "resistance band pull apart"
+  ],
+  "usdz": null,
+  "loop": null,
+  "poster": "band_pull_apart_poster",
+  "duration_s": 4.2,
+  "camera": {
+    "position": null,
+    "target": null
+  },
+  "legend": [
+    {
+      "hex": "#E8552B",
+      "name_key": "eg.demo3d.legend.deltoidPosterior",
+      "role_key": "eg.demo3d.legend.primary"
+    },
+    {
+      "hex": "#E8552B",
+      "name_key": "eg.demo3d.legend.trapezius",
+      "role_key": "eg.demo3d.legend.primary"
+    },
+    {
+      "hex": "#F2A33A",
+      "name_key": "eg.demo3d.legend.infraspinatus",
+      "role_key": "eg.demo3d.legend.secondary"
+    }
+  ],
+  "roles": {
+    "primary": [
+      "deltoid_posterior",
+      "trapezius"
+    ],
+    "secondary": [
+      "infraspinatus"
+    ],
+    "stabilizing": [
+      "rectus_abdominis"
+    ]
+  },
+  "focus_prefix": null,
+  "motion": null,
+  "full_prefix": null,
+  "review": null,
+  "note": "28/12: bản chuẩn, lòng bàn tay úp, kéo ngang ngực; chưa có huấn luyện viên duyệt",
+  "modules": {}
+}

@@ -1,0 +1,49 @@
+{
+  "schema": 1,
+  "id": "barbell_shrug",
+  "title": "Barbell Shrug",
+  "family_label": "barbell_shrug (nhân vật tự nặn)",
+  "aliases": [
+    "barbell shrug",
+    "barbell shrugs",
+    "shrug",
+    "shrugs"
+  ],
+  "usdz": null,
+  "loop": null,
+  "poster": "barbell_shrug_poster",
+  "duration_s": 4.3,
+  "camera": {
+    "position": null,
+    "target": null
+  },
+  "legend": [
+    {
+      "hex": "#E8552B",
+      "name_key": "eg.demo3d.legend.trapeziusUpper",
+      "role_key": "eg.demo3d.legend.primary"
+    },
+    {
+      "hex": "#F2A33A",
+      "name_key": "eg.demo3d.legend.forearms",
+      "role_key": "eg.demo3d.legend.secondary"
+    }
+  ],
+  "roles": {
+    "primary": [
+      "trapezius_upper"
+    ],
+    "secondary": [
+      "forearm_muscles"
+    ],
+    "stabilizing": [
+      "erector_spinae"
+    ]
+  },
+  "focus_prefix": null,
+  "motion": null,
+  "full_prefix": null,
+  "review": null,
+  "note": "29/12: bản chuẩn, thanh trước người, nắm sấp ngay ngoài hông; chưa có huấn luyện viên duyệt",
+  "modules": {}
+}
