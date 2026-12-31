@@ -199,7 +199,9 @@ public enum DayTileOrder {
   /// (`routine_days.start_time`), as an hour 0…24; `nil` when not set or the day is a rest day.
   /// Giờ tập người dùng đặt cho thứ của `day` trong lịch tuần.
   public static func plannedWorkoutHour(_ library: TemplateSnapshot?, on day: LocalDate) -> Double? {
-    guard let row = library?.day(WorkoutPlanning.routineIndex(day)), !row.isRest, let m = row.startMinute else {
+    guard library?.override(on: day)?.isRest != true,
+      let row = library?.day(WorkoutPlanning.routineIndex(day)), !row.isRest, let m = row.startMinute
+    else {
       return nil
     }
     return Double(m) / 60

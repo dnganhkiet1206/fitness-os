@@ -32,7 +32,7 @@ public enum TodayRules {
 
   /// Nút của thẻ Hôm nay cho ngày `date` (`today-training.tsx:80–110`):
   /// - `library == nil`: lịch chưa đọc xong → không đoán (`daysPending`);
-  /// - ngày trong lịch: `Map` theo `day_of_week`, hàng sau thắng;
+  /// - ngày đổi lịch riêng (`DayOverride`) thắng lịch mẫu; trong lịch mẫu, `Map` theo `day_of_week`, hàng sau thắng;
   /// - `planned`: ngày có template TÌM THẤY trong danh sách và không phải nghỉ;
   /// - `rest`: cờ nghỉ của ngày; `done`: ngày ấy đã tập (máy này hay server).
   ///
@@ -45,8 +45,12 @@ public enum TodayRules {
     guard let library else { return cta(unknown: true, planned: false, rest: false, done: false) }
     let index = WorkoutPlanning.routineIndex(date)
     let day = library.routine.last { $0.dayOfWeek == index }
-    let rest = day?.isRest ?? false
-    let template = day?.templateId.flatMap { id in library.templates.first { $0.id == id } }
+    // Ngày đổi lịch riêng (chọn nghỉ, dời buổi) thắng lịch mẫu, như `WorkoutPlanning.plan`. Thiếu dòng này thì dải tuần
+    // báo nghỉ mà thẻ vẫn mời "Bắt đầu buổi tập" cho một buổi không có (Kiệt báo 30/12).
+    let own = library.override(on: date)
+    let rest = own?.isRest ?? day?.isRest ?? false
+    let templateId = own.map(\.templateId) ?? day?.templateId
+    let template = templateId.flatMap { id in library.templates.first { $0.id == id } }
     return cta(unknown: false, planned: template != nil && !rest, rest: rest, done: trained.contains(date))
   }
 

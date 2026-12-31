@@ -137,58 +137,7 @@ struct MascotRoomView: View {
       .background { RootSwipeGuard() }
       .safeAreaInset(edge: .top, spacing: 0) {
         KoaRoomTopBar {
-          if topFolded {
-            Button {
-              withAnimation(DSMotion.animation(DSMotion.standard, reduceMotion: reduceMotion)) { topFolded = false }
-            } label: {
-              Image(systemName: "ellipsis")
-                .font(.system(size: 16, weight: .semibold))
-                .frame(width: 44, height: 44)
-                .contentShape(Rectangle())
-            }
-            .buttonStyle(TodayPressStyle())
-            .accessibilityLabel(Text("mr.top.unfold.a11y"))
-            .accessibilityIdentifier("koa.room.topUnfold")
-          } else {
-          Button {
-            soundOff.toggle()
-          } label: {
-            Image(systemName: soundOff ? "speaker.slash" : "speaker.wave.2")
-              .font(.system(size: 16, weight: .semibold))
-              .frame(width: 44, height: 44)
-              .contentShape(Rectangle())
-          }
-          .buttonStyle(TodayPressStyle())
-          .accessibilityLabel(Text(soundOff ? "mr.sound.on.a11y" : "mr.sound.off.a11y"))
-          Button {
-            spatialOff.toggle()
-          } label: {
-            Image(systemName: "move.3d")
-              .font(.system(size: 16, weight: .semibold))
-              .opacity(spatialOff ? 0.35 : 1)
-              .overlay { if spatialOff { Capsule().frame(width: 24, height: 2).rotationEffect(.degrees(45)) } }
-              .frame(width: 44, height: 44)
-              .contentShape(Rectangle())
-          }
-          .buttonStyle(TodayPressStyle())
-          .dsHaptic(.selection, trigger: spatialOff)
-          .accessibilityLabel(Text("mr.spatial.a11y"))
-          .accessibilityValue(Text(spatialOff ? "mr.spatial.off" : "mr.spatial.on"))
-          .accessibilityIdentifier("koa.room.spatial")
-          coinPill
-          Button {
-            withAnimation(DSMotion.animation(DSMotion.standard, reduceMotion: reduceMotion)) { topFolded = true }
-          } label: {
-            Image(systemName: "chevron.right")
-              .font(.system(size: 13, weight: .bold))
-              .foregroundStyle(DS.Color.foreground.swiftUI.opacity(0.6))
-              .frame(width: 36, height: 44)
-              .contentShape(Rectangle())
-          }
-          .buttonStyle(TodayPressStyle())
-          .accessibilityLabel(Text("mr.top.fold.a11y"))
-          .accessibilityIdentifier("koa.room.topFold")
-          }
+          KoaRoomControls(soundOff: $soundOff, spatialOff: $spatialOff, folded: $topFolded, balance: room.balance) { coinPill }
         }
       }
       // load-task: rời phòng thì thôi các lượt đọc SAU (KOA-T48); lượt đang đọc bọc trong `finishing`.
@@ -307,14 +256,10 @@ struct MascotRoomView: View {
         TimelineView(.animation(paused: repair == nil || reduceMotion)) { tl in
         ZStack(alignment: .top) {
           StudioTallRoom(drop: drop, room: frame, lens: lens, broken: repair == nil ? brokenItem : nil,
-                         neonRepair: repair.flatMap { $0.item == .neon ? ($0.start, $0.shots) : nil }, posters: roofPosters)
+                         neonRepair: repair.flatMap { $0.item == .neon ? ($0.start, $0.shots) : nil }, posters: roofPosters, graded: repair == nil)
             .koaDustFilm(roomDust)
             // sàn vẽ dài hơn màn, để lúc phòng nhích lên không hở một dải màu ở đáy
             .padding(.bottom, repair == nil && height < 750 ? -Self.lift : 0)
-            // Kiệt 31/12: "tất cả các background phía sau không được phép nổi bật hơn Koa". Nền bớt rực một chút, và
-            // tối dần ra xa Koa như một vùng đèn chiếu vào bục; màu và bố cục giữ nguyên, Koa (vẽ ở `stage`) không đổi.
-            .saturation(daytime ? 0.85 : 0.78)
-            .overlay { if repair == nil { Self.spotlight(daytime: daytime, center: CGPoint(x: g.size.width / 2, y: 330 * k + drop), k: k) } }
           stage(frame)
             // mép dưới tan vào sàn; mép trên của phòng tập tự tan (`MascotStage.scene`), còn phòng ngủ vẽ thẳng lên nóc
             .mask {
@@ -513,26 +458,6 @@ struct MascotRoomView: View {
     .frame(maxWidth: 480)
     .padding(.horizontal, 12)
     .padding(.bottom, DS.Spacing.sm)
-  }
-
-  /// A soft pool of light on Koa: the room darkens a little with distance from the stage, so nothing behind Koa
-  /// (the lit window, the neon sign) draws the eye before Koa does.
-  ///
-  /// Vùng đèn chiếu: sáng ở Koa, tối dần ra mép. Ban ngày nhẹ hơn, để phòng sáng không thành xám.
-  static func spotlight(daytime: Bool, center: CGPoint, k: CGFloat) -> some View {
-    GeometryReader { g in
-      RadialGradient(
-        stops: [
-          .init(color: .clear, location: 0),
-          .init(color: .clear, location: 0.32),
-          .init(color: .black.opacity(daytime ? 0.12 : 0.3), location: 0.75),
-          .init(color: .black.opacity(daytime ? 0.18 : 0.42), location: 1),
-        ],
-        center: UnitPoint(x: center.x / max(1, g.size.width), y: center.y / max(1, g.size.height)),
-        startRadius: 0, endRadius: 520 * k)
-    }
-    .allowsHitTesting(false)
-    .accessibilityHidden(true)
   }
 
   /// Koa nhờ một việc (đồ hư, phòng bụi, đủ xu cho món đang để dành); không có thì trống.
@@ -2279,6 +2204,14 @@ struct MascotStage: View {
             options: backdrop, plantSway: sceneSway?(tl.date) ?? (director.swaying ? f?.plantSway ?? 0 : 0), shot: shot,
             size: CGSize(width: width, height: height), light: scheme == .light, showsHaze: false, ballOut: ballOut, side: side)
           .koaDustFilm(dust)
+          // sáng gần: đồ hai bên lùi lại, đèn rơi đúng mặt bục; nằm dưới Koa nên Koa giữ nguyên độ sáng
+          KoaRoomLight(
+            light: RoomLight.of(backdrop, clear: StudioTallRoom.weather(backdrop) == .clear), depth: .near,
+            k: Double(width) / StudioScene.width, side: Double(side)).equatable()
+            .roomBleed(side, width: width, height: height)
+            .parallax(.stage, shot, k: Double(width) / StudioScene.width, anchor: anchor)
+            .opacity(frozen ? 0 : 1)
+            .animation(DSMotion.animation(DSMotion.modal, reduceMotion: reduceMotion), value: frozen)
           if !reduceMotion, !away, RoomScene.of(backdrop) != nil {
             RoomNearLife(t: tl.date.timeIntervalSinceReferenceDate, k: width / StudioScene.width, room: backdrop)
               .frame(width: width, height: height)

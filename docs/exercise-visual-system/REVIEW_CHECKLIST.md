@@ -134,3 +134,10 @@ trọng tâm người cộng tạ so với bàn chân · thanh có đi thẳng �
 - **Sửa 9 bài:** Barbell Deadlift (thanh trên mũi chân, vòng ra tránh gối; nay thanh gần giữa bàn chân, lệch tối đa khoảng 4 cm), Sumo Deadlift (gối lùi rồi đưa ra lại; nay gối mở trước, hông tới sau), Reverse Flyes (hông ra sau thêm khoảng 10 cm), Bent Over Two-Dumbbell Row (hông ra sau thêm), hai bài Calf Raise (trọng tâm trên mũi chân suốt rep), Pullups (bàn tay tụt khỏi tâm xà 8 mm lúc treo), Dumbbell Squat và Goblet Squat (giữa đường xuống thân ngả muộn hơn hông, trọng tâm lệch về gót; nay ngả cùng lúc).
 - **Còn lại, để nguyên có lý do:** Front Raise dồn trọng tâm về ngón chân ở đỉnh vì cố ý giữ thân đứng yên; Barbell Glute Bridge gáy ép qua mặt sàn tối đa 15 mm, sàn che nên không thấy; Good Morning dồn hơi nhiều về nửa trước bàn chân ở đáy; lưng và mông lún đệm 1 tới 3 cm, đều suốt rep.
 - `technique.py` nay chặn ba lỗi đầu: trọng tâm, đường thanh, tay trên xà.
+
+### Ghi chú của Kiệt trong app, trả lời đêm 30/12
+
+- Dumbbell Bench Press ("sao tạ hạ ngay phần bụng"): khuỷu mở thêm 11°, tạ dừng ngang ngực. Góc khuỷu với thân ở đáy tính trong không gian là khoảng 70°, mức trên cùng của khoảng 45–70° thường dạy.
+- Dumbbell Shrug ("nhiều clip cho ngả người về trước 1 tí"): nghiêng 6°, giữ yên cả bài.
+- Barbell Shrug ("có cần ngả về trước không"): không bắt buộc; bài đang nghiêng 7° vì thanh nằm trước đùi, giữ nguyên.
+- Reverse Flyes ("cầm dọc hay ngang"): cả hai đều được; giữ cầm dọc vì vai sau làm việc nhiều hơn (đo điện cơ trên máy, chưa có số đo riêng cho bản cúi người cầm tạ đơn).

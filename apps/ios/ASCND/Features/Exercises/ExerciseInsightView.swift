@@ -39,8 +39,12 @@ struct ExerciseInsightView: View {
   }
 
   private var keys: Set<String>? {
-    InsightScreen.planKeys(
-      scope, days: today.library?.routine ?? [], templates: today.library?.templates ?? [], today: today.today)
+    // Hôm nay đổi lịch riêng (nghỉ, dời buổi) thì lọc theo buổi của hôm nay, không theo lịch mẫu.
+    let index = WorkoutPlanning.routineIndex(today.today)
+    let own = scope == .today ? today.library?.override(on: today.today) : nil
+    let days = own.map { [RoutineDay(dayOfWeek: index, isRest: $0.isRest, templateId: $0.templateId)] }
+    return InsightScreen.planKeys(
+      scope, days: days ?? today.library?.routine ?? [], templates: today.library?.templates ?? [], today: today.today)
   }
   private var shown: [ExerciseInsight] { InsightScreen.shown(insights.insights, keys: keys, single: single) }
   /// Mức tạ: buổi gần nhất so với buổi trước (Kiệt duyệt mock 28/10), bài tập gần đây trước.
