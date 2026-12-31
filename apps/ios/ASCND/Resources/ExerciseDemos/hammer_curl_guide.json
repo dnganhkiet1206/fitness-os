@@ -26,7 +26,7 @@
         },
         "vi": {
           "title": "Xem trọn động tác",
-          "body": "Tập trung vào cẳng tay và phía ngoài cánh tay. Lên gọn, xuống chậm."
+          "body": "Cơ chính: tay trước ngoài, cẳng tay. Cơ phụ: tay trước. Cuốn tạ lên đều, rồi hạ xuống chậm."
         }
       }
     },
@@ -61,8 +61,8 @@
           "body": "Las palmas se miran todo el tiempo, como si sujetaras un martillo."
         },
         "vi": {
-          "title": "Ngón cái hướng lên",
-          "body": "Hai lòng bàn tay luôn nhìn vào nhau, như đang cầm búa."
+          "title": "Ngón cái hướng lên trên",
+          "body": "Cầm tạ như cầm búa: hai lòng bàn tay luôn quay vào nhau, không xoay tay."
         }
       }
     },
@@ -109,8 +109,8 @@
           "body": "Mantén los codos junto a las costillas. No los adelantes para subir."
         },
         "vi": {
-          "title": "Khuỷu đứng yên",
-          "body": "Giữ khuỷu sát sườn. Đừng đẩy khuỷu ra trước để nâng tạ."
+          "title": "Khuỷu tay đứng yên",
+          "body": "Giữ khuỷu tay sát sườn. Đừng đưa khuỷu tay ra trước để nâng tạ."
         }
       }
     },
@@ -143,8 +143,8 @@
           "body": "Baja hasta casi estirar los brazos. El cuerpo no se mueve."
         },
         "vi": {
-          "title": "Hạ hết tầm, có kiểm soát",
-          "body": "Xuống tới khi tay gần thẳng. Thân người đứng yên."
+          "title": "Hạ xuống hết tay",
+          "body": "Hạ chậm tới khi tay gần thẳng rồi mới cuốn tiếp. Người đứng yên."
         }
       }
     }

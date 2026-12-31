@@ -38,7 +38,7 @@
         },
         "vi": {
           "title": "Xem trọn động tác",
-          "body": "Tập trung vào vai. Đẩy lên dứt khoát, hạ xuống chậm."
+          "body": "Cơ chính: vai trước, vai giữa. Cơ phụ: tay sau, cầu vai. Đẩy lên mạnh, rồi hạ xuống chậm."
         }
       }
     },
@@ -73,7 +73,7 @@
         },
         "vi": {
           "title": "Lưng và mông tựa đệm",
-          "body": "Chỉnh ghế để tay nắm bắt đầu ngay trên vai. Siết bụng, không ưỡn lưng."
+          "body": "Chỉnh ghế để tay cầm bắt đầu ngang vai. Gồng bụng, không ưỡn lưng."
         }
       }
     },
@@ -107,8 +107,8 @@
           "body": "Codos bajo las asas, algo por delante del cuerpo. Muñecas rectas."
         },
         "vi": {
-          "title": "Cẳng tay dựng đứng",
-          "body": "Khuỷu nằm dưới tay nắm, hơi ra trước thân. Cổ tay giữ thẳng."
+          "title": "Khuỷu tay ngay dưới tay cầm",
+          "body": "Cẳng tay thẳng đứng, khuỷu tay hơi đưa ra trước. Cổ tay giữ thẳng."
         }
       }
     },
@@ -155,8 +155,8 @@
           "body": "Detente con los brazos casi rectos. No encojas los hombros hacia las orejas."
         },
         "vi": {
-          "title": "Đẩy lên, không khoá khuỷu",
-          "body": "Dừng khi tay gần thẳng. Không nhún vai lên tai."
+          "title": "Đẩy lên, tay còn hơi cong",
+          "body": "Tay gần thẳng thì dừng. Vai không rụt lên tai."
         }
       }
     },
@@ -190,8 +190,8 @@
           "body": "Tarda unos dos segundos, hasta que las asas queden a la altura de las orejas o la barbilla. No dejes caer las placas."
         },
         "vi": {
-          "title": "Hạ chậm",
-          "body": "Khoảng hai giây, tới khi tay nắm về ngang tai hoặc cằm. Đừng để chồng tạ đập xuống."
+          "title": "Hạ xuống chậm",
+          "body": "Khoảng 2 giây, tới khi tay cầm ngang tai hoặc cằm. Đừng để tạ đập xuống."
         }
       }
     }

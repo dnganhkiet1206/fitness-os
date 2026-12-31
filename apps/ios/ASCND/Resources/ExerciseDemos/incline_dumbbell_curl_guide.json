@@ -38,7 +38,7 @@
         },
         "vi": {
           "title": "Xem trọn động tác",
-          "body": "Tập trung vào mặt trước cánh tay. Cuốn lên, siết nhẹ, hạ chậm hết đường."
+          "body": "Cơ chính: tay trước. Cơ phụ: tay trước ngoài, cẳng tay. Cuốn tạ lên, siết tay trước, rồi hạ xuống chậm hết tay."
         }
       }
     },
@@ -73,7 +73,7 @@
         },
         "vi": {
           "title": "Tựa hẳn vào ghế",
-          "body": "Dựng ghế khoảng 60 độ. Lưng trên và mông chạm ghế, tay buông thẳng xuống sau thân. Vai khó chịu thì dựng ghế cao hơn."
+          "body": "Chỉnh ghế khoảng 60 độ, để hai tay buông thẳng xuống. Vai khó chịu thì dựng ghế cao hơn."
         }
       }
     },
@@ -120,8 +120,8 @@
           "body": "El brazo sigue colgando, solo se mueve el antebrazo. Si adelantas el codo, pierde efecto."
         },
         "vi": {
-          "title": "Khuỷu đứng yên",
-          "body": "Cánh tay vẫn buông thẳng, chỉ cẳng tay di chuyển. Đưa khuỷu ra trước là bài nhẹ đi."
+          "title": "Khuỷu tay đứng yên",
+          "body": "Chỉ cẳng tay di chuyển. Đưa khuỷu tay ra trước thì tay trước đỡ phải làm việc."
         }
       }
     },
@@ -157,7 +157,7 @@
         },
         "vi": {
           "title": "Lòng bàn tay ngửa, cổ tay thẳng",
-          "body": "Mu bàn tay thẳng hàng với cẳng tay. Hạ tới khi tay gần thẳng rồi mới cuốn tiếp."
+          "body": "Hạ tới khi tay gần thẳng rồi mới cuốn tiếp."
         }
       }
     }

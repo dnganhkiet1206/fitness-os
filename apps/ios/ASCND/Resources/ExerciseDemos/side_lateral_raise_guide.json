@@ -18,7 +18,7 @@
       "text": {
         "en": {
           "title": "Watch the whole rep",
-          "body": "Feel the outside of your shoulders. Raise smoothly, lower slowly."
+          "body": "Feel your side delts. Raise smoothly, lower slowly."
         },
         "es": {
           "title": "Mira la repetición completa",
@@ -26,7 +26,7 @@
         },
         "vi": {
           "title": "Xem trọn động tác",
-          "body": "Tập trung vào cạnh ngoài vai. Nâng nhẹ nhàng, hạ chậm."
+          "body": "Cơ chính: vai giữa. Cơ phụ: vai trước, cầu vai. Nâng hai tay sang hai bên, rồi hạ xuống chậm."
         }
       }
     },
@@ -61,8 +61,8 @@
           "body": "Sube hasta que los codos lleguen al nivel de los hombros. No hace falta más."
         },
         "vi": {
-          "title": "Dừng ở ngang vai",
-          "body": "Nâng khuỷu tới ngang vai rồi dừng. Không cần cao hơn."
+          "title": "Nâng tới ngang vai thì dừng",
+          "body": "Khuỷu tay cao bằng vai là đủ. Lên cao hơn thì cầu vai làm thay vai giữa."
         }
       }
     },
@@ -111,8 +111,8 @@
           "body": "Guía con los codos y deja que sigan las manos. Los brazos, un poco por delante del cuerpo."
         },
         "vi": {
-          "title": "Khuỷu hơi cong, giữ nguyên",
-          "body": "Khuỷu dẫn đường, bàn tay đi theo. Tay hơi chếch ra trước thân."
+          "title": "Khuỷu tay hơi cong",
+          "body": "Giữ nguyên độ cong đó cả bài. Tay đưa hơi chếch ra trước người, nghĩ tới việc nâng khuỷu tay."
         }
       }
     },
@@ -147,8 +147,8 @@
           "body": "Cuello largo. Si encoges los hombros, pesa demasiado."
         },
         "vi": {
-          "title": "Vai xa tai",
-          "body": "Giữ cổ dài. Vai nhún lên tai là tạ quá nặng."
+          "title": "Không nhún vai",
+          "body": "Giữ vai xa tai. Nếu vai cứ rụt lên thì tạ đang quá nặng."
         }
       }
     }

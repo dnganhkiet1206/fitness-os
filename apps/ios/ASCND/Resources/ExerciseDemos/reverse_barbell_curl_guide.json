@@ -29,7 +29,7 @@
         },
         "vi": {
           "title": "Xem trọn động tác",
-          "body": "Tập trung vào cẳng tay và mặt ngoài bắp tay. Lên đều, hạ xuống chậm."
+          "body": "Cơ chính: cẳng tay, tay trước ngoài. Cơ phụ: tay trước. Cuốn thanh lên đều, rồi hạ xuống chậm."
         }
       }
     },
@@ -65,7 +65,7 @@
         },
         "vi": {
           "title": "Lòng bàn tay úp xuống",
-          "body": "Tay nắm rộng bằng vai. Dùng tạ nhẹ hơn khi nắm ngửa."
+          "body": "Tay nắm rộng bằng vai. Dùng tạ nhẹ hơn khi cuốn ngửa tay."
         }
       }
     },
@@ -99,8 +99,8 @@
           "body": "Solo se mueven los antebrazos. Brazos quietos, sin balancearte."
         },
         "vi": {
-          "title": "Khuỷu ở cạnh sườn",
-          "body": "Chỉ cẳng tay di chuyển. Bắp tay đứng yên, không đung đưa người."
+          "title": "Khuỷu tay sát sườn",
+          "body": "Chỉ cẳng tay di chuyển. Không lắc người lấy đà."
         }
       }
     },
@@ -135,7 +135,7 @@
         },
         "vi": {
           "title": "Cổ tay giữ thẳng",
-          "body": "Mu bàn tay thẳng hàng với cẳng tay từ dưới lên trên, không gập xuống."
+          "body": "Mu bàn tay thẳng hàng với cẳng tay cả lúc lên lẫn lúc xuống."
         }
       }
     }

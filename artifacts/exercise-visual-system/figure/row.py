@@ -5,7 +5,7 @@ from db import *
 
 
 PITCH, KNEE = 55, 24                             # trunk from upright; knee bend; both held through the rep
-OUT, TOP = (7, 9), -66                           # upper arm away from the body; from hanging, how far the elbow travels back and up
+OUT, TOP = (7, 9), -82                           # upper arm away from the body; from hanging, how far the elbow travels back and up
 WAVE = lambda u: smooth(min(u / .6, 1.))
 timeline = rep(1.2, .5, 1.9)
 

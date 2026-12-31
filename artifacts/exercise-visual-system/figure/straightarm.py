@@ -1,10 +1,10 @@
-"""Straight-arm pulldown on the hand-made figure: standing an arm's length from the cable tower, trunk tipped forward a little and still, overhand grip
+"""Straight-arm pulldown on the hand-made figure: standing an arm's length from the cable tower, trunk tipped forward at the hips and still, overhand grip
 just outside the shoulders. The elbows keep one soft bend; the arms swing at the shoulders in one arc, from eye level until the bar is at the
 thighs. The shoulder blades go down first. frame(i): i 0..100 = pulling down; same path back."""
 import numpy as np
 from db import *
 
-PITCH, BEND = 13, 14                             # trunk forward at the hips; knees soft, degrees
+PITCH, BEND = 25, 18                             # trunk forward at the hips; knees soft, degrees
 HOLD, BAR, NEAR = .245, .0145, .012              # hand from the middle; radius of the bar; bar to the shorts at the bottom
 SOFT = 25                                        # bend of the elbow, kept from start to end, degrees
 ARC = (112, 9)                                   # shoulder to wrist from hanging straight down, forward, degrees

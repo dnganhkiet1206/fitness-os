@@ -1,9 +1,10 @@
 {
   "schema": 1,
   "primary": [
-    "chest"
+    "chest_upper"
   ],
   "secondary": [
+    "chest_lower",
     "delt_front",
     "triceps"
   ],
@@ -38,7 +39,7 @@
         },
         "vi": {
           "title": "Xem trọn động tác",
-          "body": "Tập trung vào ngực trên. Hạ hai tạ chậm, đẩy thẳng lên trần."
+          "body": "Cơ chính: ngực trên. Cơ phụ: phần ngực còn lại, vai trước, tay sau. Hạ hai tạ chậm khoảng 2 giây, rồi đẩy thẳng lên trần."
         }
       }
     },
@@ -72,8 +73,8 @@
           "body": "Unos 45 grados. Cabeza, espalda alta y glúteos en el respaldo, los dos pies planos."
         },
         "vi": {
-          "title": "Tựa hẳn vào ghế",
-          "body": "Ghế nghiêng khoảng 45 độ. Đầu, lưng trên và mông luôn chạm ghế, hai bàn chân bẹt."
+          "title": "Tựa hẳn vào ghế dốc",
+          "body": "Chỉnh ghế khoảng 45 độ. Đầu, lưng trên và mông chạm ghế, hai bàn chân đặt phẳng."
         }
       }
     },
@@ -100,16 +101,16 @@
       ],
       "text": {
         "en": {
-          "title": "Lower beside your upper chest",
-          "body": "Forearms straight up, wrists over elbows. Elbows point down a little, not straight out."
+          "title": "Lower close to your upper chest",
+          "body": "Elbows go below your shoulders until your upper chest stretches. Forearms upright, elbows not straight out."
         },
         "es": {
-          "title": "Baja junto al pecho alto",
-          "body": "Antebrazos verticales, muñecas sobre los codos. Codos algo hacia abajo, no abiertos."
+          "title": "Baja cerca del pecho superior",
+          "body": "Los codos bajan por debajo de los hombros hasta estirar el pecho superior. Antebrazos verticales, codos sin abrir del todo."
         },
         "vi": {
-          "title": "Hạ xuống cạnh ngực trên",
-          "body": "Cẳng tay dựng thẳng, cổ tay ngay trên khuỷu. Khuỷu chếch xuống, không bè ngang vai."
+          "title": "Hạ tạ sát cạnh ngực trên",
+          "body": "Hạ khuỷu tay thấp hơn vai tới khi ngực trên căng. Cẳng tay thẳng đứng, khuỷu tay không giang ngang."
         }
       }
     },

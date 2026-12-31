@@ -61,7 +61,7 @@
         },
         "vi": {
           "title": "Xem trọn động tác",
-          "body": "Tập trung vào bắp tay trước. Dây kéo suốt đường đi, nên hạ xuống thật chậm."
+          "body": "Cơ chính: tay trước. Cơ phụ: tay trước ngoài, cẳng tay. Cuốn thanh lên, rồi hạ xuống thật chậm vì dây luôn kéo."
         }
       }
     },
@@ -96,7 +96,7 @@
         },
         "vi": {
           "title": "Đứng cách máy nửa bước",
-          "body": "Ròng rọc ở vị trí thấp nhất. Hai chân vững, gối mềm."
+          "body": "Chỉnh ròng rọc xuống thấp nhất. Đứng chắc, gối hơi cong."
         }
       }
     },
@@ -130,8 +130,8 @@
           "body": "Solo se mueven los antebrazos. No dejes que el cable adelante los codos."
         },
         "vi": {
-          "title": "Khuỷu ở yên bên sườn",
-          "body": "Chỉ cẳng tay di chuyển. Đừng để dây kéo khuỷu ra trước."
+          "title": "Khuỷu tay đứng yên",
+          "body": "Giữ khuỷu tay sát sườn. Đừng để dây kéo khuỷu tay ra trước."
         }
       }
     },
@@ -167,7 +167,7 @@
         },
         "vi": {
           "title": "Cuốn lên rồi siết",
-          "body": "Lòng bàn tay hướng lên, cổ tay thẳng. Siết một nhịp ở trên."
+          "body": "Lòng bàn tay ngửa, cổ tay thẳng. Siết tay trước một nhịp ở trên."
         }
       }
     },
@@ -201,7 +201,7 @@
           "body": "No te eches atrás para tirar. Baja hasta casi estirar los brazos."
         },
         "vi": {
-          "title": "Thân đứng yên",
+          "title": "Không lắc người",
           "body": "Không ngả lưng để kéo. Hạ tới khi tay gần thẳng."
         }
       }

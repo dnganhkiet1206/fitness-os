@@ -20,7 +20,7 @@
   "legend": [
     {
       "hex": "#E8552B",
-      "name_key": "eg.demo3d.legend.brachioradialis",
+      "name_key": "eg.demo3d.legend.forearms",
       "role_key": "eg.demo3d.legend.primary"
     },
     {

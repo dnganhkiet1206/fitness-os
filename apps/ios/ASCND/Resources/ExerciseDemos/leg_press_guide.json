@@ -38,7 +38,7 @@
         },
         "vi": {
           "title": "Xem trọn động tác",
-          "body": "Tập trung vào đùi và mông. Hạ bàn đạp chậm, đẩy bằng cả bàn chân."
+          "body": "Cơ chính: đùi trước, mông. Cơ phụ: đùi trong. Hạ bàn đạp xuống chậm, rồi đẩy lên bằng cả bàn chân."
         }
       }
     },
@@ -73,7 +73,7 @@
         },
         "vi": {
           "title": "Chân rộng bằng vai",
-          "body": "Đặt hai bàn chân giữa bàn đạp, rộng bằng vai, mũi chân hơi xoay ra."
+          "body": "Đặt hai bàn chân ở giữa bàn đạp, mũi chân hơi xoay ra."
         }
       }
     },
@@ -107,8 +107,8 @@
           "body": "Si la cadera se despega, has bajado demasiado."
         },
         "vi": {
-          "title": "Mông và lưng dưới dính ghế",
-          "body": "Nếu mông nhấc lên thì bạn đã hạ quá sâu."
+          "title": "Mông luôn chạm ghế",
+          "body": "Mông hoặc lưng dưới nhấc lên là bạn đã hạ quá sâu."
         }
       }
     },
@@ -155,8 +155,8 @@
           "body": "Baja hasta casi un ángulo recto, con las rodillas en la línea de los pies."
         },
         "vi": {
-          "title": "Gối gập khoảng 90 độ",
-          "body": "Hạ tới khi gối gần vuông góc, gối đi theo hướng mũi chân."
+          "title": "Hạ tới khi gối vuông góc",
+          "body": "Gối gập khoảng 90 độ và đi theo hướng mũi chân."
         }
       }
     },
@@ -190,8 +190,8 @@
           "body": "Empuja con todo el pie y para con las rodillas algo dobladas."
         },
         "vi": {
-          "title": "Đẩy lên, không khoá gối",
-          "body": "Đẩy đều cả bàn chân, dừng khi gối còn hơi gập."
+          "title": "Đẩy lên, gối còn hơi cong",
+          "body": "Đẩy đều cả bàn chân. Đừng duỗi thẳng cứng gối."
         }
       }
     }

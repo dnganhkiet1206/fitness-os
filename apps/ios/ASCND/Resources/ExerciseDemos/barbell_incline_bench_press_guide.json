@@ -1,9 +1,10 @@
 {
   "schema": 1,
   "primary": [
-    "chest"
+    "chest_upper"
   ],
   "secondary": [
+    "chest_lower",
     "delt_front",
     "triceps"
   ],
@@ -37,7 +38,7 @@
         },
         "vi": {
           "title": "Xem trọn động tác",
-          "body": "Tập trung vào ngực trên. Hạ thanh chậm tới ngực trên, đẩy thẳng lên trên vai."
+          "body": "Cơ chính: ngực trên. Cơ phụ: phần ngực còn lại, vai trước, tay sau. Hạ thanh chậm xuống ngực trên, rồi đẩy thẳng lên."
         }
       }
     },
@@ -71,8 +72,8 @@
           "body": "Más inclinado trabaja más el hombro. Espalda, cadera y cabeza apoyadas, pies firmes."
         },
         "vi": {
-          "title": "Ghế nghiêng khoảng 30 độ",
-          "body": "Dốc hơn thì vai làm nhiều hơn. Lưng, mông và đầu tựa ghế, chân đặt vững."
+          "title": "Chỉnh ghế khoảng 30 độ",
+          "body": "Ghế dốc hơn thì vai trước làm nhiều hơn ngực trên. Đầu, lưng và mông tựa ghế."
         }
       }
     },
@@ -107,8 +108,8 @@
           "body": "Manos algo más anchas que los hombros. Codos bajo la barra, sin abrirlos."
         },
         "vi": {
-          "title": "Cẳng tay dựng đứng dưới thanh",
-          "body": "Tay rộng hơn vai một chút. Khuỷu nằm dưới thanh, không bè ngang."
+          "title": "Khuỷu tay ngay dưới thanh",
+          "body": "Nắm rộng hơn vai một chút. Cẳng tay thẳng đứng, khuỷu tay không giang ngang."
         }
       }
     },
@@ -147,7 +148,7 @@
         },
         "vi": {
           "title": "Chạm nhẹ ngực trên",
-          "body": "Thanh chạm nhẹ rồi đẩy lên trên vai. Không nảy thanh trên ngực."
+          "body": "Thanh chạm ngay dưới xương đòn, rồi đẩy lên trên vai. Không nảy thanh trên ngực."
         }
       }
     }
