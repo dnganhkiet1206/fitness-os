@@ -1,36 +1,30 @@
 #!/bin/zsh
-# Chụp lại ảnh màn hình app cho site (src/img/app/{vi,en,es}-{today,nutrition,progress}.jpg).
-#
-# Cần: simulator đang chạy, đã cài bản Debug (com.ascnd.fitnessos.dev), đã đăng nhập tài khoản
-# test có dữ liệu. Mỗi ngôn ngữ chạy lại app với -AppleLanguages; thanh trạng thái đặt 9:41.
-# Ảnh Hôm nay có chữ viết tắt tên tài khoản ở góc trên phải: làm mờ trước khi đưa lên web.
-# Toạ độ làm mờ tính cho iPhone Air (1260 × 2736); máy khác thì xem lại ảnh và sửa BLUR.
-# Nhiều simulator đang chạy: đặt DEVICE=<UDID> (mặc định "booted").
-# Ảnh rộng 900 px (23/10: 590 px mờ khi điện thoại trên trang to lên).
+# Chụp lại màn hình app cho web bằng backend giả của bản Debug, giao diện tối: src/img/app/{vi,en,es}-{plan,set,done,gains,consent}.webp.
+# Cần: bản Debug đã cài trên simulator đang mở (UDID ở tham số 1, iPhone 17 / 17 Pro), magick, cwebp.
+# Làm tay một lần trước khi chạy: đóng thẻ "Bắt đầu với ASCND" và trả lời hộp thoại "Mở trong ASCND Dev?".
+# Mỗi thứ tiếng: chạm "Bắt đầu buổi tập" rồi Enter; chạm "Xong set" rồi Enter ngay khi chữ "XONG SET!" còn trên màn;
+# chạm tab Tiến bộ rồi Enter.
 set -e
-BUNDLE=com.ascnd.fitnessos.dev
-OUT=${0:a:h}/../src/img/app
-TMP=$(mktemp -d)
-DEVICE=${DEVICE:-booted}
-WIDTH=900
-BLUR="150x150+1090+195"
-
-xcrun simctl status_bar $DEVICE override --time "9:41" --batteryState charged --batteryLevel 100 --wifiBars 3 --cellularMode notSupported
-for L in vi en es; do
-  xcrun simctl terminate $DEVICE $BUNDLE 2>/dev/null || true
-  sleep 1
-  xcrun simctl launch $DEVICE $BUNDLE -AppleLanguages "($L)" -AppleLocale "$L" >/dev/null
-  sleep 10   # chờ đồng bộ xong, tránh banner Ngoại tuyến
-  for P in today:/ nutrition:/nutrition progress:/community; do
-    xcrun simctl openurl $DEVICE "ascnd://${P#*:}"
-    sleep 4
-    xcrun simctl io $DEVICE screenshot "$TMP/$L-${P%%:*}.png" >/dev/null
-  done
-  magick "$TMP/$L-today.png" \( +clone -crop $BLUR -blur 0x18 \) -geometry +${BLUR#*+} -composite -resize ${WIDTH}x -quality 84 "$OUT/$L-today.jpg"
-  for n in nutrition progress; do magick "$TMP/$L-$n.png" -resize ${WIDTH}x -quality 84 "$OUT/$L-$n.jpg"; done
+U=$1; B=com.ascnd.fitnessos.dev; OUT=${0:a:h}/../src/img/app; T=$(mktemp -d); trap "rm -rf $T" EXIT
+[[ -n $U ]] || { echo "Dùng: capture-app-screens.sh <UDID>"; exit 1 }
+xcrun simctl status_bar $U override --time 9:41 --batteryState charged --batteryLevel 100 --wifiBars 3 --cellularMode notSupported
+start() { xcrun simctl launch --terminate-running-process $U $B -uiTestFakeBackend -uiTestDark -lab.showsLab NO -AppleLanguages "($1)" -AppleLocale $1 ${@:2} >/dev/null; sleep 7 }
+shot() { xcrun simctl io $U screenshot $T/$1.png >/dev/null 2>&1 }
+for l in vi en es; do
+  start $l; xcrun simctl openurl $U ascnd:///workouts
+  read "?[$l] Chạm 'Bắt đầu buổi tập' rồi bấm Enter "; shot set
+  read "?[$l] Chạm 'Xong set' rồi bấm Enter "; shot done
+  start $l -uiTestAskAI; xcrun simctl openurl $U ascnd:///scan-food; sleep 5; shot consent
+  start $l -uiTestStrength; shot plan
+  read "?[$l] Chạm tab Tiến bộ rồi bấm Enter "; shot gains
+  # Nút "3D" chỉ có ở bản Debug: web không được cho thấy thứ bản phát hành không có.
+  magick $T/set.png \( +clone -crop 8x130+880+650 +repage -resize 210x130\! \) -geometry +895+650 -composite $T/set.png
+  for p in plan set done gains; do magick $T/$p.png -resize 800x $T/s.png; cwebp -quiet -q 86 $T/s.png -o $OUT/$l-$p.webp; done
+  # Chỉ giữ tấm xin phép: mép trên là chỗ cột x=90 hết sáng khi đi từ dưới lên.
+  y=$(magick $T/consent.png -crop 1x2400+90+0 +repage -colorspace gray -depth 8 gray:- | python3 -c "
+import sys; b = sys.stdin.buffer.read(); y = 2390
+while y and b[y] > 12: y -= 1
+print(y - 11)")
+  magick $T/consent.png -crop 1158x$((2591 - y))+24+$y +repage -resize 900x $T/s.png; cwebp -quiet -q 88 $T/s.png -o $OUT/$l-consent.webp
 done
-xcrun simctl status_bar $DEVICE clear
-# Trả app về ngôn ngữ của máy.
-xcrun simctl terminate $DEVICE $BUNDLE 2>/dev/null || true
-xcrun simctl launch $DEVICE $BUNDLE >/dev/null
-echo "Xong: $OUT — mở từng ảnh kiểm tra (nhất là chỗ làm mờ) trước khi commit."
+xcrun simctl status_bar $U clear
