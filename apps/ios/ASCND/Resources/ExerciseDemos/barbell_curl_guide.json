@@ -21,15 +21,15 @@
       "text": {
         "en": {
           "title": "Watch the whole rep",
-          "body": "Feel the front of your upper arms. Curl up firmly, lower slowly."
+          "body": "Main muscle: biceps. Also working: brachialis (outer arm), forearms. Curl up firmly, lower slowly."
         },
         "es": {
           "title": "Mira la repetición completa",
-          "body": "Siente la parte delantera de los brazos. Sube con decisión y baja despacio."
+          "body": "Músculo principal: bíceps. También trabajan: braquial (lado externo del brazo), antebrazos. Sube con decisión y baja despacio."
         },
         "vi": {
           "title": "Xem trọn động tác",
-          "body": "Cơ chính: tay trước. Cơ phụ: tay trước ngoài, cẳng tay. Cuốn thanh lên, rồi hạ xuống chậm."
+          "body": "Cơ chính: tay trước. Cơ phụ: tay trước ngoài, cẳng tay. Cuốn thanh lên, siết tay trước, rồi hạ chậm."
         }
       }
     },
@@ -64,8 +64,8 @@
           "body": "Palmas hacia arriba. Muñecas en línea con los antebrazos."
         },
         "vi": {
-          "title": "Nắm rộng bằng vai",
-          "body": "Lòng bàn tay ngửa lên trên, cổ tay giữ thẳng."
+          "title": "Nắm ngửa, rộng bằng vai",
+          "body": "Lòng bàn tay hướng lên trên, cổ tay giữ thẳng."
         }
       }
     },
@@ -100,8 +100,8 @@
           "body": "Solo se mueven los antebrazos. No lleves los codos adelante."
         },
         "vi": {
-          "title": "Khuỷu tay đứng yên",
-          "body": "Giữ khuỷu tay sát sườn. Đừng đưa khuỷu tay ra trước để lấy đà."
+          "title": "Khoá khuỷu bên sườn",
+          "body": "Khuỷu đứng yên cả rep. Khuỷu chạy ra trước thì vai trước làm thay tay trước."
         }
       }
     },
@@ -129,15 +129,15 @@
       "text": {
         "en": {
           "title": "Keep your body still",
-          "body": "Do not lean back to lift the bar. If you have to, use less weight."
+          "body": "Do not lean back to lift the bar. That is cheating the rep: go lighter."
         },
         "es": {
           "title": "Cuerpo quieto",
-          "body": "No te eches atrás para subir la barra. Si lo necesitas, usa menos peso."
+          "body": "No te eches atrás para subir la barra. Eso es hacer trampa: baja el peso."
         },
         "vi": {
-          "title": "Không lắc người",
-          "body": "Không ngả lưng ra sau để kéo tạ lên. Phải ngả mới lên được thì bớt tạ."
+          "title": "Không cheat",
+          "body": "Không ngả lưng, không lắc hông lấy đà. Phải lắc mới lên được thì bớt tạ."
         }
       }
     }

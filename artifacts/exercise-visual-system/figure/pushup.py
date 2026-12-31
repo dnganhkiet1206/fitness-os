@@ -8,7 +8,7 @@ import bpy
 A = np.array; U = K.unit; J = K.J; d, d2, f, o = K.d, K.d2, K.f, K.o
 KEYS = ([0, 9, 18, 27, 36, 45, 54, 63, 72, 81, 90, 100],); RETURNS = True      # RETURNS: the rep runs the keys forwards and back
 CHEST = .040                                   # gap between chest and floor at the bottom
-HAND, LEAD, TOE_OUT = .330, .060, 8            # wrist from the middle; shoulder ahead of the wrist with straight arms; fingers turned out
+HAND, LEAD, TOE_OUT = .330, .080, 8            # wrist from the middle; shoulder ahead of the wrist with straight arms; fingers turned out
 FEET = .085                                    # balls of the feet from the middle
 FLEX, LOOK = -14, 6                             # heel a little behind the ball of the foot, so the toes bend about 60 degrees; head a little up
 OPEN = dict(index=(8, 2, 0), middle=(8, 3, 0), ring=(8, 3, 0), pinky=(7, 2, 0), thumb=(0, 0, 0))      # fingers flat on the floor

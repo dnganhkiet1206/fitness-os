@@ -29,15 +29,15 @@
       "text": {
         "en": {
           "title": "Watch the whole rep",
-          "body": "Feel your chest. Bring your arms together in an arc, open slowly."
+          "body": "Main muscle: chest. Also working: front delts. Bring your arms together in an arc, open slowly."
         },
         "es": {
           "title": "Mira la repetición completa",
-          "body": "Siente el pecho. Junta los brazos en arco y abre despacio."
+          "body": "Músculo principal: pecho. También trabaja: hombro anterior. Junta los brazos en arco y abre despacio."
         },
         "vi": {
           "title": "Xem trọn động tác",
-          "body": "Cơ chính: ngực. Cơ phụ: vai trước. Khép hai tay lại trước ngực, rồi mở ra chậm."
+          "body": "Cơ chính: ngực. Cơ phụ: vai trước. Khép tay lại, siết ngực một nhịp, rồi mở ra chậm."
         }
       }
     },
@@ -72,7 +72,7 @@
         },
         "vi": {
           "title": "Tay cầm ngang giữa ngực",
-          "body": "Chỉnh ghế cho vừa. Lưng tựa đệm, hai bàn chân đặt phẳng."
+          "body": "Chỉnh ghế cho đúng tầm. Lưng tựa đệm, bàn chân đặt phẳng."
         }
       }
     },
@@ -119,8 +119,8 @@
           "body": "La flexión de los codos no cambia. Gira desde los hombros, sin empujar."
         },
         "vi": {
-          "title": "Khuỷu tay hơi cong",
-          "body": "Giữ nguyên độ cong đó cả bài. Tay đi vòng cung như đang ôm, không đẩy ra trước."
+          "title": "Khuỷu hơi cong, giữ nguyên",
+          "body": "Tay đi vòng cung như đang ôm. Gập duỗi khuỷu thì thành bài đẩy."
         }
       }
     },
@@ -154,8 +154,8 @@
           "body": "Acerca las asas y aprieta el pecho. Mantén los hombros abajo."
         },
         "vi": {
-          "title": "Khép tay rồi siết ngực",
-          "body": "Hai tay cầm gần chạm nhau, siết ngực một nhịp. Vai không rụt lên tai."
+          "title": "Khép tay, siết ngực",
+          "body": "Hai tay cầm gần chạm nhau, siết chặt một nhịp. Vai không rụt lên tai."
         }
       }
     },
@@ -189,7 +189,7 @@
           "body": "Detente cuando los brazos queden casi a la altura del cuerpo. No dejes que la máquina los lleve más atrás."
         },
         "vi": {
-          "title": "Mở tới khi ngực vừa căng",
+          "title": "Mở tới khi ngực căng",
           "body": "Tay gần ngang thân người là đủ. Đừng để máy kéo tay ra sau quá."
         }
       }

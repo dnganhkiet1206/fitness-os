@@ -50,15 +50,15 @@
       "text": {
         "en": {
           "title": "Watch the whole rep",
-          "body": "Feel your lats. Drive your elbows down, let the bar rise slowly."
+          "body": "Main muscle: lats. Also working: biceps, mid back, rear delts. Drive your elbows down, let the bar rise slowly."
         },
         "es": {
           "title": "Mira la repetición completa",
-          "body": "Siente los dorsales. Lleva los codos hacia abajo y sube la barra despacio."
+          "body": "Músculo principal: dorsales. También trabajan: bíceps, espalda media, hombro posterior. Lleva los codos hacia abajo y sube la barra despacio."
         },
         "vi": {
           "title": "Xem trọn động tác",
-          "body": "Cơ chính: xô. Cơ phụ: tay trước, lưng giữa, vai sau. Kéo khuỷu tay xuống, rồi thả thanh lên chậm."
+          "body": "Cơ chính: xô. Cơ phụ: tay trước, lưng giữa, vai sau. Kéo khuỷu xuống, siết xô, rồi thả lên chậm."
         }
       }
     },
@@ -93,8 +93,8 @@
           "body": "Manos justo por dentro de los hombros, palmas al frente. Muslos fijos bajo los rodillos."
         },
         "vi": {
-          "title": "Nắm úp tay, hẹp bằng vai",
-          "body": "Lòng bàn tay hướng ra trước. Đệm giữ chặt hai đùi."
+          "title": "Nắm úp, rộng bằng vai",
+          "body": "Lòng bàn tay hướng ra trước. Đệm ghim chặt hai đùi."
         }
       }
     },
@@ -129,8 +129,8 @@
           "body": "Lleva las escápulas abajo y luego dobla los codos."
         },
         "vi": {
-          "title": "Kéo vai xuống trước",
-          "body": "Hạ vai xa khỏi tai rồi mới gập khuỷu tay."
+          "title": "Hạ vai trước, kéo sau",
+          "body": "Kéo vai xuống xa tai rồi mới gập khuỷu. Xô vào việc, không phải tay trước."
         }
       }
     },
@@ -164,8 +164,8 @@
           "body": "Lleva los codos hacia la cadera, cerca de las costillas, sin abrirlos."
         },
         "vi": {
-          "title": "Khuỷu tay đi trước người",
-          "body": "Kéo khuỷu tay xuống về phía hông, sát sườn, không mở ra ngoài."
+          "title": "Kéo khuỷu về túi quần",
+          "body": "Khuỷu đi trước người rồi xuống sát sườn, không bè ra ngoài."
         }
       }
     },
@@ -200,7 +200,7 @@
         },
         "vi": {
           "title": "Thanh tới ngực trên thì dừng",
-          "body": "Đừng ngả người ra sau để lấy đà."
+          "body": "Siết xô một nhịp. Ngả người ra sau để kéo là cheat."
         }
       }
     }

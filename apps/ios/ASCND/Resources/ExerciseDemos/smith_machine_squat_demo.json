@@ -32,11 +32,6 @@
       "hex": "#F2A33A",
       "name_key": "eg.demo3d.legend.adductors",
       "role_key": "eg.demo3d.legend.secondary"
-    },
-    {
-      "hex": "#F2A33A",
-      "name_key": "eg.demo3d.legend.erectorSpinae",
-      "role_key": "eg.demo3d.legend.secondary"
     }
   ],
   "roles": {
@@ -45,8 +40,7 @@
       "gluteus_maximus"
     ],
     "secondary": [
-      "adductors",
-      "erector_spinae"
+      "adductors"
     ],
     "stabilizing": [
       "rectus_abdominis"

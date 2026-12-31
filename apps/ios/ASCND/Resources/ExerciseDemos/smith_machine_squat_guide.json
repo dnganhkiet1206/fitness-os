@@ -5,8 +5,7 @@
     "glutes"
   ],
   "secondary": [
-    "adductors",
-    "lower_back"
+    "adductors"
   ],
   "equipment": "smith_bar",
   "stand": "smith_frame",
@@ -30,15 +29,15 @@
       "text": {
         "en": {
           "title": "Watch the whole rep",
-          "body": "Feel your quads and glutes. Lower with control, stand up firmly."
+          "body": "Main muscles: quads, glutes. Also working: inner thighs. Lower with control, stand up firmly."
         },
         "es": {
           "title": "Mira la repetición completa",
-          "body": "Siente los cuádriceps y los glúteos. Baja con control y sube con decisión."
+          "body": "Músculos principales: cuádriceps, glúteos. También trabaja: aductores. Baja con control y sube con decisión."
         },
         "vi": {
           "title": "Xem trọn động tác",
-          "body": "Cơ chính: đùi trước, mông. Cơ phụ: đùi trong, lưng dưới. Ngồi xuống chậm, rồi đạp sàn đứng lên."
+          "body": "Cơ chính: đùi trước, mông. Cơ phụ: đùi trong. Xuống chậm, rồi đạp mạnh sàn đứng lên."
         }
       }
     },
@@ -74,7 +73,7 @@
         },
         "vi": {
           "title": "Chân đặt trước thanh một chút",
-          "body": "Bước lên trước khoảng một bàn tay. Chân rộng bằng vai, mũi chân hơi xoay ra."
+          "body": "Bước lên khoảng một bàn tay. Chân rộng bằng vai, mũi chân hơi xoay ra."
         }
       }
     },
@@ -109,7 +108,7 @@
         },
         "vi": {
           "title": "Người gần thẳng đứng",
-          "body": "Thanh nằm trên cầu vai, không đè lên cổ. Gồng bụng, lưng thẳng."
+          "body": "Thanh nằm trên cầu vai, không đè lên cổ. Gồng core, lưng thẳng."
         }
       }
     },
@@ -144,7 +143,7 @@
         },
         "vi": {
           "title": "Xuống tới khi đùi ngang sàn",
-          "body": "Gối đi theo mũi chân, gót luôn chạm sàn."
+          "body": "Gối mở theo mũi chân, gót không nhấc."
         }
       }
     },
@@ -191,8 +190,8 @@
           "body": "Empuja con todo el pie. Al terminar, gira la barra para engancharla antes de salir."
         },
         "vi": {
-          "title": "Đứng lên, gối còn hơi cong",
-          "body": "Đạp bằng cả bàn chân. Tập xong thì xoay thanh gài vào móc rồi mới bước ra."
+          "title": "Đứng lên, không khoá gối",
+          "body": "Đạp bằng cả bàn chân. Xong set thì xoay thanh gài vào móc rồi mới bước ra."
         }
       }
     }

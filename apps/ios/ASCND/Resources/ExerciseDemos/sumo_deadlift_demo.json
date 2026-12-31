@@ -29,6 +29,11 @@
     },
     {
       "hex": "#F2A33A",
+      "name_key": "eg.demo3d.legend.adductors",
+      "role_key": "eg.demo3d.legend.secondary"
+    },
+    {
+      "hex": "#F2A33A",
       "name_key": "eg.demo3d.legend.hamstrings",
       "role_key": "eg.demo3d.legend.secondary"
     },
@@ -44,6 +49,7 @@
       "quadriceps"
     ],
     "secondary": [
+      "adductors",
       "hamstrings",
       "erector_spinae"
     ],

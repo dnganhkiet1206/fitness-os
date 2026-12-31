@@ -29,11 +29,11 @@
       "text": {
         "en": {
           "title": "Watch the whole rep",
-          "body": "Feel your chest. Open your arms slowly in a wide arc, close them like a hug."
+          "body": "Main muscle: chest. Also working: front delts. Open your arms slowly in a wide arc, close them like a hug."
         },
         "es": {
           "title": "Mira la repetición completa",
-          "body": "Siente el pecho. Abre los brazos despacio en un arco amplio y ciérralos como en un abrazo."
+          "body": "Músculo principal: pecho. También trabaja: hombro anterior. Abre los brazos despacio en un arco amplio y ciérralos como en un abrazo."
         },
         "vi": {
           "title": "Xem trọn động tác",
@@ -86,8 +86,8 @@
           "body": "El ángulo casi no cambia en todo el recorrido. Si doblas más, se vuelve un press."
         },
         "vi": {
-          "title": "Khuỷu tay hơi cong",
-          "body": "Giữ nguyên độ cong đó cả bài. Gập thêm thì thành bài đẩy ngực."
+          "title": "Khuỷu hơi cong, giữ nguyên",
+          "body": "Độ cong không đổi cả rep. Gập thêm khuỷu thì thành bài đẩy."
         }
       }
     },
@@ -122,8 +122,8 @@
           "body": "Baja hasta notar un estiramiento suave en el pecho. Más abajo puede dañar los hombros."
         },
         "vi": {
-          "title": "Mở tới khi tay ngang ghế",
-          "body": "Dừng khi ngực vừa căng. Xuống sâu hơn dễ đau vai."
+          "title": "Mở tới khi ngực căng",
+          "body": "Tay ngang mặt ghế là dừng. Cố xuống sâu hơn dễ đau vai."
         }
       }
     },
@@ -155,11 +155,11 @@
         },
         "es": {
           "title": "Cierra sobre los hombros",
-          "body": "Palmas enfrentadas, mancuernas cerca sin tocarse. Usa menos peso que en el press."
+          "body": "Palmas enfrentadas, mancuernas cerca sin tocarse. Ve más ligero que en el press."
         },
         "vi": {
-          "title": "Khép tay lại trên ngực",
-          "body": "Hai lòng bàn tay quay vào nhau, tạ gần nhau nhưng không chạm. Dùng tạ nhẹ hơn bài đẩy."
+          "title": "Khép tay, siết ngực",
+          "body": "Lòng bàn tay quay vào nhau, dừng ngay trên ngực. Bài này cần cảm nhận cơ, đi tạ nhẹ thôi."
         }
       }
     }

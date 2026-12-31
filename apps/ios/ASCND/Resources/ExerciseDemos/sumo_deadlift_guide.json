@@ -5,6 +5,7 @@
     "quads"
   ],
   "secondary": [
+    "adductors",
     "hams",
     "lower_back"
   ],
@@ -24,15 +25,15 @@
       "text": {
         "en": {
           "title": "Watch the whole rep",
-          "body": "Feel your glutes and thighs. Push the floor away, keep the bar close, stand tall, lower under control."
+          "body": "Main muscles: glutes, quads. Also working: inner thighs, hamstrings, lower back. Push the floor away, keep the bar close, stand tall, lower under control."
         },
         "es": {
           "title": "Mira la repetición completa",
-          "body": "Siente glúteos y muslos. Empuja el suelo, la barra cerca, ponte de pie y baja con control."
+          "body": "Músculos principales: glúteos, cuádriceps. También trabajan: aductores, isquios, zona lumbar. Empuja el suelo, la barra cerca, ponte de pie y baja con control."
         },
         "vi": {
           "title": "Xem trọn động tác",
-          "body": "Cơ chính: mông, đùi trước. Cơ phụ: đùi sau, lưng dưới. Đạp sàn để đứng lên, rồi hạ thanh xuống có kiểm soát."
+          "body": "Cơ chính: mông, đùi trước. Cơ phụ: đùi trong, đùi sau, lưng dưới. Đạp sàn đứng lên, rồi hạ thanh xuống có kiểm soát."
         }
       }
     },
@@ -82,7 +83,7 @@
         },
         "vi": {
           "title": "Chân rộng, tay nắm bên trong",
-          "body": "Mũi chân xoay ra ngoài, tay nắm giữa hai chân. Mở gối theo hướng mũi chân."
+          "body": "Mũi chân xoay ra ngoài, gối mở theo mũi chân. Tay thẳng, nắm giữa hai chân."
         }
       }
     },
@@ -116,8 +117,8 @@
           "body": "El torso va más erguido que en el peso muerto normal. Pecho abierto, abdomen firme antes de tirar."
         },
         "vi": {
-          "title": "Lưng thẳng trước khi kéo",
-          "body": "Người đứng thẳng hơn Deadlift thường. Ngực mở, gồng bụng rồi mới kéo."
+          "title": "Gồng core rồi mới kéo",
+          "body": "Ngực mở, lưng thẳng, người dựng hơn Deadlift thường. Đừng giật thanh."
         }
       }
     },
@@ -155,8 +156,8 @@
           "body": "Rodillas y cadera se abren a la vez. Arriba ponte recto y aprieta los glúteos, sin inclinarte atrás."
         },
         "vi": {
-          "title": "Thanh sát chân",
-          "body": "Gối và hông duỗi cùng lúc. Đứng thẳng, siết mông, không ngả người ra sau."
+          "title": "Đạp sàn, siết mông",
+          "body": "Thanh sát chân, gối và hông duỗi cùng lúc. Đứng thẳng là xong rep, không ngả ra sau."
         }
       }
     }

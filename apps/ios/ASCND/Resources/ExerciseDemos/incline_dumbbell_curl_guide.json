@@ -30,15 +30,15 @@
       "text": {
         "en": {
           "title": "Watch the whole rep",
-          "body": "Feel the front of your upper arms. Curl up, squeeze, lower slowly all the way."
+          "body": "Main muscle: biceps. Also working: brachialis (outer arm), forearms. Curl up, squeeze, lower slowly all the way."
         },
         "es": {
           "title": "Mira la repetición completa",
-          "body": "Siente la parte delantera del brazo. Sube, aprieta y baja despacio hasta el final."
+          "body": "Músculo principal: bíceps. También trabajan: braquial (lado externo del brazo), antebrazos. Sube, aprieta y baja despacio hasta el final."
         },
         "vi": {
           "title": "Xem trọn động tác",
-          "body": "Cơ chính: tay trước. Cơ phụ: tay trước ngoài, cẳng tay. Cuốn tạ lên, siết tay trước, rồi hạ xuống chậm hết tay."
+          "body": "Cơ chính: tay trước. Cơ phụ: tay trước ngoài, cẳng tay. Cuốn tạ lên, siết tay trước, rồi hạ chậm hết tay."
         }
       }
     },
@@ -73,7 +73,7 @@
         },
         "vi": {
           "title": "Tựa hẳn vào ghế",
-          "body": "Chỉnh ghế khoảng 60 độ, để hai tay buông thẳng xuống. Vai khó chịu thì dựng ghế cao hơn."
+          "body": "Chỉnh ghế khoảng 60 độ, tay buông thẳng xuống sàn. Tay trước được căng nhiều hơn bài đứng."
         }
       }
     },
@@ -120,8 +120,8 @@
           "body": "El brazo sigue colgando, solo se mueve el antebrazo. Si adelantas el codo, pierde efecto."
         },
         "vi": {
-          "title": "Khuỷu tay đứng yên",
-          "body": "Chỉ cẳng tay di chuyển. Đưa khuỷu tay ra trước thì tay trước đỡ phải làm việc."
+          "title": "Khoá khuỷu phía sau người",
+          "body": "Chỉ cẳng tay di chuyển. Khuỷu chạy ra trước là mất độ căng ở tay trước."
         }
       }
     },
@@ -156,8 +156,8 @@
           "body": "El dorso de la mano en línea con el antebrazo. Baja hasta casi estirar los brazos."
         },
         "vi": {
-          "title": "Lòng bàn tay ngửa, cổ tay thẳng",
-          "body": "Hạ tới khi tay gần thẳng rồi mới cuốn tiếp."
+          "title": "Nắm ngửa, cổ tay thẳng",
+          "body": "Hạ tới khi tay gần thẳng rồi mới cuốn tiếp. Đừng làm nửa rep."
         }
       }
     }

@@ -29,15 +29,15 @@
       "text": {
         "en": {
           "title": "Watch the whole rep",
-          "body": "Feel your chest. Press out firmly, return slowly."
+          "body": "Main muscle: chest. Also working: front delts, triceps. Press out firmly, return slowly."
         },
         "es": {
           "title": "Mira la repetición completa",
-          "body": "Siente el pecho. Empuja con decisión y vuelve despacio."
+          "body": "Músculo principal: pecho. También trabajan: hombro anterior, tríceps. Empuja con decisión y vuelve despacio."
         },
         "vi": {
           "title": "Xem trọn động tác",
-          "body": "Cơ chính: ngực. Cơ phụ: vai trước, tay sau. Đẩy ra mạnh, rồi đưa về chậm."
+          "body": "Cơ chính: ngực. Cơ phụ: vai trước, tay sau. Đẩy ra mạnh, siết ngực, rồi đưa về chậm."
         }
       }
     },
@@ -72,7 +72,7 @@
         },
         "vi": {
           "title": "Tay cầm ngang giữa ngực",
-          "body": "Chỉnh ghế cho vừa. Lưng tựa đệm, hai bàn chân đặt phẳng."
+          "body": "Chỉnh ghế cho đúng tầm. Lưng tựa đệm, bàn chân đặt phẳng."
         }
       }
     },
@@ -119,8 +119,8 @@
           "body": "Mantenlos algo bajados, sin abrirlos del todo. Los antebrazos siguen el empuje."
         },
         "vi": {
-          "title": "Khuỷu tay thấp hơn vai",
-          "body": "Hạ khuỷu tay xuống một chút, không giang ngang bằng vai."
+          "title": "Khuỷu thấp hơn vai",
+          "body": "Khuỷu hơi hạ xuống, không bè ngang vai. Cổ tay giữ thẳng."
         }
       }
     },
@@ -154,8 +154,8 @@
           "body": "Detente con los brazos casi rectos y aprieta el pecho. Los hombros siguen en el respaldo."
         },
         "vi": {
-          "title": "Đẩy ra, tay còn hơi cong",
-          "body": "Siết ngực một nhịp. Vai vẫn tựa đệm, không rướn ra trước."
+          "title": "Đẩy ra, siết ngực",
+          "body": "Tay gần thẳng thì siết một nhịp. Vai tựa đệm, không rướn ra trước."
         }
       }
     },
@@ -189,8 +189,8 @@
           "body": "Tarda unos dos segundos, hasta sentir un estiramiento suave. No dejes caer las placas."
         },
         "vi": {
-          "title": "Đưa về chậm",
-          "body": "Khoảng 2 giây, tới khi ngực vừa căng. Đừng để tạ đập xuống."
+          "title": "Đưa về tới khi ngực căng",
+          "body": "Khoảng 2 giây, khuỷu ra sau thân một chút. Đừng để chồng tạ đập xuống."
         }
       }
     }

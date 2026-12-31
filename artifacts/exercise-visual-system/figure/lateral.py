@@ -4,7 +4,7 @@ import numpy as np
 from db import *
 
 
-AHEAD, ELBOW, TOP, LEAN, SOFT = 22, 17, 92, 4, 6      # arms in front of straight out; elbow bend; upper arm from hanging; trunk and knees
+AHEAD, ELBOW, TOP, LEAN, SOFT = 13, 17, 92, 4, 6      # arms in front of straight out; elbow bend; upper arm from hanging; trunk and knees
 timeline = rep(1.3, .4, 2.0)
 
 

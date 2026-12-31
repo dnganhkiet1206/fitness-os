@@ -55,15 +55,15 @@
       "text": {
         "en": {
           "title": "Watch the whole rep",
-          "body": "Feel the middle of your back. Pull the handle to your belly firmly, let it go slowly."
+          "body": "Main muscles: mid back, lats. Also working: rear delts, biceps. Pull the handle to your belly firmly, let it go slowly."
         },
         "es": {
           "title": "Mira la repetición completa",
-          "body": "Siente el centro de la espalda. Lleva el agarre al abdomen con decisión y vuelve despacio."
+          "body": "Músculos principales: espalda media, dorsales. También trabajan: hombro posterior, bíceps. Lleva el agarre al abdomen con decisión y vuelve despacio."
         },
         "vi": {
           "title": "Xem trọn động tác",
-          "body": "Cơ chính: lưng giữa, xô. Cơ phụ: vai sau, tay trước. Kéo tay cầm về bụng, rồi thả ra chậm."
+          "body": "Cơ chính: lưng giữa, xô. Cơ phụ: vai sau, tay trước. Kéo tay cầm về bụng, siết lưng, rồi thả ra chậm."
         }
       }
     },
@@ -93,12 +93,12 @@
           "body": "Feet firm on the plates, knees slightly bent. Back straight, arms long."
         },
         "es": {
-          "title": "Siéntate erguido, rodillas sueltas",
+          "title": "Siéntate erguido, rodillas algo flexionadas",
           "body": "Pies firmes en las plataformas, rodillas algo dobladas. Espalda recta, brazos largos."
         },
         "vi": {
           "title": "Ngồi thẳng lưng",
-          "body": "Bàn chân đặt chắc trên bàn đạp, gối hơi cong. Bắt đầu với tay duỗi hết."
+          "body": "Bàn chân đạp chắc, gối hơi cong. Bắt đầu với tay duỗi hết, lưng được căng."
         }
       }
     },
@@ -133,8 +133,8 @@
           "body": "Junta las escápulas hacia la columna y luego dobla los codos."
         },
         "vi": {
-          "title": "Kéo bả vai ra sau trước",
-          "body": "Ép hai bả vai lại gần nhau rồi mới gập khuỷu tay."
+          "title": "Kéo bả vai trước",
+          "body": "Ép hai bả vai lại rồi mới gập khuỷu. Lưng vào việc trước, tay theo sau."
         }
       }
     },
@@ -169,8 +169,8 @@
           "body": "Lleva los codos directo hacia atrás, sin abrirlos."
         },
         "vi": {
-          "title": "Khuỷu tay sát sườn",
-          "body": "Kéo khuỷu tay thẳng ra sau, không mở sang hai bên."
+          "title": "Khuỷu sát sườn",
+          "body": "Kéo khuỷu thẳng ra sau, không bè sang hai bên."
         }
       }
     },
@@ -204,8 +204,8 @@
           "body": "Lleva el agarre al abdomen y aprieta el centro de la espalda. No te eches atrás para impulsarte."
         },
         "vi": {
-          "title": "Tay cầm tới bụng thì dừng",
-          "body": "Siết lưng giữa một nhịp. Đừng ngả người ra sau để lấy đà."
+          "title": "Tay cầm tới bụng, siết lưng",
+          "body": "Giữ một nhịp. Ngả người ra sau để kéo là cheat."
         }
       }
     }

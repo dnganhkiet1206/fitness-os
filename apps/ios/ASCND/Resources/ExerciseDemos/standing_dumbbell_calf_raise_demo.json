@@ -31,11 +31,6 @@
       "hex": "#F2A33A",
       "name_key": "eg.demo3d.legend.soleus",
       "role_key": "eg.demo3d.legend.secondary"
-    },
-    {
-      "hex": "#F2A33A",
-      "name_key": "eg.demo3d.legend.forearms",
-      "role_key": "eg.demo3d.legend.secondary"
     }
   ],
   "roles": {
@@ -44,8 +39,7 @@
       "gastrocnemius_lateral"
     ],
     "secondary": [
-      "soleus",
-      "forearm_muscles"
+      "soleus"
     ],
     "stabilizing": [
       "quadriceps",

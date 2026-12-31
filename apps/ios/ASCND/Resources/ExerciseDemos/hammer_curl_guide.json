@@ -18,15 +18,15 @@
       "text": {
         "en": {
           "title": "Watch the whole rep",
-          "body": "Feel your forearms and the outside of your upper arms. Up smoothly, down slowly."
+          "body": "Main muscles: brachialis (outer arm), forearms. Also working: biceps. Up smoothly, down slowly."
         },
         "es": {
           "title": "Mira la repetición completa",
-          "body": "Siente los antebrazos y la parte externa del brazo. Sube fluido, baja despacio."
+          "body": "Músculos principales: braquial (lado externo del brazo), antebrazos. También trabaja: bíceps. Sube fluido, baja despacio."
         },
         "vi": {
           "title": "Xem trọn động tác",
-          "body": "Cơ chính: tay trước ngoài, cẳng tay. Cơ phụ: tay trước. Cuốn tạ lên đều, rồi hạ xuống chậm."
+          "body": "Cơ chính: tay trước ngoài, cẳng tay. Cơ phụ: tay trước. Cuốn tạ lên, siết một nhịp, rồi hạ chậm."
         }
       }
     },
@@ -61,8 +61,8 @@
           "body": "Las palmas se miran todo el tiempo, como si sujetaras un martillo."
         },
         "vi": {
-          "title": "Ngón cái hướng lên trên",
-          "body": "Cầm tạ như cầm búa: hai lòng bàn tay luôn quay vào nhau, không xoay tay."
+          "title": "Cầm tạ như cầm búa",
+          "body": "Ngón cái hướng lên, hai lòng bàn tay luôn quay vào nhau. Không xoay tay."
         }
       }
     },
@@ -109,8 +109,8 @@
           "body": "Mantén los codos junto a las costillas. No los adelantes para subir."
         },
         "vi": {
-          "title": "Khuỷu tay đứng yên",
-          "body": "Giữ khuỷu tay sát sườn. Đừng đưa khuỷu tay ra trước để nâng tạ."
+          "title": "Khoá khuỷu bên sườn",
+          "body": "Khuỷu đứng yên cả rep, chỉ cẳng tay di chuyển."
         }
       }
     },
@@ -143,8 +143,8 @@
           "body": "Baja hasta casi estirar los brazos. El cuerpo no se mueve."
         },
         "vi": {
-          "title": "Hạ xuống hết tay",
-          "body": "Hạ chậm tới khi tay gần thẳng rồi mới cuốn tiếp. Người đứng yên."
+          "title": "Hạ hết tay",
+          "body": "Xuống chậm tới khi tay gần thẳng rồi mới cuốn tiếp. Không lắc người lấy đà."
         }
       }
     }

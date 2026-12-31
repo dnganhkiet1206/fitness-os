@@ -6,7 +6,7 @@
   ],
   "secondary": [
     "adductors",
-    "calves"
+    "lower_back"
   ],
   "equipment": "barbell_60kg",
   "steps": [
@@ -18,15 +18,15 @@
       "text": {
         "en": {
           "title": "Watch the whole rep",
-          "body": "Feel your thighs and glutes. Go down slowly, drive up firmly."
+          "body": "Main muscles: quads, glutes. Also working: inner thighs, lower back. Go down slowly, drive up firmly."
         },
         "es": {
           "title": "Mira la repetición completa",
-          "body": "Siente muslos y glúteos. Baja despacio y sube con decisión."
+          "body": "Músculos principales: cuádriceps, glúteos. También trabajan: aductores, zona lumbar. Baja despacio y sube con decisión."
         },
         "vi": {
           "title": "Xem trọn động tác",
-          "body": "Cơ chính: đùi trước, mông. Cơ phụ: đùi trong, bắp chân. Ngồi xuống chậm khoảng 2 giây, rồi đạp sàn đứng lên."
+          "body": "Cơ chính: đùi trước, mông. Cơ phụ: đùi trong, lưng dưới. Xuống chậm khoảng 2 giây, rồi đạp mạnh sàn đứng lên."
         }
       }
     },
@@ -75,7 +75,7 @@
         },
         "vi": {
           "title": "Thanh đi thẳng lên xuống",
-          "body": "Thanh tạ luôn ở trên giữa bàn chân. Người không đổ về mũi chân, không ngả về gót."
+          "body": "Giữ thanh ngay trên giữa bàn chân. Không chúi về mũi chân, không ngả về gót."
         }
       }
     },
@@ -123,8 +123,8 @@
           "body": "Lleva las rodillas hacia donde apuntan los pies. No las juntes."
         },
         "vi": {
-          "title": "Gối đi theo mũi chân",
-          "body": "Khi xuống, mở gối ra cùng hướng mũi chân. Đừng để hai gối chụm vào nhau."
+          "title": "Gối mở theo mũi chân",
+          "body": "Đẩy gối ra cùng hướng mũi chân. Hai gối chụm vào nhau là sai form."
         }
       }
     },
@@ -174,7 +174,7 @@
         },
         "vi": {
           "title": "Xuống tới khi đùi ngang sàn",
-          "body": "Hông thấp ngang gối là đủ. Nếu lưng bắt đầu cong thì dừng cao hơn."
+          "body": "Hông thấp ngang gối là đủ sâu. Lưng dưới bắt đầu cong thì dừng cao hơn."
         }
       }
     },
@@ -201,15 +201,15 @@
       "text": {
         "en": {
           "title": "Your back stays one block",
-          "body": "Chest and hips rise together. Leaning is fine, rounding is not."
+          "body": "Brace your core before you go down. Chest and hips rise together; leaning is fine, rounding is not."
         },
         "es": {
           "title": "La espalda, un solo bloque",
-          "body": "Pecho y cadera suben a la vez. Puedes inclinarte, no encorvarte."
+          "body": "Aprieta el core antes de bajar. Pecho y cadera suben a la vez; puedes inclinarte, no encorvarte."
         },
         "vi": {
-          "title": "Giữ lưng thẳng, bụng gồng",
-          "body": "Ngực và hông đi lên cùng lúc. Lưng nghiêng về trước được, nhưng không cong."
+          "title": "Hít sâu, gồng core",
+          "body": "Gồng bụng trước khi xuống. Lúc lên, ngực và hông lên cùng lúc, đừng để mông lên trước."
         }
       }
     }
