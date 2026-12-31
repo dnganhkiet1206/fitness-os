@@ -40,9 +40,11 @@ struct WorkoutsHomeView: View {
   @Environment(PerformanceNav.self) private var performanceNav: PerformanceNav?
   @State private var showsManualLog = false
   @State private var showsPicker = false
-  /// Màn thấp (iPhone SE): thẻ hôm nay liệt kê 2 bài thay vì 4, để nút bắt đầu không nằm dưới thanh tab (23/12).
+  /// Màn thấp (iPhone SE): hình trên thẻ hôm nay thấp hơn, để nút bắt đầu không nằm dưới thanh tab (23/12).
   @State private var shortPage = false
-  private var rowLimit: Int { shortPage ? 2 : 4 }
+  @Environment(\.weightUnit) private var unit
+  @Environment(\.locale) private var locale
+  @Environment(\.dynamicTypeSize) private var typeSize
 
   static let accent = MascotRoomView.signalColor(.workout)
 
@@ -62,6 +64,7 @@ struct WorkoutsHomeView: View {
             // trước là ba khối, mỗi khối cách 16 pt).
             VStack(spacing: 6) { weekStrip }
             hero.modifier(ZoomSource(id: "session", space: sessionZoom))
+            exerciseList
           } trailing: {
             librarySection
             tools
@@ -130,11 +133,32 @@ struct WorkoutsHomeView: View {
     let days = WorkoutHome.week(today: flow.today.today, library: flow.today.library, trained: flow.today.trained)
     // dải ngày chung của app (Kiệt 13/11): T2→CN có số ngày, hôm nay tô màu tab, chấm = trạng thái
     let marked = days.map { WeekDay(date: $0.date, mark: Self.mark($0.status)) }
+    // 27/12 (mock Kiệt duyệt): tên phần + "3 / 7 buổi ›" thay dòng chữ đỏ "Chạm vào tuần…" dưới dải; vẫn mở Kế hoạch tuần.
+    let done = days.filter { $0.status == .done }.count
+    let planned = days.filter { [.done, .todo, .missed].contains($0.status) }.count
+    SectionHeading(String(localized: "workoutshome.week")) {
+      if flow.plan != nil {
+        NavigationLink {
+          WeekPlanView(flow: flow, onOpenToday: onOpenSession).todayZoom("week", in: zoom)
+        } label: {
+          HStack(spacing: 4) {
+            Text(planned > 0 ? String(localized: "workoutshome.week.count \(done) \(planned)") : String(localized: "workoutshome.plan"))
+              .monospacedDigit()
+            Image(systemName: "chevron.right").font(.caption2.weight(.semibold)).accessibilityHidden(true)
+          }
+          .font(DS.TextStyle.footnote.weight(.semibold))
+          .foregroundStyle(DS.Color.mutedForeground.swiftUI)
+          .frame(minHeight: 44)
+          .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityIdentifier("workoutshome.plan.hint")
+      }
+    }
     let strip = WeekDayStrip(
       days: marked, today: flow.today.today,
       selected: flow.today.today, accent: Self.accent
     )
-    .padding(.top, DS.Spacing.sm)
     // Cùng bộ dấu với Kế hoạch tuần (Kiệt 28/11).
     .environment(\.weekDayPlanMarks, true)
     if flow.plan != nil {
@@ -151,26 +175,6 @@ struct WorkoutsHomeView: View {
       .matchedTransitionSource(id: "week", in: zoom)
     } else {
       strip
-    }
-    // ~~Chú giải bộ dấu~~ bỏ 17/12 (Kiệt, gọn màn) — chú giải đầy đủ ở Kế hoạch tuần, mở bằng dải hay dòng dưới.
-    // Gợi ý dải tuần bấm được (Kiệt 29/11): dòng nhỏ dưới chú giải, bấm cũng mở Kế hoạch tuần.
-    if flow.plan != nil {
-      NavigationLink {
-        WeekPlanView(flow: flow, onOpenToday: onOpenSession).todayZoom("week", in: zoom)
-      } label: {
-        HStack(spacing: 3) {
-          Text(String(localized: "workoutshome.plan.hint"))
-          Image(systemName: "chevron.right").font(.caption2.weight(.semibold))
-        }
-        .font(DS.TextStyle.caption)
-        .foregroundStyle(Self.accent)
-        .frame(maxWidth: .infinity)
-        .frame(minHeight: 32)
-        .contentShape(Rectangle())
-      }
-      .buttonStyle(.plain)
-      .padding(.top, -DS.Spacing.xs)
-      .accessibilityIdentifier("workoutshome.plan.hint")
     }
   }
 
@@ -205,7 +209,7 @@ struct WorkoutsHomeView: View {
         .accessibilityLabel(Text("workout.loading"))
     case .start:
       planCard(eyebrow: eyebrow, title: templateName) {
-        primaryButton(String(localized: "today.start"), systemImage: "play.fill", fill: Self.ink, inkText: true) {
+        primaryButton(String(localized: "today.start"), fill: Self.ink, inkText: true) {
           onOpenSession()
         }
       }
@@ -224,7 +228,7 @@ struct WorkoutsHomeView: View {
             }
           }
         }
-        primaryButton(String(localized: "wh.continue"), systemImage: "arrow.right", fill: Self.accent) { onOpenSession() }
+        primaryButton(String(localized: "wh.continue"), fill: Self.accent) { onOpenSession() }
       }
     case .done:
       statusCard(
@@ -261,80 +265,118 @@ struct WorkoutsHomeView: View {
     String(localized: "wh.eyebrow \(Self.longWeekday(flow.today.today))")
   }
 
-  /// Thẻ có buổi: dòng nhỏ, tên buổi, "bài · set · phút", danh sách bài, nút.
+  /// Thẻ có buổi: tên buổi, hình 3D của một bài trong buổi, nút (27/12, Kiệt duyệt mock). Bài tập nằm ngay dưới
+  /// thẻ, không đóng khung (`exerciseList`).
   private func planCard<Actions: View>(
     eyebrow: String, title: String?, highlighted: Bool = false, @ViewBuilder actions: () -> Actions
   ) -> some View {
     let lines = WorkoutHome.lines(planRows)
-    return VStack(alignment: .leading, spacing: DS.Spacing.sm) {
-      VStack(alignment: .leading, spacing: 4) {
-        HStack {
-          Text(verbatim: eyebrow)
-            .eyebrow(Self.accent)
-          Spacer()
-          // Đổi buổi của hôm nay (nút "…" của RN) — chưa tick set nào mới đổi.
-          if !highlighted, flow.plan != nil {
-            Button { showsPicker = true } label: {
-              Image(systemName: "arrow.left.arrow.right")
-                .font(.system(size: 13, weight: .semibold))  // vòng 32 pt cố định: biểu tượng lớn theo chữ thì tràn ra ngoài
-                .foregroundStyle(DS.Color.mutedForeground.swiftUI)
-                .frame(width: 32, height: 32)
-                .background(Circle().fill(DS.Color.foreground.swiftUI.opacity(0.05)))
-                .frame(minWidth: 44, minHeight: 44)
-                .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel(Text("wpk.change"))
+    // Tên buổi dài (hai dòng): chữ nhỏ hơn một bậc, hình thấp hơn, để nút bắt đầu vẫn nằm trên thanh tab.
+    let long = (title?.count ?? 0) > 20
+    let base: CGFloat = shortPage ? (long ? 96 : 122) : typeSize.isAccessibilitySize ? 210 : long ? 244 : 270
+    // Đang tập có thêm thanh tiến độ dưới hình.
+    let height = highlighted ? base - 34 : base
+    return VStack(alignment: .leading, spacing: 0) {
+      HStack(alignment: .top, spacing: DS.Spacing.sm) {
+        VStack(alignment: .leading, spacing: 3) {
+          Text(verbatim: eyebrow).eyebrow(Self.accent)
+          if let title {
+            Text(verbatim: title)
+              .font((long ? Font.title2 : .title).weight(.bold))
+              .foregroundStyle(DS.Color.foreground.swiftUI)
+              .lineLimit(typeSize.isAccessibilitySize ? nil : 2)
+              .fixedSize(horizontal: false, vertical: true)
+              .accessibilityAddTraits(.isHeader)
           }
-        }
-        .frame(minHeight: 32)
-        if let title {
-          Text(verbatim: title)
-            .font(DS.TextStyle.title.weight(.bold))
-            .foregroundStyle(DS.Color.foreground.swiftUI)
-            .accessibilityAddTraits(.isHeader)
-        }
-        if !lines.isEmpty {
-          // 17/12 (Kiệt, gọn màn): ~~"4 bài · 8 set · ~15 phút"~~ chỉ còn số phút — danh sách bài ngay dưới
-          // đã có từng bài, số set và "+N bài nữa".
-          Text(String(localized: "today.minutes \(WorkoutHome.minutes(lines))"))
-            .font(DS.TextStyle.number(13, .footnote))
-            .foregroundStyle(DS.Color.mutedForeground.swiftUI)
-        }
-      }
-      if !lines.isEmpty {
-        VStack(spacing: 0) {
-          ForEach(Array(lines.prefix(rowLimit).enumerated()), id: \.element.id) { i, l in
-            if i > 0 { Divider().opacity(0.6) }
-            HStack {
-              Text(verbatim: l.name).font(DS.TextStyle.body).lineLimit(1)
-              Spacer(minLength: DS.Spacing.sm)
-              Text(verbatim: "\(l.sets) × \(l.reps)")
-                .font(DS.TextStyle.number(14, .body))
-                .foregroundStyle(DS.Color.mutedForeground.swiftUI)
-            }
-            .frame(minHeight: 36)
-            .accessibilityElement(children: .combine)
-          }
-          if lines.count > rowLimit {
-            Text(String(localized: "wh.more \(lines.count - rowLimit)"))
-              .font(DS.TextStyle.caption)
+          if !lines.isEmpty, !highlighted {
+            // 17/12 (Kiệt, gọn màn): chỉ số phút; danh sách bài ngay dưới thẻ.
+            Text(String(localized: "today.minutes \(WorkoutHome.minutes(lines))"))
+              .font(DS.TextStyle.number(15, .subheadline))
               .foregroundStyle(DS.Color.mutedForeground.swiftUI)
-              .frame(maxWidth: .infinity, alignment: .leading)
-              .padding(.vertical, 4)
           }
         }
+        Spacer(minLength: 0)
+        // Đổi buổi của hôm nay (nút "…" của RN) — chưa tick set nào mới đổi.
+        if !highlighted, flow.plan != nil {
+          Button { showsPicker = true } label: {
+            Image(systemName: "arrow.left.arrow.right")
+              .font(.system(size: 14, weight: .semibold))  // vòng 36 pt cố định: biểu tượng lớn theo chữ thì tràn ra ngoài
+              .foregroundStyle(DS.Color.foreground.swiftUI)
+              .frame(width: 36, height: 36)
+              .background(Circle().fill(DS.Color.foreground.swiftUI.opacity(0.08)))
+              .frame(minWidth: 44, minHeight: 44)
+              .contentShape(Rectangle())
+          }
+          .buttonStyle(.plain)
+          .accessibilityLabel(Text("wpk.change"))
+        }
       }
-      actions()
+      .padding([.horizontal, .top], DS.Spacing.card)
+      WorkoutHeroArt(image: artImage(lines), height: height)
+      VStack(alignment: .leading, spacing: DS.Spacing.sm) { actions() }
+        .padding([.horizontal, .bottom], DS.Spacing.card)
+        .padding(.top, highlighted ? DS.Spacing.sm : 0)
     }
-    .padding(DS.Spacing.card)
     .frame(maxWidth: .infinity, alignment: .leading)
-    .todayCard()
-    .overlay {
-      if highlighted {
-        RoundedRectangle(cornerRadius: 26, style: .continuous).strokeBorder(Self.accent, lineWidth: 1.5)
+    .studioCard()
+  }
+
+  /// Hình theo bài trong buổi, đổi theo ngày (`WorkoutArt`).
+  private func artImage(_ lines: [WorkoutHome.Line]) -> String {
+    let library = Dictionary((flow.library?.exercises ?? []).map { ($0.name, $0.muscles) }, uniquingKeysWith: { a, _ in a })
+    return WorkoutArt.image(exercises: lines.map { ($0.name, library[$0.name] ?? []) }, day: flow.today.today)
+  }
+
+  /// Bài của buổi, đặt thẳng trên trang: số thứ tự, tên, hiệp × lần, mức tạ.
+  @ViewBuilder private var exerciseList: some View {
+    let lines = WorkoutHome.lines(planRows)
+    if showsPlan, !lines.isEmpty {
+      VStack(spacing: 0) {
+        ForEach(Array(lines.enumerated()), id: \.element.id) { i, l in
+          if i > 0 { Divider().opacity(0.6) }
+          exerciseRow(i + 1, l)
+        }
+      }
+      .padding(.horizontal, 4)
+    }
+  }
+
+  private var showsPlan: Bool {
+    switch heroState {
+    case .start, .inProgress: true
+    default: false
+    }
+  }
+
+  private func exerciseRow(_ n: Int, _ l: WorkoutHome.Line) -> some View {
+    let big = typeSize.isAccessibilitySize
+    let layout = big
+      ? AnyLayout(VStackLayout(alignment: .leading, spacing: 2)) : AnyLayout(HStackLayout(spacing: DS.Spacing.sm))
+    return layout {
+      if !big {
+        Text(verbatim: "\(n)")
+          .font(DS.TextStyle.number(15, .subheadline))
+          .foregroundStyle(DS.Color.mutedForeground.swiftUI)
+          .frame(width: 24, alignment: .leading)
+          .accessibilityHidden(true)
+      }
+      VStack(alignment: .leading, spacing: 1) {
+        Text(verbatim: l.name).font(DS.TextStyle.headline).foregroundStyle(DS.Color.foreground.swiftUI)
+          .lineLimit(big ? nil : 1)
+        Text(verbatim: "\(l.sets) × \(l.reps)")
+          .font(DS.TextStyle.number(15, .subheadline))
+          .foregroundStyle(DS.Color.mutedForeground.swiftUI)
+      }
+      if !big { Spacer(minLength: DS.Spacing.sm) }
+      if l.weightKg > 0 {
+        Text(verbatim: unit.localizedLoad(l.weightKg, locale: locale) ?? unit.load(l.weightKg))
+          .font(DS.TextStyle.number(17, .body))
+          .foregroundStyle(DS.Color.foreground.swiftUI)
       }
     }
+    .padding(.vertical, 8)
+    .frame(maxWidth: .infinity, minHeight: 58, alignment: .leading)
+    .accessibilityElement(children: .combine)
   }
 
   private func statusCard<Actions: View>(
@@ -364,7 +406,7 @@ struct WorkoutsHomeView: View {
     }
     .padding(DS.Spacing.card)
     .frame(maxWidth: .infinity, alignment: .leading)
-    .todayCard()
+    .studioCard()
   }
 
   /// Ngày nghỉ: thẻ chung `RestDayCard` + vẫn có đường tập.
@@ -383,8 +425,12 @@ struct WorkoutsHomeView: View {
   /// phải là màu nền, không phải trắng cố định (14/10, rà chế độ tối).
   static let ink = DS.Color.foreground.swiftUI
 
-  private func buttonLabel(_ title: String, systemImage: String, fill: Color?, inkText: Bool = false) -> some View {
-    Label(title, systemImage: systemImage)
+  /// Nút bắt đầu và tiếp tục chỉ có chữ như trang Hôm nay: hình tam giác làm nút trông như mở video (Kiệt 27/12).
+  private func buttonLabel(_ title: String, systemImage: String?, fill: Color?, inkText: Bool = false) -> some View {
+    HStack(spacing: 8) {
+      if let systemImage { Image(systemName: systemImage).accessibilityHidden(true) }
+      Text(title)
+    }
       .font(DS.TextStyle.headline)
       .foregroundStyle(fill == nil ? DS.Color.foreground.swiftUI : inkText ? DS.Color.background.swiftUI : Color.white)
       .frame(maxWidth: .infinity, minHeight: 50)
@@ -398,7 +444,7 @@ struct WorkoutsHomeView: View {
       .contentShape(Capsule())
   }
 
-  private func primaryButton(_ title: String, systemImage: String, fill: Color, inkText: Bool = false, action: @escaping () -> Void) -> some View {
+  private func primaryButton(_ title: String, systemImage: String? = nil, fill: Color, inkText: Bool = false, action: @escaping () -> Void) -> some View {
     Button(action: action) { buttonLabel(title, systemImage: systemImage, fill: fill, inkText: inkText) }
       .buttonStyle(TodayPressStyle())
       // Chỉ rung khi buổi THẬT SỰ bắt đầu (pha → `.active`): pha đổi vì các
@@ -420,13 +466,10 @@ struct WorkoutsHomeView: View {
   @ViewBuilder private var librarySection: some View {
     if let library = flow.library {
       VStack(alignment: .leading, spacing: DS.Spacing.sm) {
-        SectionHeading(String(localized: "workoutshome.library")) {
-          NavigationLink {
-            ExercisesView(library: library, insights: flow.insights, guides: flow.guides).todayZoom("lib.all", in: zoom)
-          } label: {
-            SeeAllLabel()
-          }
-          .matchedTransitionSource(id: "lib.all", in: zoom)
+        SectionHeading(String(localized: "workoutshome.muscles")) {
+          Text("workoutshome.muscles.window")
+            .font(DS.TextStyle.footnote.weight(.semibold))
+            .foregroundStyle(DS.Color.mutedForeground.swiftUI)
         }
         .padding(.top, DS.Spacing.sm)
         MuscleGrid(library: library, insights: flow.insights, guides: flow.guides)
@@ -442,28 +485,57 @@ struct WorkoutsHomeView: View {
 
   @ViewBuilder private var tools: some View {
     VStack(spacing: 0) {
+      if let library = flow.library {
+        NavigationLink {
+          ExercisesView(library: library, insights: flow.insights, guides: flow.guides).todayZoom("lib.all", in: zoom)
+        } label: {
+          Self.openRow(String(localized: "workoutshome.library"), sub: nil)
+        }
+        .buttonStyle(.plain)
+        .matchedTransitionSource(id: "lib.all", in: zoom)
+        Divider().opacity(0.6)
+      }
       if flow.history != nil || flow.today.library != nil {
         NavigationLink {
           TemplatesHistoryView(flow: flow).todayZoom("tool.templates", in: zoom)
         } label: {
-          Self.toolRow("dumbbell.fill", String(localized: "wh.templatesHistory"), sub: templatesLine)
+          Self.openRow(String(localized: "wh.templatesHistory"), sub: templatesLine)
         }
         .buttonStyle(.plain)
         .matchedTransitionSource(id: "tool.templates", in: zoom)
       }
       if let insights = flow.insights {
-        RowDivider(58)
+        Divider().opacity(0.6)
         NavigationLink {
           ExerciseInsightView(insights: insights, today: flow.today).todayZoom("tool.insight", in: zoom)
         } label: {
-          Self.toolRow("chart.line.uptrend.xyaxis", String(localized: "workoutshome.insight"), sub: nil)
+          Self.openRow(String(localized: "workoutshome.insight"), sub: nil)
         }
         .buttonStyle(.plain)
         .matchedTransitionSource(id: "tool.insight", in: zoom)
       }
     }
-    .clipShape(RoundedRectangle(cornerRadius: DS.Radius.xl, style: .continuous))
-    .todayCard()
+    .padding(.horizontal, 4)
+  }
+
+  /// Hàng dẫn sang trang khác, đặt thẳng trên trang (không khung, không ô biểu tượng).
+  private static func openRow(_ title: String, sub: String?) -> some View {
+    HStack(spacing: DS.Spacing.sm) {
+      VStack(alignment: .leading, spacing: 1) {
+        Text(verbatim: title).font(DS.TextStyle.headline).foregroundStyle(DS.Color.foreground.swiftUI)
+        if let sub {
+          Text(verbatim: sub).font(.subheadline).foregroundStyle(DS.Color.mutedForeground.swiftUI)
+        }
+      }
+      Spacer(minLength: DS.Spacing.sm)
+      Image(systemName: "chevron.right")
+        .font(.footnote.weight(.semibold))
+        .foregroundStyle(DS.Color.mutedForeground.swiftUI)
+        .accessibilityHidden(true)
+    }
+    .padding(.vertical, 8)
+    .frame(minHeight: 58)
+    .contentShape(Rectangle())
   }
 
   /// "7 mẫu · 13 buổi gần đây" dưới hàng "Mẫu buổi tập & lịch sử".
@@ -510,48 +582,22 @@ struct WorkoutsHomeView: View {
 /// Vào thư viện theo NHÓM CƠ. Kiệt 11/12 ("làm cả 3 ý"):
 /// - bản đồ cơ trước / sau, mỗi nhóm tô đậm theo số set 7 ngày (`MuscleWeek`), chạm vào cơ → thư viện
 ///   chỉ nhóm ấy;
-/// - dưới là một hàng thẻ vuốt ngang (không lẻ ô, không cần nút mở rộng): nhóm có bài, nghỉ lâu nhất
-///   trước, kèm "N ngày chưa tập"; nhóm chưa có bài nằm cuối, mờ.
+/// - ~~dưới là hàng thẻ nhóm cơ vuốt ngang~~ bỏ 27/12 (mock Kiệt duyệt): chạm vào hình đã lọc theo nhóm, thư viện là một hàng riêng.
 struct MuscleGrid: View {
   let library: ExerciseLibrary
   var insights: InsightBook?
   var guides: ExerciseGuideBook?
-  @Environment(\.locale) private var locale
   @State private var opened: MuscleGroup?
-  /// Ô nhóm cơ phóng thành thư viện lọc theo nhóm ấy (03/12).
-  @Namespace private var zoom
-
-  private var lang: MuscleGroup.Language { MuscleGroup.Language(locale: locale) }
 
   var body: some View {
-    let counts = MuscleGroup.counts(library.exercises)
     let today = LocalDate(SystemWallClock().nowMillis(), in: .current)
     let performances = insights?.performances ?? []
     let loads = MuscleWeek.loads(performances, library: library.exercises, today: today)
     // Tổng thật (Kiệt 15/12): không cộng theo nhóm — bài nhiều nhóm bị đếm lặp, bài gõ tay bị bỏ.
     let total = MuscleWeek.totalSets(performances, today: today)
-    let filled = MuscleGroup.tileOrder.filter { (counts[$0] ?? 0) > 0 }
-    let empty = MuscleGroup.tileOrder.filter { (counts[$0] ?? 0) == 0 }
-    let chips = MuscleWeek.restFirst(filled, loads: loads) + empty
     VStack(alignment: .leading, spacing: DS.Spacing.sm) {
       // ~~Tiêu đề "Theo nhóm cơ"~~ bỏ 17/12 (Kiệt, gọn màn): ngay dưới "Thư viện bài tập", hình cơ đã tự nói.
       map(loads, total: total)
-      ScrollView(.horizontal, showsIndicators: false) {
-        HStack(spacing: DS.Spacing.sm) {
-          ForEach(chips, id: \.self) { g in
-            NavigationLink {
-              ExercisesView(library: library, only: g, insights: insights, guides: guides).todayZoom("mg.\(g)", in: zoom)
-            } label: {
-              chip(g, count: counts[g] ?? 0, load: loads[g])
-            }
-            .buttonStyle(TodayPressStyle())
-            .matchedTransitionSource(id: "mg.\(g)", in: zoom)
-          }
-        }
-        .padding(.vertical, 2)
-      }
-      .noPullRefresh()
-      .scrollClipDisabled()
     }
     .pushes($opened) { g in
       ExercisesView(library: library, only: g, insights: insights, guides: guides)
@@ -605,9 +651,8 @@ struct MuscleGrid: View {
       }
       .frame(maxWidth: .infinity, alignment: .leading)
     }
-    .padding(DS.Spacing.md)
+    .padding(.horizontal, 4)
     .frame(maxWidth: .infinity)
-    .todayCard()
     .accessibilityElement(children: .ignore)
     .accessibilityLabel(String(localized: "lib.week.sets \(total)") + " " + String(localized: "lib.week.groups \(trained)"))
   }
@@ -638,41 +683,5 @@ struct MuscleGrid: View {
     }
     .font(DS.TextStyle.caption)
     .foregroundStyle(DS.Color.mutedForeground.swiftUI)
-  }
-
-  private func chip(_ g: MuscleGroup, count: Int, load: MuscleWeek.Load?) -> some View {
-    let resting = count > 0 && (load?.lastTrainedDays.map { $0 >= MuscleWeek.restingDays } ?? true)
-    return HStack(spacing: 10) {
-      MuscleMapIcon(group: g, accent: WorkoutsHomeView.accent)
-        .frame(width: 40, height: 40)
-      VStack(alignment: .leading, spacing: 2) {
-        Text(verbatim: g.label(lang))
-          .font(DS.TextStyle.footnote.weight(.semibold))
-          .foregroundStyle(DS.Color.foreground.swiftUI)
-          .lineLimit(1)
-        Text(sub(count: count, load: load))
-          .font(DS.TextStyle.caption.monospacedDigit())
-          .foregroundStyle(resting ? WorkoutsHomeView.accent : DS.Color.mutedForeground.swiftUI)
-          .lineLimit(1)
-      }
-    }
-    .padding(.leading, 10)
-    .padding(.trailing, 14)
-    .frame(minHeight: 60)
-    .todayCard()
-    .opacity(count == 0 ? 0.55 : 1)
-    .accessibilityElement(children: .combine)
-  }
-
-  private func sub(count: Int, load: MuscleWeek.Load?) -> String {
-    let n = String(localized: "lib.count \(count)")
-    guard count > 0 else { return n }
-    let rest: String
-    switch load?.lastTrainedDays {
-    case nil: rest = String(localized: "lib.rest.never")
-    case 0?: rest = String(localized: "lib.rest.today")
-    case let d?: rest = String(localized: "lib.rest.days \(d)")
-    }
-    return n + " · " + rest
   }
 }

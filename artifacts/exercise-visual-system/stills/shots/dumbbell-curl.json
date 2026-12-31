@@ -1,0 +1,1 @@
+{"w": 1000, "h": 1000, "taa": 40, "shots": [{"n": "curl-1-dark", "t": 0.22, "az": 318, "zmin": 0.95, "m": "dark"}, {"n": "curl-1-light", "t": 0.22, "az": 318, "zmin": 0.95, "m": "light"}, {"n": "curl-2-dark", "t": 0.2, "az": 238, "zmin": 0.95, "m": "dark"}, {"n": "curl-2-light", "t": 0.2, "az": 238, "zmin": 0.95, "m": "light"}]}

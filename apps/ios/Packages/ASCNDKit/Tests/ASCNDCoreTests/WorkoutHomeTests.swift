@@ -51,6 +51,6 @@ struct WorkoutHomeTests {
     ]
     let p = WorkoutHome.setProgress(rows, done: ["w": true, "a": true])
     #expect(p.done == 1 && p.total == 3)
-    #expect(WorkoutHome.lines(rows) == [.init(name: "Bench", sets: 2, reps: 5, rest: 90), .init(name: "Row", sets: 1, reps: 8, rest: 90)])
+    #expect(WorkoutHome.lines(rows) == [.init(name: "Bench", sets: 2, reps: 5, rest: 90, weightKg: 60), .init(name: "Row", sets: 1, reps: 8, rest: 90, weightKg: 40)])
   }
 }

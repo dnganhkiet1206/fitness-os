@@ -1,0 +1,1 @@
+{"w": 1000, "h": 1000, "taa": 40, "shots": [{"n": "row-1-dark", "t": 0.25, "az": 160, "el": 26, "zmin": 0.55, "m": "dark"}, {"n": "row-1-light", "t": 0.25, "az": 160, "el": 26, "zmin": 0.55, "m": "light"}, {"n": "row-2-dark", "t": 0.25, "az": 16, "el": 20, "zmin": 0.55, "m": "dark"}, {"n": "row-2-light", "t": 0.25, "az": 16, "el": 20, "zmin": 0.55, "m": "light"}]}
