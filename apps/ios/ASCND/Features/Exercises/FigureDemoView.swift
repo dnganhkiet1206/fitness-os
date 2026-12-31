@@ -149,14 +149,12 @@
         let marks = marks()
         let solid = Self.path(marks.filter { !$0.dotted }), dotted = Self.path(marks.filter(\.dotted))
         let dots = Path { p in
-          for d in marks.flatMap(\.dots) { p.addEllipse(in: CGRect(x: d.x - 5.5, y: d.y - 5.5, width: 11, height: 11)) }
+          for d in marks.flatMap(\.dots) { p.addEllipse(in: CGRect(x: d.x - 3, y: d.y - 3, width: 6, height: 6)) }
         }
         ZStack {
-          dotted.stroke(Color.black.opacity(0.55), style: StrokeStyle(lineWidth: 5, lineCap: .round, dash: [0.5, 7]))
-          dotted.stroke(.white, style: StrokeStyle(lineWidth: 2.4, lineCap: .round, dash: [0.5, 7]))
-          solid.stroke(.white, style: StrokeStyle(lineWidth: 3.5, lineCap: .round))
+          dotted.stroke(.white.opacity(0.7), style: StrokeStyle(lineWidth: 1.5, lineCap: .round, dash: [0.5, 5]))
+          solid.stroke(.white.opacity(0.9), style: StrokeStyle(lineWidth: 1.5, lineCap: .round))
           dots.fill(.white)
-          dots.stroke(Self.accent, lineWidth: 3)
         }
       }
       .ignoresSafeArea()
