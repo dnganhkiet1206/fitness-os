@@ -396,7 +396,7 @@
   "app_demo": {
     "title": "Barbell Bench Press",
     "family_label": "press_horizontal (script riêng)",
-    "note": "Chưa kiểm lại: bản trong app là bản cũ; dựng lại trên nhân vật 003 đang chờ chọn phương án đáy A/B",
+    "note": "28/12: dựng lại trên nhân vật tự nặn, soi đủ 4 góc trong simulator; chưa có huấn luyện viên duyệt",
     "review": null,
     "aliases": [
       "bench press",

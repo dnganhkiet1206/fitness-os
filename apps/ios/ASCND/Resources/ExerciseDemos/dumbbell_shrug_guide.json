@@ -1,0 +1,147 @@
+{
+  "schema": 1,
+  "primary": [
+    "traps"
+  ],
+  "secondary": [
+    "forearms"
+  ],
+  "equipment": "dumbbell_12kg",
+  "pair": true,
+  "heights": {
+    "angle": 4.6,
+    "front": 4.8,
+    "side": 4.2,
+    "back": 4.8
+  },
+  "steps": [
+    {
+      "id": "whole",
+      "view": "angle",
+      "height": 4.6,
+      "lines": [],
+      "text": {
+        "en": {
+          "title": "Watch the whole rep",
+          "body": "Main muscle: traps. Also working: forearms. Lift your shoulders, hold a moment, lower slowly."
+        },
+        "es": {
+          "title": "Mira la repetición completa",
+          "body": "Músculo principal: trapecios. También trabaja: antebrazos. Sube los hombros, mantén un momento y baja despacio."
+        },
+        "vi": {
+          "title": "Xem trọn động tác",
+          "body": "Cơ chính: cầu vai. Cơ phụ: cẳng tay. Nhún vai lên, siết cầu vai một nhịp, rồi hạ chậm."
+        }
+      }
+    },
+    {
+      "id": "hang",
+      "view": "front",
+      "height": 4.8,
+      "pause": 0.3,
+      "lines": [
+        {
+          "from": {
+            "joint": "shoulder"
+          },
+          "to": {
+            "joint": "wrist"
+          },
+          "style": "solid",
+          "dots": [
+            true,
+            true
+          ],
+          "mirror": true
+        }
+      ],
+      "text": {
+        "en": {
+          "title": "Dumbbells hang by your thighs",
+          "body": "Stand tall, palms facing in. Let your arms hang loose."
+        },
+        "es": {
+          "title": "Mancuernas junto a los muslos",
+          "body": "De pie, palmas hacia dentro. Deja colgar los brazos."
+        },
+        "vi": {
+          "title": "Tạ buông hai bên đùi",
+          "body": "Đứng thẳng, lòng bàn tay hướng vào người. Tay thả lỏng, chỉ giữ tạ."
+        }
+      }
+    },
+    {
+      "id": "up",
+      "view": "back",
+      "height": 4.8,
+      "pause": 2.0,
+      "lines": [
+        {
+          "from": {
+            "joint": "neck"
+          },
+          "to": {
+            "joint": "shoulder"
+          },
+          "style": "solid",
+          "dots": [
+            true,
+            true
+          ],
+          "mirror": true
+        }
+      ],
+      "text": {
+        "en": {
+          "title": "Shoulders straight up to your ears",
+          "body": "Lift as high as you can and hold for a second. Do not roll your shoulders."
+        },
+        "es": {
+          "title": "Hombros rectos hacia las orejas",
+          "body": "Sube todo lo que puedas y mantén un segundo. No gires los hombros."
+        },
+        "vi": {
+          "title": "Nhún thẳng lên tai",
+          "body": "Lên hết cỡ, siết một giây. Không xoay vai vòng tròn."
+        }
+      }
+    },
+    {
+      "id": "still",
+      "view": "side",
+      "height": 4.2,
+      "pause": 2.0,
+      "fade_equipment": true,
+      "lines": [
+        {
+          "from": {
+            "joint": "hip"
+          },
+          "to": {
+            "joint": "shoulder"
+          },
+          "style": "solid",
+          "dots": [
+            true,
+            true
+          ]
+        }
+      ],
+      "text": {
+        "en": {
+          "title": "Only your shoulders move",
+          "body": "Elbows do not bend more, your body does not swing. If it does, use less weight."
+        },
+        "es": {
+          "title": "Solo se mueven los hombros",
+          "body": "Los codos no se doblan más y el cuerpo no se balancea. Si pasa, usa menos peso."
+        },
+        "vi": {
+          "title": "Chỉ vai di chuyển",
+          "body": "Gập khuỷu hay lắc người là cheat. Phải lấy đà thì bớt tạ."
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,51 @@
+{
+  "schema_version": 1,
+  "exercise_id": "barbell_deadlift",
+  "exercise_name": "Barbell Deadlift",
+  "exercise_category": "lower_body_hinge",
+  "equipment": [
+    "barbell"
+  ],
+  "primary_muscles": [
+    "gluteus_maximus",
+    "hamstrings"
+  ],
+  "secondary_muscles": [
+    "erector_spinae",
+    "quadriceps",
+    "trapezius_upper"
+  ],
+  "stabilizing_muscles": [
+    "rectus_abdominis"
+  ],
+  "motion_source_id": "solved_figure_pose_v1",
+  "motion_source_type": "MANUAL_KEYFRAME",
+  "motion_source_license": "Original motion solved by figure/bardeadlift.py in this repository. No third-party motion data, no motion capture, no generated video.",
+  "motion_source_verification": "UNVERIFIED — NOT APPROVED FOR PRODUCTION",
+  "app_demo": {
+    "title": "Barbell Deadlift",
+    "family_label": "barbell_deadlift (nhân vật tự nặn)",
+    "figure_only": true,
+    "note": "29/12: bản chuẩn (conventional), hai tay nắm sấp; chưa có huấn luyện viên duyệt",
+    "review": null,
+    "aliases": [
+      "barbell deadlift",
+      "deadlift",
+      "conventional deadlift"
+    ],
+    "catalog_order": 11,
+    "duration_s": 4.6
+  },
+  "motion_provenance": [
+    {
+      "what": "motion",
+      "source": "figure/bardeadlift.py (this repository): every pose is solved from the lengths of the hand-made figure",
+      "license": "original work of this repository"
+    },
+    {
+      "what": "bar over the middle of the foot, straight arms, flat back, hips and chest rise together, bar against the legs, no lean back at the top",
+      "source": "YouTube GKtFw2Egc3Y; stronglifts.com/deadlift",
+      "license": "facts (read or watched only, nothing downloaded or copied)"
+    }
+  ]
+}

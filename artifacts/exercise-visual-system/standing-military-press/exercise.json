@@ -1,0 +1,52 @@
+{
+  "schema_version": 1,
+  "exercise_id": "standing_military_press",
+  "exercise_name": "Standing Military Press",
+  "exercise_category": "upper_body_push",
+  "equipment": [
+    "barbell"
+  ],
+  "primary_muscles": [
+    "deltoid_anterior",
+    "deltoid_lateral"
+  ],
+  "secondary_muscles": [
+    "triceps_brachii",
+    "trapezius_upper"
+  ],
+  "stabilizing_muscles": [
+    "rectus_abdominis"
+  ],
+  "motion_source_id": "solved_figure_pose_v1",
+  "motion_source_type": "MANUAL_KEYFRAME",
+  "motion_source_license": "Original motion solved by figure/ohp.py in this repository. No third-party motion data, no motion capture, no generated video.",
+  "motion_source_verification": "UNVERIFIED — NOT APPROVED FOR PRODUCTION",
+  "app_demo": {
+    "title": "Standing Military Press",
+    "family_label": "standing_military_press (nhân vật tự nặn)",
+    "figure_only": true,
+    "note": "29/12: bản chuẩn, chân rộng bằng hông; chưa có huấn luyện viên duyệt",
+    "review": null,
+    "aliases": [
+      "standing military press",
+      "military press",
+      "overhead press",
+      "barbell overhead press",
+      "standing barbell press"
+    ],
+    "catalog_order": 14,
+    "duration_s": 4.4
+  },
+  "motion_provenance": [
+    {
+      "what": "motion",
+      "source": "figure/ohp.py (this repository): every pose is solved from the lengths of the hand-made figure",
+      "license": "original work of this repository"
+    },
+    {
+      "what": "grip just outside the shoulders, upright forearms, bar close to the face, slight lean at the hips, lock out over shoulders and mid-foot",
+      "source": "YouTube cGnhixvC8uA (NASM); stronglifts.com/overhead-press",
+      "license": "facts (read or watched only, nothing downloaded or copied)"
+    }
+  ]
+}

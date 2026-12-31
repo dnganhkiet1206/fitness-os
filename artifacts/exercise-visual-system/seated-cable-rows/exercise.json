@@ -1,0 +1,52 @@
+{
+  "schema_version": 1,
+  "exercise_id": "seated_cable_rows",
+  "exercise_name": "Seated Cable Rows",
+  "exercise_category": "upper_body_pull",
+  "equipment": [
+    "cable_machine"
+  ],
+  "primary_muscles": [
+    "trapezius_middle",
+    "latissimus_dorsi"
+  ],
+  "secondary_muscles": [
+    "deltoid_posterior",
+    "biceps_brachii"
+  ],
+  "stabilizing_muscles": [
+    "erector_spinae"
+  ],
+  "motion_source_id": "solved_figure_pose_v1",
+  "motion_source_type": "MANUAL_KEYFRAME",
+  "motion_source_license": "Original motion solved by figure/cablerow.py in this repository. No third-party motion data, no motion capture, no generated video.",
+  "motion_source_verification": "UNVERIFIED — NOT APPROVED FOR PRODUCTION",
+  "app_demo": {
+    "title": "Seated Cable Rows",
+    "family_label": "seated_cable_rows (nhân vật tự nặn)",
+    "figure_only": true,
+    "note": "29/12: bản chuẩn trên máy kéo ngang với tay cầm chữ V, hai lòng bàn tay hướng vào nhau; chưa có huấn luyện viên duyệt",
+    "review": null,
+    "aliases": [
+      "seated cable row",
+      "seated cable rows",
+      "cable row",
+      "cable rows",
+      "low row"
+    ],
+    "catalog_order": 45,
+    "duration_s": 4.2
+  },
+  "motion_provenance": [
+    {
+      "what": "motion",
+      "source": "figure/cablerow.py (this repository): every pose is solved from the lengths of the hand-made figure",
+      "license": "original work of this repository"
+    },
+    {
+      "what": "seated tall with the feet on the plates and the knees slightly bent, close neutral grip, shoulder blades first, elbows close to the sides, handle to the navel, trunk near upright, slow return",
+      "source": "YouTube 7BuoyPcW_tE (MyTraining App, Seated Cable Row Close Grip); fitnessvolt.com, bodybuilding.com, breakingmuscle.com, puregym.com and coachweb.com seated cable row (search summaries)",
+      "license": "facts (read or watched only, nothing downloaded or copied)"
+    }
+  ]
+}

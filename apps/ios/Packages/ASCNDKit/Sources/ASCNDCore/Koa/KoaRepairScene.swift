@@ -148,6 +148,8 @@ public enum KoaRepairScene {
     public var lift = 0.0
     public var pose = KoaWalk.Pose()
     public var expression: KoaFlags.Expression = .happy
+    /// `false`: only the arms follow the gesture; the face is `expression` (`KoaRender.Options.gestureFace`).
+    public var gestureFace = true
     public var from: KoaFlags.Expression?
     public var mix = 1.0
     public var mouth: KoaFlags.Expression?
@@ -1134,6 +1136,8 @@ extension KoaRepairScene {
   public struct Ladder: Sendable, Hashable {
     public var hinge: Pt
     public var spread: Double, angle: Double, gap: Double
+    /// Fades out while the camera pulls back at the end, so nothing vanishes in one frame when the room takes over.
+    public var alpha = 1.0
     /// Vác trên đầu (vẽ trước Koa) / đứng trên sàn.
     public var carried: Bool
   }
@@ -1165,6 +1169,8 @@ extension KoaRepairScene {
     public static let start = 3.75 + 4.0 / 30
     public static var duration: Double { T("end") - start }
     static let climbStep = 0.3
+    /// 0…1 qua nửa giây cuối: thang và viền sáng của bảng tan đi trước khi trả phòng (Kiệt 28/12: hết cảnh bị giật).
+    static func leave(_ t: Double) -> Double { ease(seg(t, T("end") - 0.6, T("end") - 0.08)) }
 
     /// One hop between two spots of the room photo (px). Koa leaves for the ladder and comes back in hops: the dash with
     /// spinning legs was a run, and running was removed from the whole app (Kiệt 21/12/2026).
@@ -1250,7 +1256,7 @@ extension KoaRepairScene {
           out[i].neon.ladder = Ladder(hinge: Pt(lerp(from.0.x, hinge.x, u), lerp(from.0.y, hinge.y, u) - 120 / pxPerUnit * sin(.pi * u)),
                                       spread: max(0, spread), angle: lerp(from.1, 0, u), gap: lerp(70, 26, u), carried: false)
         } else if t >= T("open") + 0.4 {
-          out[i].neon.ladder = Ladder(hinge: hinge, spread: 1, angle: 0, gap: 26, carried: false)
+          out[i].neon.ladder = Ladder(hinge: hinge, spread: 1, angle: 0, gap: 26, alpha: 1 - leave(t), carried: false)
         }
       }
       for hit in hits {
@@ -1273,7 +1279,7 @@ extension KoaRepairScene {
       var p = KoaWalk.Pose()
       p.weight = 1
       var squeeze = false
-      s.blink = blink(t, [T("pant") + 0.5, T("top") + 0.7, T("show") - 0.03, T("cheer") + 1.4])
+      s.blink = blink(t, [T("pant") + 0.5, T("top") + 0.7, T("show") - 0.03, T("cheer") + 1.4, T("end") - 0.4])
       if t < T("go") {                                    // mừng, "Để tớ!" (nắm tay đấm lên trời)
         exprs = [(0, .delighted), (T("yay") + 0.3, .happy)]
         s.gaze = .init(x: 0, y: 0.1, k: 1)
@@ -1389,6 +1395,7 @@ extension KoaRepairScene {
         } else {
           let out = 1 - ease(seg(t, T("end") - 0.6, T("end") - 0.1))
           s.gesture = .cheer; s.gestureAmount = ease(seg(t, T("cheer") - 0.1, T("cheer") + 0.12)) * out
+          s.gestureFace = t < T("end") - 0.4   // mắt sao đổi về mắt thường trong một cái chớp
           let h = hop(t, T("cheer"), 0.08, 0.32, 60)
           lift = h.lift; s.stretchY = h.squash; s.stretchX = 2 - h.squash
           s.mouth = thanks.mouth(at: t)
@@ -1410,7 +1417,7 @@ extension KoaRepairScene {
       var n = s.neon
       n.broken = t < T("lit") ? 1 : 0
       for h in hits.prefix(2) where h <= t && t < h + 0.2 { n.broken = Int((t - h) * 30) % 2 == 0 ? 0.3 : 1 }
-      n.glow = ease(seg(t, T("lit"), T("lit") + 0.25))
+      n.glow = ease(seg(t, T("lit"), T("lit") + 0.25)) * (1 - leave(t))
       n.shake = hits.reduce(0.0) { $0 + settle(t, $1, 5, 9, 14) } / pxPerUnit
       n.dim = 1 - ease(seg(t, T("lit"), T("lit") + 0.4))
       n.warm = 0.22 * n.glow * (1 - 0.5 * seg(t, T("show"), T("end")))

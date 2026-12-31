@@ -1,0 +1,49 @@
+{
+  "schema_version": 1,
+  "exercise_id": "lying_triceps_press",
+  "exercise_name": "Lying Triceps Press",
+  "exercise_category": "upper_body_push",
+  "equipment": [
+    "barbell",
+    "bench"
+  ],
+  "primary_muscles": [
+    "triceps_brachii"
+  ],
+  "secondary_muscles": [],
+  "stabilizing_muscles": [
+    "rectus_abdominis"
+  ],
+  "motion_source_id": "solved_figure_pose_v1",
+  "motion_source_type": "MANUAL_KEYFRAME",
+  "motion_source_license": "Original motion solved by figure/skull.py in this repository. No third-party motion data, no motion capture, no generated video.",
+  "motion_source_verification": "UNVERIFIED — NOT APPROVED FOR PRODUCTION",
+  "app_demo": {
+    "title": "Lying Triceps Press",
+    "family_label": "lying_triceps_press (nhân vật tự nặn)",
+    "figure_only": true,
+    "note": "29/12: biến thể đòn thẳng (danh mục ghi đòn EZ), ghế phẳng, hạ tới ngay trên trán; chưa có huấn luyện viên duyệt",
+    "review": null,
+    "aliases": [
+      "lying triceps press",
+      "skull crusher",
+      "skullcrusher",
+      "barbell skull crusher",
+      "lying triceps extension"
+    ],
+    "catalog_order": 17,
+    "duration_s": 4.6
+  },
+  "motion_provenance": [
+    {
+      "what": "motion",
+      "source": "figure/skull.py (this repository): every pose is solved from the lengths of the hand-made figure",
+      "license": "original work of this repository"
+    },
+    {
+      "what": "upper arms almost still and near vertical, elbows shoulder-width, bar to the forehead, elbows give slightly towards the feet",
+      "source": "YouTube l3rHYPtMUo8 (Renaissance Periodization)",
+      "license": "facts (read or watched only, nothing downloaded or copied)"
+    }
+  ]
+}

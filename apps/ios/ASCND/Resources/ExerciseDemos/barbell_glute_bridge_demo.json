@@ -1,0 +1,48 @@
+{
+  "schema": 1,
+  "id": "barbell_glute_bridge",
+  "title": "Barbell Glute Bridge",
+  "family_label": "barbell_glute_bridge (nhân vật tự nặn)",
+  "aliases": [
+    "barbell glute bridge",
+    "glute bridge barbell"
+  ],
+  "usdz": null,
+  "loop": null,
+  "poster": "barbell_glute_bridge_poster",
+  "duration_s": 4.5,
+  "camera": {
+    "position": null,
+    "target": null
+  },
+  "legend": [
+    {
+      "hex": "#E8552B",
+      "name_key": "eg.demo3d.legend.gluteusMaximus",
+      "role_key": "eg.demo3d.legend.primary"
+    },
+    {
+      "hex": "#F2A33A",
+      "name_key": "eg.demo3d.legend.hamstrings",
+      "role_key": "eg.demo3d.legend.secondary"
+    }
+  ],
+  "roles": {
+    "primary": [
+      "gluteus_maximus"
+    ],
+    "secondary": [
+      "hamstrings"
+    ],
+    "stabilizing": [
+      "rectus_abdominis",
+      "erector_spinae"
+    ]
+  },
+  "focus_prefix": null,
+  "motion": null,
+  "full_prefix": null,
+  "review": null,
+  "note": "29/12: bản chuẩn, nằm sàn, thanh ở nếp hông, đỉnh là một đường vai, hông, gối; chưa có huấn luyện viên duyệt",
+  "modules": {}
+}

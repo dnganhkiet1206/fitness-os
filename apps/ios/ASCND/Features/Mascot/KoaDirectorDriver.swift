@@ -140,8 +140,19 @@ final class KoaDirectorDriver {
   }
   /// Máy quay theo Koa; Koa đi ngủ thì máy về giữa và đứng yên để khớp cảnh ngủ (độ phóng không đổi, 21/12).
   @ObservationIgnored var framed = true
+  /// Phòng có chiều sâu theo độ nghiêng máy; tắt thì cảm biến cũng nghỉ.
+  @ObservationIgnored var spatial = true
   /// Khung máy quay hiện tại (`view` đọc mỗi khung, không phải trạng thái quan sát).
-  var shot: KoaParallax.Shot { camera.shot(tilt: tilt) }
+  var shot: KoaParallax.Shot {
+    var s = camera.shot(tilt: tilt)
+    let e = eased * eased * (3 - 2 * eased)
+    s.pan *= e
+    s.push *= e
+    return s
+  }
+  /// Đang diễn sửa đồ / dọn bụi: máy quay của phòng đứng giữa. Hết cảnh thì nó trôi về chỗ của mình, không nhảy khung.
+  @ObservationIgnored var held = false
+  @ObservationIgnored private var eased = 1.0
 
   /// Khoảnh khắc thật: máy đẩy vào rồi lui ra.
   func pushIn() { camera.push() }
@@ -237,8 +248,14 @@ final class KoaDirectorDriver {
     frame = f
     if plane != f.plane { plane = f.plane }
     camera.step(dt, koaX: f.x, framed: framed)
-    tilt = tiltSensor.read(dt, at: now)
-    if let j = tiltSensor.jolt(at: now) { lampJolt = j }
+    eased = held ? 0 : min(1, eased + dt / 0.8)
+    if spatial {
+      tilt = tiltSensor.read(dt, at: now)
+      if let j = tiltSensor.jolt(at: now) { lampJolt = j }
+    } else {
+      tiltSensor.stop()
+      tilt = 0
+    }
     let wall = Date.now.timeIntervalSince1970
     #if DEBUG
       if f.reacted != nil, forcedMoment != nil { return f }

@@ -217,7 +217,7 @@ struct ExerciseGuideView: View {
   @ViewBuilder private func viewerView(for target: ViewerTarget) -> some View {
     #if DEBUG
       if isDemo3D {
-        ExerciseDemo3DView(name: displayName)
+        ExerciseDemoScreen(name: displayName)
       } else {
         GuideMediaViewer(media: media, name: displayName, start: target.index)
       }

@@ -1,0 +1,199 @@
+{
+  "schema": 1,
+  "primary": [
+    "quads",
+    "glutes"
+  ],
+  "secondary": [
+    "adductors"
+  ],
+  "equipment": "smith_bar",
+  "stand": "smith_frame",
+  "center": -0.1,
+  "shadow": [
+    1.7,
+    1.7
+  ],
+  "heights": {
+    "angle": 5.3,
+    "front": 5.2,
+    "side": 5.1,
+    "back": 5.2
+  },
+  "steps": [
+    {
+      "id": "whole",
+      "view": "angle",
+      "height": 5.3,
+      "lines": [],
+      "text": {
+        "en": {
+          "title": "Watch the whole rep",
+          "body": "Main muscles: quads, glutes. Also working: inner thighs. Lower with control, stand up firmly."
+        },
+        "es": {
+          "title": "Mira la repetición completa",
+          "body": "Músculos principales: cuádriceps, glúteos. También trabaja: aductores. Baja con control y sube con decisión."
+        },
+        "vi": {
+          "title": "Xem trọn động tác",
+          "body": "Cơ chính: đùi trước, mông. Cơ phụ: đùi trong. Xuống chậm, rồi đạp mạnh sàn đứng lên."
+        }
+      }
+    },
+    {
+      "id": "feet",
+      "view": "side",
+      "height": 5.1,
+      "pause": 0.2,
+      "lines": [
+        {
+          "from": {
+            "joint": "knee"
+          },
+          "to": {
+            "joint": "ankle"
+          },
+          "style": "solid",
+          "dots": [
+            true,
+            true
+          ],
+          "mirror": true
+        }
+      ],
+      "text": {
+        "en": {
+          "title": "Feet a little ahead of the bar",
+          "body": "Step about a hand's length forward, shoulder-width, toes turned out slightly."
+        },
+        "es": {
+          "title": "Pies algo por delante de la barra",
+          "body": "Adelántalos más o menos una mano, al ancho de los hombros, puntas un poco hacia fuera."
+        },
+        "vi": {
+          "title": "Chân đặt trước thanh một chút",
+          "body": "Bước lên khoảng một bàn tay. Chân rộng bằng vai, mũi chân hơi xoay ra."
+        }
+      }
+    },
+    {
+      "id": "trunk",
+      "view": "side",
+      "height": 5.1,
+      "pause": 1.4,
+      "lines": [
+        {
+          "from": {
+            "joint": "hip"
+          },
+          "to": {
+            "joint": "shoulder"
+          },
+          "style": "solid",
+          "dots": [
+            true,
+            true
+          ]
+        }
+      ],
+      "text": {
+        "en": {
+          "title": "Keep your trunk nearly upright",
+          "body": "Rest the bar on your upper back, not on your neck. Brace and keep your back straight."
+        },
+        "es": {
+          "title": "Tronco casi vertical",
+          "body": "Apoya la barra en la parte alta de la espalda, no en el cuello. Abdomen firme y espalda recta."
+        },
+        "vi": {
+          "title": "Người gần thẳng đứng",
+          "body": "Thanh nằm trên cầu vai, không đè lên cổ. Gồng core, lưng thẳng."
+        }
+      }
+    },
+    {
+      "id": "depth",
+      "view": "angle",
+      "height": 5.3,
+      "pause": 2.7,
+      "lines": [
+        {
+          "from": {
+            "joint": "hip"
+          },
+          "to": {
+            "joint": "knee"
+          },
+          "style": "solid",
+          "dots": [
+            true,
+            true
+          ]
+        }
+      ],
+      "text": {
+        "en": {
+          "title": "Lower until your thighs are level",
+          "body": "Knees follow your toes, heels stay down."
+        },
+        "es": {
+          "title": "Baja hasta que los muslos queden horizontales",
+          "body": "Las rodillas siguen las puntas y los talones no se levantan."
+        },
+        "vi": {
+          "title": "Xuống tới khi đùi ngang sàn",
+          "body": "Gối mở theo mũi chân, gót không nhấc."
+        }
+      }
+    },
+    {
+      "id": "up",
+      "view": "front",
+      "height": 5.2,
+      "pause": 3.4,
+      "lines": [
+        {
+          "from": {
+            "joint": "hip"
+          },
+          "to": {
+            "joint": "knee"
+          },
+          "style": "solid",
+          "dots": [
+            true,
+            true
+          ]
+        },
+        {
+          "from": {
+            "joint": "knee"
+          },
+          "to": {
+            "joint": "ankle"
+          },
+          "style": "solid",
+          "dots": [
+            true,
+            true
+          ]
+        }
+      ],
+      "text": {
+        "en": {
+          "title": "Stand up, do not lock your knees",
+          "body": "Push through your whole foot. After the set, turn the bar onto its hooks before stepping out."
+        },
+        "es": {
+          "title": "Sube sin bloquear las rodillas",
+          "body": "Empuja con todo el pie. Al terminar, gira la barra para engancharla antes de salir."
+        },
+        "vi": {
+          "title": "Đứng lên, không khoá gối",
+          "body": "Đạp bằng cả bàn chân. Xong set thì xoay thanh gài vào móc rồi mới bước ra."
+        }
+      }
+    }
+  ]
+}

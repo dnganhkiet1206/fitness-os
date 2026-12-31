@@ -1,0 +1,49 @@
+{
+  "schema_version": 1,
+  "exercise_id": "barbell_shrug",
+  "exercise_name": "Barbell Shrug",
+  "exercise_category": "upper_body_pull",
+  "equipment": [
+    "barbell"
+  ],
+  "primary_muscles": [
+    "trapezius_upper"
+  ],
+  "secondary_muscles": [
+    "forearm_muscles"
+  ],
+  "stabilizing_muscles": [
+    "erector_spinae"
+  ],
+  "motion_source_id": "solved_figure_pose_v1",
+  "motion_source_type": "MANUAL_KEYFRAME",
+  "motion_source_license": "Original motion solved by figure/shrug.py in this repository. No third-party motion data, no motion capture, no generated video.",
+  "motion_source_verification": "UNVERIFIED — NOT APPROVED FOR PRODUCTION",
+  "app_demo": {
+    "title": "Barbell Shrug",
+    "family_label": "barbell_shrug (nhân vật tự nặn)",
+    "figure_only": true,
+    "note": "29/12: bản chuẩn, thanh trước người, nắm sấp ngay ngoài hông; chưa có huấn luyện viên duyệt",
+    "review": null,
+    "aliases": [
+      "barbell shrug",
+      "barbell shrugs",
+      "shrug",
+      "shrugs"
+    ],
+    "catalog_order": 18,
+    "duration_s": 4.3
+  },
+  "motion_provenance": [
+    {
+      "what": "motion",
+      "source": "figure/shrug.py (this repository): every pose is solved from the lengths of the hand-made figure",
+      "license": "original work of this repository"
+    },
+    {
+      "what": "overhand grip just outside the thighs, straight arms, shoulders straight up, one second at the top, body still",
+      "source": "YouTube KbsQ1E8Hg0o (Myprotein); coachweb.com barbell shrug",
+      "license": "facts (read or watched only, nothing downloaded or copied)"
+    }
+  ]
+}

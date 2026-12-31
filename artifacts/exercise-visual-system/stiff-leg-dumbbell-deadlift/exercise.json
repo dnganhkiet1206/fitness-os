@@ -97,6 +97,11 @@
       "what": "muscle roles (target -> primary, synergists -> secondary, stabilizers -> stabilizing)",
       "source": "ExRx https://exrx.net/WeightExercises/Hamstrings/DBStrBackStrLegDeadlift",
       "license": "facts"
+    },
+    {
+      "what": "figure version (28/12/2026): hip hinge with softly bent knees, flat back, dumbbells close to the legs",
+      "source": "figure/deadlift.py (this repository), solved from the figure's own lengths; technique checked against YouTube FV_NpgZWA_Y (watched only, nothing downloaded or copied)",
+      "license": "original work of this repository; facts"
     }
   ],
   "phase_cues": {
@@ -323,7 +328,7 @@
   "app_demo": {
     "title": "Stiff-Legged Dumbbell Deadlift",
     "family_label": "hinge",
-    "note": null,
+    "note": "28/12: dựng lại trên nhân vật tự nặn, bản chuẩn (không phải biến thể); chưa có huấn luyện viên duyệt",
     "review": {
       "date": "16/11",
       "checked": [

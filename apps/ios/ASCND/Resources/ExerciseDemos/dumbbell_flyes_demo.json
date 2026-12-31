@@ -1,0 +1,50 @@
+{
+  "schema": 1,
+  "id": "dumbbell_flyes",
+  "title": "Dumbbell Flyes",
+  "family_label": "dumbbell_flyes (nhân vật tự nặn)",
+  "aliases": [
+    "dumbbell flyes",
+    "dumbbell fly",
+    "dumbbell flys",
+    "flat dumbbell fly",
+    "chest fly"
+  ],
+  "usdz": null,
+  "loop": null,
+  "poster": "dumbbell_flyes_poster",
+  "duration_s": 5.0,
+  "camera": {
+    "position": null,
+    "target": null
+  },
+  "legend": [
+    {
+      "hex": "#E8552B",
+      "name_key": "eg.demo3d.legend.pectoralisMajor",
+      "role_key": "eg.demo3d.legend.primary"
+    },
+    {
+      "hex": "#F2A33A",
+      "name_key": "eg.demo3d.legend.deltoidAnterior",
+      "role_key": "eg.demo3d.legend.secondary"
+    }
+  ],
+  "roles": {
+    "primary": [
+      "pectoralis_major"
+    ],
+    "secondary": [
+      "deltoid_anterior"
+    ],
+    "stabilizing": [
+      "rectus_abdominis"
+    ]
+  },
+  "focus_prefix": null,
+  "motion": null,
+  "full_prefix": null,
+  "review": null,
+  "note": "29/12: bản chuẩn, ghế phẳng, hạ tới khi bắp tay ngang ghế; chưa có huấn luyện viên duyệt",
+  "modules": {}
+}

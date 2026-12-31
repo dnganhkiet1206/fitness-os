@@ -14978,6 +14978,75 @@
         }
       }
     },
+    "mr.spatial.a11y": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Room depth"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chiều sâu của phòng"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Profundidad de la sala"
+          }
+        }
+      }
+    },
+    "mr.spatial.off": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Off"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tắt"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Desactivada"
+          }
+        }
+      }
+    },
+    "mr.spatial.on": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "On"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bật"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Activada"
+          }
+        }
+      }
+    },
     "mr.walk.a11y": {
       "extractionState": "manual",
       "localizations": {
@@ -69790,6 +69859,535 @@
         }
       }
     },
+    "eg.figure.view.angle": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Angle"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chéo"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diagonal"
+          }
+        }
+      }
+    },
+    "eg.figure.view.front": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Front"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trước"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Frente"
+          }
+        }
+      }
+    },
+    "eg.figure.view.side": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Side"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ngang"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lado"
+          }
+        }
+      }
+    },
+    "eg.figure.view.back": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Back"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sau"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Atrás"
+          }
+        }
+      }
+    },
+    "eg.figure.phase.top": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "At the top"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ở đỉnh"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Arriba"
+          }
+        }
+      }
+    },
+    "eg.figure.phase.down": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Down"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Xuống"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Baja"
+          }
+        }
+      }
+    },
+    "eg.figure.phase.bottom": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bottom"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đáy"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abajo"
+          }
+        }
+      }
+    },
+    "eg.figure.phase.close": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Return"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Về chậm"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vuelve"
+          }
+        }
+      }
+    },
+    "eg.figure.phase.open": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pull apart"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kéo ra"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abre"
+          }
+        }
+      }
+    },
+    "eg.figure.phase.pull": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pull"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kéo"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tira"
+          }
+        }
+      }
+    },
+    "eg.figure.phase.push": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Push"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đẩy"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Empuja"
+          }
+        }
+      }
+    },
+    "eg.figure.phase.ready": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ready"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sẵn sàng"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Listo"
+          }
+        }
+      }
+    },
+    "eg.figure.phase.squeeze": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Squeeze"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Siết"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aprieta"
+          }
+        }
+      }
+    },
+    "eg.figure.phase.together": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bring together"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Khép"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Junta"
+          }
+        }
+      }
+    },
+    "eg.figure.phase.up": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Up"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lên"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sube"
+          }
+        }
+      }
+    },
+    "eg.figure.brace": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Brace"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gồng bụng"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aprieta el abdomen"
+          }
+        }
+      }
+    },
+    "eg.figure.play": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Play"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Phát"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reproducir"
+          }
+        }
+      }
+    },
+    "eg.figure.pause": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pause"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dừng"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pausar"
+          }
+        }
+      }
+    },
+    "eg.figure.scrub": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Position in the rep"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tua động tác"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Posición en la repetición"
+          }
+        }
+      }
+    },
+    "eg.figure.start": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show me how"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Xem hướng dẫn"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ver la guía"
+          }
+        }
+      }
+    },
+    "eg.figure.next": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Next"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tiếp"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Siguiente"
+          }
+        }
+      }
+    },
+    "eg.figure.back": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Back"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lùi"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Atrás"
+          }
+        }
+      }
+    },
+    "eg.figure.again": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Watch again"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Xem lại"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ver de nuevo"
+          }
+        }
+      }
+    },
     "eg.demo3d.alt": {
       "extractionState": "manual",
       "localizations": {
@@ -69836,25 +70434,94 @@
         }
       }
     },
+    "eg.demo3d.legend.infraspinatus": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rotator cuff"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chóp xoay vai"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Manguito rotador"
+          }
+        }
+      }
+    },
     "eg.demo3d.legend.pectoralisMajor": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Pectoralis major"
+            "value": "Chest"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Pectoral mayor"
+            "value": "Pecho"
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cơ ngực lớn"
+            "value": "Ngực"
+          }
+        }
+      }
+    },
+    "eg.demo3d.legend.pectoralisMajorClavicular": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Upper chest"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pecho superior"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ngực trên"
+          }
+        }
+      }
+    },
+    "eg.demo3d.legend.pectoralisMajorSternocostal": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mid & lower chest"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pecho medio e inferior"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ngực giữa, dưới"
           }
         }
       }
@@ -69865,19 +70532,157 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Anterior deltoid"
+            "value": "Front delts"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Deltoides anterior"
+            "value": "Hombro anterior"
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cơ delta trước"
+            "value": "Vai trước"
+          }
+        }
+      }
+    },
+    "eg.demo3d.legend.gastrocnemius": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Calves"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gemelos"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bắp chân"
+          }
+        }
+      }
+    },
+    "eg.demo3d.legend.gastrocnemiusMedial": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Inner calves"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gemelo interno"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bắp chân trong"
+          }
+        }
+      }
+    },
+    "eg.demo3d.legend.gastrocnemiusLateral": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Outer calves"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gemelo externo"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bắp chân ngoài"
+          }
+        }
+      }
+    },
+    "eg.demo3d.legend.soleus": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lower calves"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sóleo"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bắp chân dưới"
+          }
+        }
+      }
+    },
+    "eg.demo3d.legend.brachialis": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Brachialis"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Braquial"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tay trước ngoài"
+          }
+        }
+      }
+    },
+    "eg.demo3d.legend.brachioradialis": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Forearms"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Antebrazos"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cẳng tay"
           }
         }
       }
@@ -69888,19 +70693,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Triceps brachii"
+            "value": "Triceps"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tríceps braquial"
+            "value": "Tríceps"
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cơ tam đầu"
+            "value": "Tay sau"
           }
         }
       }
@@ -70222,7 +71027,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cơ nhị đầu"
+            "value": "Tay trước"
           }
         }
       }
@@ -70245,7 +71050,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cơ cẳng tay"
+            "value": "Cẳng tay"
           }
         }
       }
@@ -70256,7 +71061,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Quadriceps"
+            "value": "Quads"
           }
         },
         "es": {
@@ -70268,7 +71073,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cơ tứ đầu đùi"
+            "value": "Đùi trước"
           }
         }
       }
@@ -70291,7 +71096,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cơ mông lớn"
+            "value": "Mông"
           }
         }
       }
@@ -70302,7 +71107,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Adductors"
+            "value": "Inner thighs"
           }
         },
         "es": {
@@ -70314,7 +71119,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cơ khép đùi"
+            "value": "Đùi trong"
           }
         }
       }
@@ -70331,13 +71136,13 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Erectores espinales"
+            "value": "Zona lumbar"
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cơ dựng sống"
+            "value": "Lưng dưới"
           }
         }
       }
@@ -70354,13 +71159,13 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Deltoides lateral"
+            "value": "Hombro lateral"
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cơ delta giữa"
+            "value": "Vai giữa"
           }
         }
       }
@@ -70371,19 +71176,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Middle & lower trapezius"
+            "value": "Mid back"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Trapecio medio e inferior"
+            "value": "Espalda media"
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cơ thang giữa, dưới"
+            "value": "Lưng giữa"
           }
         }
       }
@@ -70400,13 +71205,13 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Isquiotibiales"
+            "value": "Isquios"
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cơ đùi sau"
+            "value": "Đùi sau"
           }
         }
       }
@@ -70423,13 +71228,13 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dorsal ancho"
+            "value": "Dorsales"
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cơ lưng xô"
+            "value": "Xô"
           }
         }
       }
@@ -70446,13 +71251,13 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Deltoides posterior"
+            "value": "Hombro posterior"
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cơ delta sau"
+            "value": "Vai sau"
           }
         }
       }
@@ -70463,19 +71268,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Serratus anterior"
+            "value": "Serratus"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Serrato anterior"
+            "value": "Serrato"
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cơ răng trước"
+            "value": "Răng cưa (sườn)"
           }
         }
       }
@@ -70498,7 +71303,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cơ bắp chân"
+            "value": "Bắp chân"
           }
         }
       }
@@ -70509,19 +71314,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Infraspinatus, teres minor"
+            "value": "Rotator cuff"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Infraespinoso, redondo menor"
+            "value": "Manguito rotador"
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cơ dưới gai, tròn bé"
+            "value": "Chóp xoay vai"
           }
         }
       }
@@ -70854,7 +71659,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Upper trapezius"
+            "value": "Upper traps"
           }
         },
         "es": {
@@ -70866,7 +71671,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cơ thang trên"
+            "value": "Cầu vai"
           }
         }
       }
@@ -70889,7 +71694,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cơ trám"
+            "value": "Lưng giữa (cơ trám)"
           }
         }
       }
@@ -70906,13 +71711,13 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Recto abdominal"
+            "value": "Abdomen"
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cơ bụng thẳng"
+            "value": "Bụng"
           }
         }
       }
@@ -93983,6 +94788,328 @@
           "stringUnit": {
             "state": "translated",
             "value": "Sin nada"
+          }
+        }
+      }
+    },
+    "mr.top.fold.a11y": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hide room controls"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Thu gọn các nút của phòng"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ocultar controles de la sala"
+          }
+        }
+      }
+    },
+    "mr.top.unfold.a11y": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show room controls"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hiện các nút của phòng"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mostrar controles de la sala"
+          }
+        }
+      }
+    },
+    "settings.licenses": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open-source licences"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Giấy phép mã nguồn mở"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Licencias de código abierto"
+          }
+        }
+      }
+    },
+    "licenses.intro": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ASCND is built with these libraries, data and sounds. Each one's licence is shown in full, as its authors ask."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ASCND được làm với các thư viện, dữ liệu và âm thanh dưới đây. Giấy phép của từng thứ được ghi đầy đủ như tác giả yêu cầu."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ASCND está hecha con estas bibliotecas, datos y sonidos. La licencia de cada uno aparece completa, como piden sus autores."
+          }
+        }
+      }
+    },
+    "licenses.section.libraries": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Libraries"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Thư viện"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bibliotecas"
+          }
+        }
+      }
+    },
+    "licenses.section.copied": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Code and data inside the app"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mã và dữ liệu chép vào app"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Código y datos dentro de la app"
+          }
+        }
+      }
+    },
+    "licenses.section.credits": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Data, sounds and references"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dữ liệu, âm thanh và tham khảo"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Datos, sonidos y referencias"
+          }
+        }
+      }
+    },
+    "licenses.website": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Website"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trang web"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sitio web"
+          }
+        }
+      }
+    },
+    "licenses.unavailable": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The licence list could not be read. Reinstalling the app fixes this."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Không đọc được danh sách giấy phép. Cài lại app sẽ sửa được."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se pudo leer la lista de licencias. Reinstalar la app lo soluciona."
+          }
+        }
+      }
+    },
+    "licenses.credit.usda": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nutrition values of the built-in food list."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Giá trị dinh dưỡng của danh sách món có sẵn trong app."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Valores nutricionales de la lista de alimentos incluida."
+          }
+        }
+      }
+    },
+    "licenses.credit.kenney": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Switch and click sounds in Koa's room."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tiếng công tắc và tiếng bấm trong phòng Koa."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sonidos de interruptor y clic en la habitación de Koa."
+          }
+        }
+      }
+    },
+    "licenses.credit.makehuman": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Base body of the 3D exercise figure."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cơ thể gốc của nhân vật 3D trong bài tập."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cuerpo base de la figura 3D de los ejercicios."
+          }
+        }
+      }
+    },
+    "licenses.credit.ymove": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reference measurements (joint angles, tempo) for 3D exercise motion. No video is used in the app."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Số đo tham khảo (góc khớp, nhịp) khi dựng chuyển động 3D. App không dùng video nào."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Medidas de referencia (ángulos, ritmo) para el movimiento 3D. La app no usa ningún vídeo."
+          }
+        }
+      }
+    },
+    "licenses.credit.fitnessscape": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reference measurements for the bench press motion. No video is used in the app."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Số đo tham khảo cho chuyển động đẩy ngực. App không dùng video nào."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Medidas de referencia para el movimiento de press de banca. La app no usa ningún vídeo."
           }
         }
       }

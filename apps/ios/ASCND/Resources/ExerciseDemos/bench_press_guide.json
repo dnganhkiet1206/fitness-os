@@ -1,0 +1,211 @@
+{
+  "schema": 1,
+  "primary": [
+    "chest"
+  ],
+  "secondary": [
+    "delt_front",
+    "triceps"
+  ],
+  "equipment": "barbell_60kg",
+  "stand": "flat_bench",
+  "center": 0.16,
+  "shadow": [
+    1.35,
+    2.1
+  ],
+  "heights": {
+    "angle": 4.6,
+    "front": 4.8,
+    "side": 4.2,
+    "back": 4.8
+  },
+  "steps": [
+    {
+      "id": "whole",
+      "view": "angle",
+      "height": 4.6,
+      "lines": [],
+      "text": {
+        "en": {
+          "title": "Watch the whole rep",
+          "body": "Main muscle: chest. Also working: front delts, triceps. Lower the bar slowly, press it up firmly."
+        },
+        "es": {
+          "title": "Mira la repetición completa",
+          "body": "Músculo principal: pecho. También trabajan: hombro anterior, tríceps. Baja la barra despacio y empuja con decisión."
+        },
+        "vi": {
+          "title": "Xem trọn động tác",
+          "body": "Cơ chính: ngực. Cơ phụ: vai trước, tay sau. Hạ thanh chậm khoảng 2 giây, rồi đẩy lên mạnh."
+        }
+      }
+    },
+    {
+      "id": "base",
+      "view": "side",
+      "height": 4.2,
+      "fade_equipment": true,
+      "lines": [
+        {
+          "from": {
+            "joint": "hip"
+          },
+          "to": {
+            "joint": "shoulder"
+          },
+          "style": "solid",
+          "dots": [
+            true,
+            true
+          ]
+        },
+        {
+          "from": {
+            "joint": "knee"
+          },
+          "to": {
+            "joint": "ankle"
+          },
+          "style": "solid",
+          "dots": [
+            false,
+            true
+          ]
+        }
+      ],
+      "text": {
+        "en": {
+          "title": "Set your base",
+          "body": "Pull your shoulder blades back and down. Glutes on the bench, both feet planted."
+        },
+        "es": {
+          "title": "Prepara tu base",
+          "body": "Junta las escápulas y llévalas abajo. Glúteos en el banco, los dos pies firmes."
+        },
+        "vi": {
+          "title": "Khoá người trên ghế",
+          "body": "Ép hai bả vai lại và xuống ghế. Mông chạm ghế, hai bàn chân đạp chắc sàn."
+        }
+      }
+    },
+    {
+      "id": "path",
+      "view": "side",
+      "height": 3.4,
+      "fade_equipment": true,
+      "lines": [
+        {
+          "from": {
+            "joint": "shoulder"
+          },
+          "to": {
+            "joint": "shoulder",
+            "axis": {
+              "y": 1.104
+            }
+          },
+          "style": "dotted"
+        },
+        {
+          "from": {
+            "joint": "bar"
+          },
+          "to": {
+            "joint": "bar"
+          },
+          "style": "solid",
+          "dots": [
+            true,
+            false
+          ]
+        }
+      ],
+      "text": {
+        "en": {
+          "title": "Down to the lower chest",
+          "body": "The bar touches your lower chest, then goes up and back over your shoulders."
+        },
+        "es": {
+          "title": "Baja al pecho inferior",
+          "body": "La barra toca la parte baja del pecho y vuelve hacia arriba, sobre los hombros."
+        },
+        "vi": {
+          "title": "Hạ thanh xuống ngực dưới",
+          "body": "Chạm nhẹ rồi đẩy lên, hơi chéo về phía vai. Không nảy thanh trên ngực."
+        }
+      }
+    },
+    {
+      "id": "forearm",
+      "view": "front",
+      "height": 3.4,
+      "pause": 2.55,
+      "lines": [
+        {
+          "from": {
+            "joint": "elbow"
+          },
+          "to": {
+            "joint": "wrist"
+          },
+          "style": "solid",
+          "dots": [
+            true,
+            true
+          ],
+          "mirror": true
+        }
+      ],
+      "text": {
+        "en": {
+          "title": "Elbows under the bar",
+          "body": "At the bottom your forearms point straight up, wrists over elbows."
+        },
+        "es": {
+          "title": "Codos bajo la barra",
+          "body": "Abajo, los antebrazos quedan verticales, con las muñecas sobre los codos."
+        },
+        "vi": {
+          "title": "Khuỷu ngay dưới thanh",
+          "body": "Cẳng tay dựng đứng, cổ tay nằm ngay trên khuỷu. Lệch là mất lực và dễ đau cổ tay."
+        }
+      }
+    },
+    {
+      "id": "elbows",
+      "view": "angle",
+      "height": 3.9,
+      "pause": 2.55,
+      "lines": [
+        {
+          "from": {
+            "joint": "shoulder"
+          },
+          "to": {
+            "joint": "elbow"
+          },
+          "style": "solid",
+          "dots": [
+            true,
+            true
+          ]
+        }
+      ],
+      "text": {
+        "en": {
+          "title": "Do not flare your elbows",
+          "body": "Tuck them to about 45–70 degrees from your body. Straight out to the sides is hard on your shoulders."
+        },
+        "es": {
+          "title": "No abras los codos",
+          "body": "Mantenlos a unos 45–70 grados del cuerpo. Abiertos en cruz castigan los hombros."
+        },
+        "vi": {
+          "title": "Khuỷu không bè ngang vai",
+          "body": "Khép khuỷu chếch về phía hông, khoảng 45–70 độ so với thân. Bè ngang dễ đau vai."
+        }
+      }
+    }
+  ]
+}

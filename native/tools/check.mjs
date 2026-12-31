@@ -1056,6 +1056,12 @@ const STEPS = [
   */
   ['tên huy chương khớp RN (trừ ngoại lệ có ghi)', 'node', ['--experimental-strip-types', '../apps/ios/tools/award-text/gen.mjs', '--check']],
   /*
+    Giấy phép bên thứ ba (28/12, trước phát hành): MIT / BSD / Apache đòi kèm nguyên văn giấy phép
+    trong bản app. Package mới vào app (project.yml hay Package.resolved) mà chưa có trong
+    `third-party-notices.json` thì đỏ ở đây; sinh lại bằng `apps/ios/tools/third-party-notices/gen.mjs`.
+  */
+  ['giấy phép bên thứ ba đủ mọi package vào app', 'node', ['../apps/ios/tools/third-party-notices/gen.mjs', '--check']],
+  /*
     #527 Phase 1 · 1.11: trạng thái mạng ba nhánh của app iOS native phải đổi
     ở đúng các mốc RN đổi. Golden của `NetStatusGoldenTests` là output của
     CHÍNH `net-status.ts` chạy trên đồng hồ ảo (sàn 600 ms, nhịp dò 250 ms, trần

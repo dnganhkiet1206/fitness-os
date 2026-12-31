@@ -1,0 +1,55 @@
+{
+  "schema": 1,
+  "id": "goblet_squat",
+  "title": "Goblet Squat",
+  "family_label": "goblet_squat (nhân vật tự nặn)",
+  "aliases": [
+    "goblet squat",
+    "dumbbell goblet squat",
+    "goblet squats"
+  ],
+  "usdz": null,
+  "loop": null,
+  "poster": "goblet_squat_poster",
+  "duration_s": 4.4,
+  "camera": {
+    "position": null,
+    "target": null
+  },
+  "legend": [
+    {
+      "hex": "#E8552B",
+      "name_key": "eg.demo3d.legend.quadriceps",
+      "role_key": "eg.demo3d.legend.primary"
+    },
+    {
+      "hex": "#E8552B",
+      "name_key": "eg.demo3d.legend.gluteusMaximus",
+      "role_key": "eg.demo3d.legend.primary"
+    },
+    {
+      "hex": "#F2A33A",
+      "name_key": "eg.demo3d.legend.adductors",
+      "role_key": "eg.demo3d.legend.secondary"
+    }
+  ],
+  "roles": {
+    "primary": [
+      "quadriceps",
+      "gluteus_maximus"
+    ],
+    "secondary": [
+      "adductors"
+    ],
+    "stabilizing": [
+      "rectus_abdominis",
+      "erector_spinae"
+    ]
+  },
+  "focus_prefix": null,
+  "motion": null,
+  "full_prefix": null,
+  "review": null,
+  "note": "29/12: biến thể với một quả tạ đơn (danh mục là tạ ấm), hai tay đỡ đầu tạ trước ngực; chưa có huấn luyện viên duyệt",
+  "modules": {}
+}

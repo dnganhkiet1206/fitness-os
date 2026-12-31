@@ -9,7 +9,7 @@
 # KOA-T47 (20/11): job ĐỎ khi một màn vượt mốc ở loại ổn định (vùng chạm, nhãn, trait, phát hiện phần tử) (`ASCNDUITests/KoaA11yBaseline.swift`),
 # hoặc không build được / không mở được màn. Không phải required check. Chạy: hằng đêm, bấm tay (workflow_dispatch), PR có nhãn `a11y`.
 #
-# Lưu ý của GitHub: `schedule` và `workflow_dispatch` chỉ đọc workflow ở nhánh MẶC ĐỊNH (main).
+# Lưu ý của GitHub: `schedule` và `workflow_dispatch` chỉ đọc workflow ở nhánh MẶC ĐỊNH (nay là `native/ios-rewrite`).
 name: iOS A11y audit
 
 on:
@@ -38,7 +38,18 @@ jobs:
       github.event_name != 'pull_request'
       || contains(github.event.pull_request.labels.*.name, 'a11y')
     runs-on: macos-15
-    timeout-minutes: 45
+    # 29/12: một job cho mọi màn chạm trần 45 phút từ khi thêm các màn mở bằng link (22/12): build ~22 phút,
+    # các màn ~25 phút, nên lượt 28/12 bị huỷ giữa chừng. Tách hai nhóm chạy song song (repo công khai: phút
+    # macOS không tính phí), mỗi nhóm build riêng rồi chỉ chạy test của mình.
+    timeout-minutes: 70
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - group: koa
+            tests: testToday testPauseSheet testProgressRhythm testJourney testReaction testRoom testRoomPanel testShop testRest
+          - group: screens
+            tests: testLogSheets testListSheets testTabs
     steps:
       - uses: actions/checkout@v4
         with:
@@ -81,9 +92,11 @@ jobs:
           set -o pipefail
           # Cùng lỗi cache binary Sentry như E2E ("already exists in file system").
           # Không phải lỗi màn. Xoá cache rồi chạy lại một lần.
+          only=""
+          for t in ${{ matrix.tests }}; do only="$only -only-testing:ASCNDUITests/KoaAccessibilityAuditTests/$t"; done
           run_a11y() {
             xcodebuild test \
-              -project ASCND.xcodeproj -scheme ASCNDA11y -configuration Debug \
+              -project ASCND.xcodeproj -scheme ASCNDA11y -configuration Debug $only \
               -destination "id=$SIM" \
               -derivedDataPath "$RUNNER_TEMP/dd" \
               -resultBundlePath "$RUNNER_TEMP/a11y.xcresult" \
@@ -105,7 +118,7 @@ jobs:
           python3 - a11y.log >> "$GITHUB_STEP_SUMMARY" <<'PY' || true
           import collections, sys
           rows = [l.strip().split("|")[1:] for l in open(sys.argv[1], errors="replace") if l.startswith("A11Y|")]
-          print("## Kiểm accessibility (so với mốc `KoaA11yBaseline.swift`)\n")
+          print("## Kiểm accessibility, nhóm ${{ matrix.group }} (so với mốc `KoaA11yBaseline.swift`)\n")
           if not rows:
               print("Không có dòng `A11Y|` nào: test không chạy tới bước kiểm (xem log)."); sys.exit()
           count = collections.Counter((r[0], r[1]) for r in rows if len(r) > 1 and r[1] != "-")
@@ -131,7 +144,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: ios-a11y-${{ github.run_id }}
+          name: ios-a11y-${{ github.run_id }}-${{ matrix.group }}
           path: |
             apps/ios/a11y.log
             ${{ runner.temp }}/a11y.xcresult

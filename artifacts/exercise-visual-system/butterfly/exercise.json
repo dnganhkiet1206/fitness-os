@@ -1,0 +1,48 @@
+{
+  "schema_version": 1,
+  "exercise_id": "butterfly",
+  "exercise_name": "Butterfly",
+  "exercise_category": "upper_body_horizontal_push",
+  "equipment": [
+    "chest_fly_machine"
+  ],
+  "primary_muscles": [
+    "pectoralis_major"
+  ],
+  "secondary_muscles": [
+    "deltoid_anterior"
+  ],
+  "stabilizing_muscles": [],
+  "motion_source_id": "solved_figure_pose_v1",
+  "motion_source_type": "MANUAL_KEYFRAME",
+  "motion_source_license": "Original motion solved by figure/pecfly.py in this repository. No third-party motion data, no motion capture, no generated video.",
+  "motion_source_verification": "UNVERIFIED — NOT APPROVED FOR PRODUCTION",
+  "app_demo": {
+    "title": "Butterfly",
+    "family_label": "butterfly (nhân vật tự nặn)",
+    "figure_only": true,
+    "note": "29/12: bản chuẩn trên máy ép ngực tay nắm dọc, khuỷu cong nhẹ giữ nguyên; chưa có huấn luyện viên duyệt",
+    "review": null,
+    "aliases": [
+      "butterfly",
+      "pec deck",
+      "pec dec",
+      "machine fly",
+      "chest fly machine"
+    ],
+    "catalog_order": 49,
+    "duration_s": 5.0
+  },
+  "motion_provenance": [
+    {
+      "what": "motion",
+      "source": "figure/pecfly.py (this repository): every pose is solved from the lengths of the hand-made figure",
+      "license": "original work of this repository"
+    },
+    {
+      "what": "sitting with the back on the pad, upright handles at mid-chest height, a soft elbow that keeps its bend, arms from about level with the body to close together in front of the chest, slow return",
+      "source": "YouTube eGjt4lk6g34 (PureGym, How To Use The Chest Fly Machine); barbend.com chest flye machine, legionathletics.com pec deck, strengthlog.com pec deck (search summaries)",
+      "license": "facts (read or watched only, nothing downloaded or copied)"
+    }
+  ]
+}

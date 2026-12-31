@@ -310,7 +310,7 @@ struct GroceryRow: View {
         .accessibilityHidden(true)
       VStack(alignment: .leading, spacing: 2) {
         Text(String(localized: "grocery.title"))
-          .font(.system(size: 17, weight: .semibold))
+          .font(DS.TextStyle.sized(17, .semibold))
           .foregroundStyle(DS.Color.foreground.swiftUI)
         if let leftText {
           Text(verbatim: leftText)

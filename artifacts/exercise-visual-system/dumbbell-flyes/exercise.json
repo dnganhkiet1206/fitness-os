@@ -1,0 +1,51 @@
+{
+  "schema_version": 1,
+  "exercise_id": "dumbbell_flyes",
+  "exercise_name": "Dumbbell Flyes",
+  "exercise_category": "upper_body_push",
+  "equipment": [
+    "dumbbell",
+    "bench"
+  ],
+  "primary_muscles": [
+    "pectoralis_major"
+  ],
+  "secondary_muscles": [
+    "deltoid_anterior"
+  ],
+  "stabilizing_muscles": [
+    "rectus_abdominis"
+  ],
+  "motion_source_id": "solved_figure_pose_v1",
+  "motion_source_type": "MANUAL_KEYFRAME",
+  "motion_source_license": "Original motion solved by figure/fly.py in this repository. No third-party motion data, no motion capture, no generated video.",
+  "motion_source_verification": "UNVERIFIED — NOT APPROVED FOR PRODUCTION",
+  "app_demo": {
+    "title": "Dumbbell Flyes",
+    "family_label": "dumbbell_flyes (nhân vật tự nặn)",
+    "figure_only": true,
+    "note": "29/12: bản chuẩn, ghế phẳng, hạ tới khi bắp tay ngang ghế; chưa có huấn luyện viên duyệt",
+    "review": null,
+    "aliases": [
+      "dumbbell flyes",
+      "dumbbell fly",
+      "dumbbell flys",
+      "flat dumbbell fly",
+      "chest fly"
+    ],
+    "catalog_order": 19,
+    "duration_s": 5.0
+  },
+  "motion_provenance": [
+    {
+      "what": "motion",
+      "source": "figure/fly.py (this repository): every pose is solved from the lengths of the hand-made figure",
+      "license": "original work of this repository"
+    },
+    {
+      "what": "soft elbows (about 10 to 25 deg) that hardly change, wide arc, upper arms level with the bench at the bottom, palms facing at the top",
+      "source": "YouTube SszwqOP752M (Trifocus Fitness Academy); liftosaur.com dumbbell chest fly",
+      "license": "facts (read or watched only, nothing downloaded or copied)"
+    }
+  ]
+}

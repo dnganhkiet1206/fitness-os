@@ -1,0 +1,48 @@
+{
+  "schema": 1,
+  "id": "barbell_curl",
+  "title": "Barbell Curl",
+  "family_label": "barbell_curl (nhân vật tự nặn)",
+  "aliases": [
+    "barbell curl",
+    "barbell biceps curl",
+    "standing barbell curl"
+  ],
+  "usdz": null,
+  "loop": null,
+  "poster": "barbell_curl_poster",
+  "duration_s": 4.7,
+  "camera": {
+    "position": null,
+    "target": null
+  },
+  "legend": [
+    {
+      "hex": "#E8552B",
+      "name_key": "eg.demo3d.legend.bicepsBrachii",
+      "role_key": "eg.demo3d.legend.primary"
+    },
+    {
+      "hex": "#F2A33A",
+      "name_key": "eg.demo3d.legend.forearms",
+      "role_key": "eg.demo3d.legend.secondary"
+    }
+  ],
+  "roles": {
+    "primary": [
+      "biceps_brachii"
+    ],
+    "secondary": [
+      "forearm_muscles"
+    ],
+    "stabilizing": [
+      "rectus_abdominis"
+    ]
+  },
+  "focus_prefix": null,
+  "motion": null,
+  "full_prefix": null,
+  "review": null,
+  "note": "29/12: bản chuẩn, nắm rộng bằng vai; chưa có huấn luyện viên duyệt",
+  "modules": {}
+}

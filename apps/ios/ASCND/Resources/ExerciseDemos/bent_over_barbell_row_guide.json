@@ -1,0 +1,146 @@
+{
+  "schema": 1,
+  "primary": [
+    "lats",
+    "traps"
+  ],
+  "secondary": [
+    "delt_rear",
+    "rear_cuff",
+    "biceps"
+  ],
+  "equipment": "barbell_60kg",
+  "heights": {
+    "side": 3.8
+  },
+  "steps": [
+    {
+      "id": "whole",
+      "view": "angle",
+      "height": 4.5,
+      "lines": [],
+      "text": {
+        "en": {
+          "title": "Watch the whole rep",
+          "body": "Main muscles: lats, mid back. Also working: rear delts, rotator cuff, biceps. Drive your elbows up and back, then lower slowly."
+        },
+        "es": {
+          "title": "Mira la repetición completa",
+          "body": "Músculos principales: dorsales, espalda media. También trabajan: hombro posterior, manguito rotador, bíceps. Lleva los codos arriba y atrás, y baja despacio."
+        },
+        "vi": {
+          "title": "Xem trọn động tác",
+          "body": "Cơ chính: xô, lưng giữa. Cơ phụ: vai sau, chóp xoay vai, tay trước. Kéo thanh về bụng, siết lưng một nhịp, rồi hạ chậm."
+        }
+      }
+    },
+    {
+      "id": "hinge",
+      "view": "side",
+      "height": 3.6,
+      "pause": 0.2,
+      "fade_equipment": true,
+      "lines": [
+        {
+          "from": {
+            "joint": "low"
+          },
+          "to": {
+            "joint": "neck"
+          },
+          "style": "solid",
+          "dots": [
+            true,
+            true
+          ]
+        }
+      ],
+      "text": {
+        "en": {
+          "title": "Hold the hinge",
+          "body": "Bend at the hips with a flat back. Your trunk does not rise as you pull."
+        },
+        "es": {
+          "title": "Mantén la inclinación",
+          "body": "Flexiona en la cadera con la espalda recta. El tronco no sube al tirar."
+        },
+        "vi": {
+          "title": "Cúi người, giữ yên",
+          "body": "Đẩy mông ra sau, lưng thẳng, gồng core. Người nhấc lên theo tạ là đang cheat."
+        }
+      }
+    },
+    {
+      "id": "touch",
+      "view": "angle",
+      "height": 3.6,
+      "pause": 1.9,
+      "lines": [
+        {
+          "from": {
+            "joint": "elbow"
+          },
+          "to": {
+            "joint": "wrist"
+          },
+          "style": "solid",
+          "dots": [
+            true,
+            true
+          ],
+          "mirror": true
+        }
+      ],
+      "text": {
+        "en": {
+          "title": "Pull to your upper belly",
+          "body": "The bar comes just below your chest. Keep your wrists in line with your forearms."
+        },
+        "es": {
+          "title": "Tira hacia el abdomen alto",
+          "body": "La barra llega justo debajo del pecho. Muñecas en línea con los antebrazos."
+        },
+        "vi": {
+          "title": "Kéo về bụng trên",
+          "body": "Thanh chạm ngay dưới ngực. Nghĩ là kéo bằng khuỷu, bàn tay chỉ móc vào thanh."
+        }
+      }
+    },
+    {
+      "id": "blades",
+      "view": "back",
+      "height": 3.6,
+      "pause": 1.9,
+      "lines": [
+        {
+          "from": {
+            "joint": "neck"
+          },
+          "to": {
+            "joint": "shoulder"
+          },
+          "style": "solid",
+          "dots": [
+            true,
+            true
+          ],
+          "mirror": true
+        }
+      ],
+      "text": {
+        "en": {
+          "title": "Squeeze at the top",
+          "body": "Pause a moment with your shoulder blades together. Do not shrug."
+        },
+        "es": {
+          "title": "Aprieta arriba",
+          "body": "Haz una pausa con las escápulas juntas. No encojas los hombros."
+        },
+        "vi": {
+          "title": "Ép hai bả vai lại",
+          "body": "Ở trên cùng, siết lưng một nhịp. Vai không rụt lên tai."
+        }
+      }
+    }
+  ]
+}

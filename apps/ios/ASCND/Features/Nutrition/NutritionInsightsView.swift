@@ -106,7 +106,8 @@ struct NutritionInsightsView: View {
         }
         .font(DS.TextStyle.caption)
         .foregroundStyle(DS.Color.mutedForeground.swiftUI)
-        .accessibilityHidden(true)
+        // Chú giải đọc một lần, thay vì giấu chữ đang hiện (bộ kiểm trợ năng 29/12).
+        .accessibilityElement(children: .combine)
       }
       .padding(DS.Spacing.md)
       .todayCard()

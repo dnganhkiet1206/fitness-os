@@ -1,0 +1,150 @@
+{
+  "schema": 1,
+  "primary": [
+    "triceps"
+  ],
+  "secondary": [],
+  "equipment": "barbell_60kg",
+  "stand": "plain_bench",
+  "center": 0.42,
+  "shadow": [
+    1.35,
+    2.1
+  ],
+  "heights": {
+    "angle": 5.3,
+    "front": 4.9,
+    "side": 4.2,
+    "back": 4.9
+  },
+  "steps": [
+    {
+      "id": "whole",
+      "view": "angle",
+      "height": 5.3,
+      "lines": [],
+      "text": {
+        "en": {
+          "title": "Watch the whole rep",
+          "body": "Main muscle: triceps. Also called a skull crusher; a straight bar or an EZ bar both work. Lower slowly to the top of your head, then straighten your arms."
+        },
+        "es": {
+          "title": "Mira la repetición completa",
+          "body": "Músculo principal: tríceps. También llamado skull crusher; sirve la barra recta o la EZ. Baja despacio hacia la parte alta de la cabeza y estira los brazos."
+        },
+        "vi": {
+          "title": "Xem trọn động tác",
+          "body": "Cơ chính: tay sau. Hạ thanh chậm về đỉnh đầu, rồi duỗi thẳng tay. Còn gọi là Skull Crusher, dùng thanh EZ cũng được."
+        }
+      }
+    },
+    {
+      "id": "still",
+      "view": "side",
+      "height": 4.0,
+      "pause": 2.6,
+      "fade_equipment": true,
+      "lines": [
+        {
+          "from": {
+            "joint": "shoulder"
+          },
+          "to": {
+            "joint": "elbow"
+          },
+          "style": "solid",
+          "dots": [
+            true,
+            true
+          ]
+        }
+      ],
+      "text": {
+        "en": {
+          "title": "Upper arms stay still",
+          "body": "Bend only at the elbows. If your upper arms swing, your shoulders take over."
+        },
+        "es": {
+          "title": "Brazos quietos",
+          "body": "Dobla solo los codos. Si el brazo se balancea, trabaja el hombro."
+        },
+        "vi": {
+          "title": "Bắp tay đứng yên",
+          "body": "Chỉ gập ở khuỷu, cẳng tay di chuyển. Bắp tay đung đưa thì vai làm thay tay sau."
+        }
+      }
+    },
+    {
+      "id": "elbows",
+      "view": "front",
+      "height": 3.8,
+      "pause": 2.6,
+      "lines": [
+        {
+          "from": {
+            "joint": "shoulder"
+          },
+          "to": {
+            "joint": "elbow"
+          },
+          "style": "solid",
+          "dots": [
+            true,
+            true
+          ],
+          "mirror": true
+        }
+      ],
+      "text": {
+        "en": {
+          "title": "Do not let your elbows flare",
+          "body": "Elbows point at the ceiling, shoulder-width apart all the way."
+        },
+        "es": {
+          "title": "No abras los codos",
+          "body": "Los codos apuntan al techo, al ancho de los hombros todo el camino."
+        },
+        "vi": {
+          "title": "Khuỷu không bè ra",
+          "body": "Hai khuỷu chỉ lên trần, rộng bằng vai suốt rep."
+        }
+      }
+    },
+    {
+      "id": "brow",
+      "view": "side",
+      "height": 3.8,
+      "pause": 2.6,
+      "fade_equipment": true,
+      "lines": [
+        {
+          "from": {
+            "joint": "elbow"
+          },
+          "to": {
+            "joint": "wrist"
+          },
+          "style": "solid",
+          "dots": [
+            true,
+            true
+          ]
+        }
+      ],
+      "text": {
+        "en": {
+          "title": "Lower to your hairline",
+          "body": "The bar ends close to your head, level with your hairline, triceps fully stretched. Use a spotter for heavy sets."
+        },
+        "es": {
+          "title": "Baja hasta la línea del pelo",
+          "body": "La barra termina cerca de la cabeza, a la altura del nacimiento del pelo. Si vas pesado, pide que alguien te asista."
+        },
+        "vi": {
+          "title": "Hạ sát chân tóc",
+          "body": "Thanh xuống sát đầu, ngang chân tóc, tay sau căng hết cỡ. Tập nặng nhớ có người đỡ."
+        }
+      }
+    }
+  ]
+}

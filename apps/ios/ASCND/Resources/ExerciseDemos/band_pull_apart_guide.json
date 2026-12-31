@@ -1,0 +1,169 @@
+{
+  "schema": 1,
+  "primary": [
+    "delt_rear",
+    "traps"
+  ],
+  "secondary": [
+    "rear_cuff"
+  ],
+  "band": true,
+  "heights": {
+    "angle": 4.3,
+    "front": 4.3,
+    "side": 3.6,
+    "back": 4.3
+  },
+  "steps": [
+    {
+      "id": "whole",
+      "view": "angle",
+      "height": 4.3,
+      "lines": [],
+      "text": {
+        "en": {
+          "title": "Watch the whole rep",
+          "body": "Main muscles: rear delts, mid back. Also working: rotator cuff. Pull the band apart, then return slowly."
+        },
+        "es": {
+          "title": "Mira la repetición completa",
+          "body": "Músculos principales: hombro posterior, espalda media. También trabaja: manguito rotador. Separa la banda y vuelve despacio."
+        },
+        "vi": {
+          "title": "Xem trọn động tác",
+          "body": "Cơ chính: vai sau, lưng giữa. Cơ phụ: chóp xoay vai. Kéo dây sang hai bên, siết vai sau, rồi thả về chậm."
+        }
+      }
+    },
+    {
+      "id": "hands",
+      "view": "front",
+      "height": 3.3,
+      "pause": 0.1,
+      "lines": [
+        {
+          "from": {
+            "joint": "shoulder"
+          },
+          "to": {
+            "joint": "wrist"
+          },
+          "style": "dotted",
+          "dots": [
+            false,
+            true
+          ],
+          "mirror": true
+        }
+      ],
+      "text": {
+        "en": {
+          "title": "Start in front of your chest",
+          "body": "Hold the band palms down, hands a little wider than your shoulders. Take up the slack."
+        },
+        "es": {
+          "title": "Empieza frente al pecho",
+          "body": "Sujeta la banda con las palmas hacia abajo, manos algo más abiertas que los hombros, sin holgura."
+        },
+        "vi": {
+          "title": "Cầm dây trước ngực",
+          "body": "Lòng bàn tay úp, hai tay rộng hơn vai một chút. Dây vừa căng, không chùng."
+        }
+      }
+    },
+    {
+      "id": "arms",
+      "view": "front",
+      "height": 3.3,
+      "pause": 2.05,
+      "lines": [
+        {
+          "from": {
+            "joint": "shoulder"
+          },
+          "to": {
+            "joint": "wrist"
+          },
+          "style": "solid",
+          "dots": [
+            true,
+            true
+          ],
+          "mirror": true
+        }
+      ],
+      "text": {
+        "en": {
+          "title": "Arms long, at chest height",
+          "body": "Keep your elbows almost straight. Stop when the band touches your chest."
+        },
+        "es": {
+          "title": "Brazos largos, a la altura del pecho",
+          "body": "Mantén los codos casi rectos. Para cuando la banda toque el pecho."
+        },
+        "vi": {
+          "title": "Tay gần thẳng, kéo ngang ngực",
+          "body": "Kéo sang hai bên tới khi dây chạm ngực. Không gập khuỷu."
+        }
+      }
+    },
+    {
+      "id": "blades",
+      "view": "back",
+      "height": 2.0,
+      "pause": 2.05,
+      "fade_equipment": true,
+      "lines": [
+        {
+          "from": {
+            "joint": "neck"
+          },
+          "to": {
+            "joint": "shoulder"
+          },
+          "style": "solid",
+          "dots": [
+            true,
+            true
+          ],
+          "mirror": true
+        }
+      ],
+      "text": {
+        "en": {
+          "title": "Squeeze your shoulder blades",
+          "body": "Bring them together and keep your shoulders away from your ears."
+        },
+        "es": {
+          "title": "Junta los omóplatos",
+          "body": "Acércalos entre sí y mantén los hombros lejos de las orejas."
+        },
+        "vi": {
+          "title": "Ép hai bả vai lại",
+          "body": "Dây căng nhất thì ép hai bả vai vào nhau một nhịp. Vai không rụt lên tai."
+        }
+      },
+      "focus": 1.4
+    },
+    {
+      "id": "return",
+      "view": "angle",
+      "height": 3.6,
+      "lines": [],
+      "text": {
+        "en": {
+          "title": "Return slowly",
+          "body": "Do not let the band snap back. Keep your ribs down and your back still."
+        },
+        "es": {
+          "title": "Vuelve despacio",
+          "body": "No dejes que la banda tire de ti. Costillas abajo y espalda quieta."
+        },
+        "vi": {
+          "title": "Thả dây về chậm",
+          "body": "Ghì lại, đừng để dây giật tay về. Gồng core, không ưỡn lưng."
+        }
+      }
+    }
+  ]
+}

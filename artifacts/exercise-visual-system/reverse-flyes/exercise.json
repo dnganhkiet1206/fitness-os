@@ -1,0 +1,51 @@
+{
+  "schema_version": 1,
+  "exercise_id": "reverse_flyes",
+  "exercise_name": "Reverse Flyes",
+  "exercise_category": "upper_body_pull",
+  "equipment": [
+    "dumbbell"
+  ],
+  "primary_muscles": [
+    "deltoid_posterior"
+  ],
+  "secondary_muscles": [
+    "trapezius_middle",
+    "rhomboids"
+  ],
+  "stabilizing_muscles": [
+    "erector_spinae",
+    "hamstrings"
+  ],
+  "motion_source_id": "solved_figure_pose_v1",
+  "motion_source_type": "MANUAL_KEYFRAME",
+  "motion_source_license": "Original motion solved by figure/revfly.py in this repository. No third-party motion data, no motion capture, no generated video.",
+  "motion_source_verification": "UNVERIFIED — NOT APPROVED FOR PRODUCTION",
+  "app_demo": {
+    "title": "Reverse Flyes",
+    "family_label": "reverse_flyes (nhân vật tự nặn)",
+    "figure_only": true,
+    "note": "29/12: biến thể đứng cúi người (danh mục là nằm sấp trên ghế nghiêng), khuỷu cong nhẹ giữ nguyên; chưa có huấn luyện viên duyệt",
+    "review": null,
+    "aliases": [
+      "reverse flyes",
+      "reverse fly",
+      "bent over reverse fly",
+      "bent lateral raise"
+    ],
+    "catalog_order": 36,
+    "duration_s": 4.8
+  },
+  "motion_provenance": [
+    {
+      "what": "motion",
+      "source": "figure/revfly.py (this repository): every pose is solved from the lengths of the hand-made figure",
+      "license": "original work of this repository"
+    },
+    {
+      "what": "standing hinge near 60 degrees with soft knees, dumbbells hang under the chest with the palms facing each other, arms open to the sides to shoulder height with a held elbow bend, trunk still",
+      "source": "YouTube 34gVHrkaiz0 (Bent Lateral Raise, Renaissance Periodization); bodybuilding.com, strengthlog.com and healthline.com reverse fly / rear lateral raise (search summaries)",
+      "license": "facts (read or watched only, nothing downloaded or copied)"
+    }
+  ]
+}

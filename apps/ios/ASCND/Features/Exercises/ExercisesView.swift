@@ -246,7 +246,7 @@ struct ExercisesView: View {
       .dsHaptic(.button, trigger: demo?.name) { _, new in new != nil }
       #if DEBUG
         .fullScreenCover(item: $demo) { t in
-          ExerciseDemo3DView(name: t.name)
+          ExerciseDemoScreen(name: t.name)
         }
       #endif
   }
@@ -751,7 +751,7 @@ struct AddExerciseSheet: View {
           useExisting(first.exercise)
         } label: {
           Text(String(localized: "ex.dup.use \(first.exercise.primaryName)"))
-            .font(.system(size: 15, weight: .semibold))
+            .font(DS.TextStyle.sized(15, .semibold))
             .foregroundStyle(.white)
             .lineLimit(1)
             .padding(.horizontal, DS.Spacing.md)

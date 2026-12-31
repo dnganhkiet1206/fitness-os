@@ -1,0 +1,52 @@
+{
+  "schema_version": 1,
+  "exercise_id": "dips_triceps_version",
+  "exercise_name": "Dips - Triceps Version",
+  "exercise_category": "upper_body_push",
+  "equipment": [
+    "parallel_bars"
+  ],
+  "primary_muscles": [
+    "triceps_brachii"
+  ],
+  "secondary_muscles": [
+    "deltoid_anterior",
+    "pectoralis_major"
+  ],
+  "stabilizing_muscles": [
+    "rectus_abdominis",
+    "trapezius_lower"
+  ],
+  "motion_source_id": "solved_figure_pose_v1",
+  "motion_source_type": "MANUAL_KEYFRAME",
+  "motion_source_license": "Original motion solved by figure/dip.py in this repository. No third-party motion data, no motion capture, no generated video.",
+  "motion_source_verification": "UNVERIFIED — NOT APPROVED FOR PRODUCTION",
+  "app_demo": {
+    "title": "Dips - Triceps Version",
+    "family_label": "dips_triceps_version (nhân vật tự nặn)",
+    "figure_only": true,
+    "note": "29/12: bản chuẩn trên xà kép, khuỷu sát thân, dừng khi bắp tay ngang sàn; thân ngả tới 33 độ ở đáy để trọng tâm nằm trên hai tay; chưa có huấn luyện viên duyệt",
+    "review": null,
+    "aliases": [
+      "dips - triceps version",
+      "triceps dips",
+      "triceps dip",
+      "parallel bar dip",
+      "dips"
+    ],
+    "catalog_order": 42,
+    "duration_s": 4.0
+  },
+  "motion_provenance": [
+    {
+      "what": "motion",
+      "source": "figure/dip.py (this repository): every pose is solved from the lengths of the hand-made figure",
+      "license": "original work of this repository"
+    },
+    {
+      "what": "straight arms at the top with the hands beside the hips and the shoulders pushed down, elbows travel straight back close to the body, down until the upper arms are about level, trunk leaning only as much as balance needs, knees bent behind",
+      "source": "YouTube 2z8JmcrW-As (Calisthenicmovement, The Perfect Dip); nike.com, stronglifts.com, webmd.com, garagegymreviews.com dips (search summaries)",
+      "license": "facts (read or watched only, nothing downloaded or copied)"
+    }
+  ]
+}

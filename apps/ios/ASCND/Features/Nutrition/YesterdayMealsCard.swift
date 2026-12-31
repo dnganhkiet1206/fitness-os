@@ -19,14 +19,14 @@ struct YesterdayMealsCard: View {
           .frame(width: 44, height: 44)
           .background(DS.Color.metricOrangeGraphic.swiftUI.opacity(0.14), in: Circle())
         VStack(alignment: .leading, spacing: 3) {
-          Text("meal.yesterday.title").font(.system(size: 15, weight: .bold))
+          Text("meal.yesterday.title").font(DS.TextStyle.sized(15, .bold))
             .foregroundStyle(DS.Color.foreground.swiftUI)
           // màn hẹp (SE 04/11): tên bữa nhường chỗ, tổng kcal luôn đủ ("1.750 k…" trước đây)
           HStack(spacing: 0) {
             Text(verbatim: Self.names(meals) + " · ").lineLimit(1)
             Text(verbatim: Self.kcal(meals)).lineLimit(1).fixedSize()
           }
-          .font(.system(size: 13))
+          .font(DS.TextStyle.sized(13))
           .foregroundStyle(DS.Color.mutedForeground.swiftUI)
         }
         Spacer(minLength: 0)

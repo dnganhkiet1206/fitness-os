@@ -1,0 +1,157 @@
+{
+  "schema": 1,
+  "primary": [
+    "hams"
+  ],
+  "secondary": [
+    "glutes",
+    "lower_back"
+  ],
+  "equipment": "dumbbell_12kg",
+  "pair": true,
+  "heights": {
+    "side": 3.6
+  },
+  "steps": [
+    {
+      "id": "whole",
+      "view": "angle",
+      "height": 4.3,
+      "lines": [],
+      "text": {
+        "en": {
+          "title": "Watch the whole rep",
+          "body": "Main muscle: hamstrings. Also working: glutes, lower back. Push your hips back, then stand tall."
+        },
+        "es": {
+          "title": "Mira la repetición completa",
+          "body": "Músculo principal: isquios. También trabajan: glúteos, zona lumbar. Lleva la cadera atrás y vuelve a subir."
+        },
+        "vi": {
+          "title": "Xem trọn động tác",
+          "body": "Cơ chính: đùi sau. Cơ phụ: mông, lưng dưới. Đẩy mông ra sau để cúi xuống, rồi siết mông đứng lên."
+        }
+      }
+    },
+    {
+      "id": "hips",
+      "view": "side",
+      "height": 3.6,
+      "pause": 2.7,
+      "lines": [
+        {
+          "from": {
+            "joint": "shoulder"
+          },
+          "to": {
+            "joint": "hip"
+          },
+          "style": "solid",
+          "dots": [
+            true,
+            true
+          ]
+        },
+        {
+          "from": {
+            "joint": "hip"
+          },
+          "to": {
+            "joint": "knee"
+          },
+          "style": "solid",
+          "dots": [
+            false,
+            true
+          ]
+        }
+      ],
+      "text": {
+        "en": {
+          "title": "Hips go back",
+          "body": "Hinge at the hips, do not squat. Knees stay softly bent."
+        },
+        "es": {
+          "title": "La cadera va atrás",
+          "body": "Flexiona en la cadera, sin sentarte. Rodillas algo dobladas y quietas."
+        },
+        "vi": {
+          "title": "Đẩy mông ra sau",
+          "body": "Gập ở hông, không ngồi xuống. Gối chỉ hơi cong và giữ nguyên."
+        }
+      }
+    },
+    {
+      "id": "back",
+      "view": "side",
+      "height": 3.0,
+      "pause": 2.7,
+      "lines": [
+        {
+          "from": {
+            "joint": "low"
+          },
+          "to": {
+            "joint": "neck"
+          },
+          "style": "solid",
+          "dots": [
+            true,
+            true
+          ]
+        }
+      ],
+      "text": {
+        "en": {
+          "title": "Keep your back flat",
+          "body": "Stop when the back of your thighs feels tight, before your back rounds."
+        },
+        "es": {
+          "title": "Espalda recta",
+          "body": "Para cuando notes tensión detrás del muslo, antes de redondear la espalda."
+        },
+        "vi": {
+          "title": "Căng đùi sau thì lên",
+          "body": "Lưng thẳng, gồng core. Lưng sắp cong là đã xuống quá sâu."
+        }
+      }
+    },
+    {
+      "id": "close",
+      "view": "side",
+      "height": 3.4,
+      "lines": [
+        {
+          "from": {
+            "joint": "bar"
+          },
+          "to": {
+            "joint": "bar",
+            "axis": {
+              "y": 0
+            }
+          },
+          "style": "dotted",
+          "dots": [
+            true,
+            false
+          ]
+        }
+      ],
+      "text": {
+        "en": {
+          "title": "Dumbbells close to your legs",
+          "body": "Let them travel near your thighs and shins, over the middle of your feet."
+        },
+        "es": {
+          "title": "Mancuernas cerca de las piernas",
+          "body": "Que bajen cerca de muslos y espinillas, sobre el centro del pie."
+        },
+        "vi": {
+          "title": "Tạ sát chân",
+          "body": "Tạ trượt dọc đùi và ống chân. Tạ xa người thì lưng dưới gánh thay."
+        }
+      }
+    }
+  ]
+}

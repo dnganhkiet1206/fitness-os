@@ -1,0 +1,61 @@
+{
+  "schema": 1,
+  "id": "incline_dumbbell_press",
+  "title": "Incline Dumbbell Press",
+  "family_label": "incline_dumbbell_press (nhân vật tự nặn)",
+  "aliases": [
+    "incline dumbbell press",
+    "incline dumbbell bench press",
+    "incline db press",
+    "dumbbell incline press"
+  ],
+  "usdz": null,
+  "loop": null,
+  "poster": "incline_dumbbell_press_poster",
+  "duration_s": 5.0,
+  "camera": {
+    "position": null,
+    "target": null
+  },
+  "legend": [
+    {
+      "hex": "#E8552B",
+      "name_key": "eg.demo3d.legend.pectoralisMajorClavicular",
+      "role_key": "eg.demo3d.legend.primary"
+    },
+    {
+      "hex": "#F2A33A",
+      "name_key": "eg.demo3d.legend.pectoralisMajorSternocostal",
+      "role_key": "eg.demo3d.legend.secondary"
+    },
+    {
+      "hex": "#F2A33A",
+      "name_key": "eg.demo3d.legend.deltoidAnterior",
+      "role_key": "eg.demo3d.legend.secondary"
+    },
+    {
+      "hex": "#F2A33A",
+      "name_key": "eg.demo3d.legend.tricepsBrachii",
+      "role_key": "eg.demo3d.legend.secondary"
+    }
+  ],
+  "roles": {
+    "primary": [
+      "pectoralis_major_clavicular"
+    ],
+    "secondary": [
+      "pectoralis_major_sternocostal",
+      "deltoid_anterior",
+      "triceps_brachii"
+    ],
+    "stabilizing": [
+      "rectus_abdominis"
+    ]
+  },
+  "focus_prefix": null,
+  "motion": null,
+  "full_prefix": null,
+  "review": null,
+  "note": "29/12: bản chuẩn, ghế nghiêng 45 độ, lòng bàn tay hướng về chân; chưa có huấn luyện viên duyệt",
+  "modules": {}
+}

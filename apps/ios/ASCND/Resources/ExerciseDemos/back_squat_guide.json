@@ -1,0 +1,217 @@
+{
+  "schema": 1,
+  "primary": [
+    "quads",
+    "glutes"
+  ],
+  "secondary": [
+    "adductors",
+    "lower_back"
+  ],
+  "equipment": "barbell_60kg",
+  "steps": [
+    {
+      "id": "whole",
+      "view": "angle",
+      "height": 4.3,
+      "lines": [],
+      "text": {
+        "en": {
+          "title": "Watch the whole rep",
+          "body": "Main muscles: quads, glutes. Also working: inner thighs, lower back. Go down slowly, drive up firmly."
+        },
+        "es": {
+          "title": "Mira la repetición completa",
+          "body": "Músculos principales: cuádriceps, glúteos. También trabajan: aductores, zona lumbar. Baja despacio y sube con decisión."
+        },
+        "vi": {
+          "title": "Xem trọn động tác",
+          "body": "Cơ chính: đùi trước, mông. Cơ phụ: đùi trong, lưng dưới. Xuống chậm khoảng 2 giây, rồi đạp mạnh sàn đứng lên."
+        }
+      }
+    },
+    {
+      "id": "bar",
+      "view": "side",
+      "height": 3.4,
+      "lines": [
+        {
+          "from": {
+            "joint": "bar",
+            "axis": {
+              "y": 1.62
+            }
+          },
+          "to": {
+            "joint": "bar",
+            "axis": {
+              "y": 0
+            }
+          },
+          "style": "dotted"
+        },
+        {
+          "from": {
+            "joint": "bar"
+          },
+          "to": {
+            "joint": "bar"
+          },
+          "style": "solid",
+          "dots": [
+            true,
+            false
+          ]
+        }
+      ],
+      "text": {
+        "en": {
+          "title": "The bar moves in one line",
+          "body": "Keep the bar over the middle of your feet, from standing to the bottom."
+        },
+        "es": {
+          "title": "La barra sigue una línea",
+          "body": "Mantén la barra sobre el centro de los pies, de arriba abajo."
+        },
+        "vi": {
+          "title": "Thanh đi thẳng lên xuống",
+          "body": "Giữ thanh ngay trên giữa bàn chân. Không chúi về mũi chân, không ngả về gót."
+        }
+      }
+    },
+    {
+      "id": "knees",
+      "view": "front",
+      "height": 4.3,
+      "lines": [
+        {
+          "from": {
+            "joint": "hip"
+          },
+          "to": {
+            "joint": "knee"
+          },
+          "style": "solid",
+          "dots": [
+            false,
+            true
+          ],
+          "mirror": true
+        },
+        {
+          "from": {
+            "joint": "knee"
+          },
+          "to": {
+            "joint": "toe"
+          },
+          "style": "solid",
+          "dots": [
+            false,
+            true
+          ],
+          "mirror": true
+        }
+      ],
+      "text": {
+        "en": {
+          "title": "Knees follow your toes",
+          "body": "Push your knees out the way your toes point. Do not let them cave in."
+        },
+        "es": {
+          "title": "Rodillas hacia los dedos",
+          "body": "Lleva las rodillas hacia donde apuntan los pies. No las juntes."
+        },
+        "vi": {
+          "title": "Gối mở theo mũi chân",
+          "body": "Đẩy gối ra cùng hướng mũi chân. Hai gối chụm vào nhau là sai form."
+        }
+      }
+    },
+    {
+      "id": "depth",
+      "view": "side",
+      "height": 3.0,
+      "pause": 2.55,
+      "lines": [
+        {
+          "from": {
+            "joint": "knee",
+            "axis": {
+              "z": 0.42
+            }
+          },
+          "to": {
+            "joint": "knee",
+            "axis": {
+              "z": -0.42
+            }
+          },
+          "style": "dotted"
+        },
+        {
+          "from": {
+            "joint": "hip"
+          },
+          "to": {
+            "joint": "knee"
+          },
+          "style": "solid",
+          "dots": [
+            true,
+            true
+          ]
+        }
+      ],
+      "text": {
+        "en": {
+          "title": "Down until thighs are level",
+          "body": "Hips drop to knee height. If you cannot yet, stop where your back stays firm."
+        },
+        "es": {
+          "title": "Baja hasta muslos paralelos",
+          "body": "La cadera llega a la altura de la rodilla. Si no puedes, para donde la espalda siga firme."
+        },
+        "vi": {
+          "title": "Xuống tới khi đùi ngang sàn",
+          "body": "Hông thấp ngang gối là đủ sâu. Lưng dưới bắt đầu cong thì dừng cao hơn."
+        }
+      }
+    },
+    {
+      "id": "back",
+      "view": "side",
+      "height": 3.4,
+      "fade_equipment": true,
+      "lines": [
+        {
+          "from": {
+            "joint": "low"
+          },
+          "to": {
+            "joint": "neck"
+          },
+          "style": "solid",
+          "dots": [
+            true,
+            true
+          ]
+        }
+      ],
+      "text": {
+        "en": {
+          "title": "Your back stays one block",
+          "body": "Brace your core before you go down. Chest and hips rise together; leaning is fine, rounding is not."
+        },
+        "es": {
+          "title": "La espalda, un solo bloque",
+          "body": "Aprieta el core antes de bajar. Pecho y cadera suben a la vez; puedes inclinarte, no encorvarte."
+        },
+        "vi": {
+          "title": "Hít sâu, gồng core",
+          "body": "Gồng bụng trước khi xuống. Lúc lên, ngực và hông lên cùng lúc, đừng để mông lên trước."
+        }
+      }
+    }
+  ]
+}

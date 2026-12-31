@@ -1,0 +1,166 @@
+{
+  "schema": 1,
+  "primary": [
+    "glutes"
+  ],
+  "secondary": [
+    "hams",
+    "quads"
+  ],
+  "equipment": "barbell_60kg",
+  "stand": "thrust_bench",
+  "center": 0.2,
+  "shadow": [
+    1.6,
+    2.0
+  ],
+  "heights": {
+    "angle": 4.4,
+    "front": 4.4,
+    "side": 3.9,
+    "back": 4.4
+  },
+  "steps": [
+    {
+      "id": "whole",
+      "view": "angle",
+      "height": 4.4,
+      "lines": [],
+      "text": {
+        "en": {
+          "title": "Watch the whole rep",
+          "body": "Main muscle: glutes. Also working: hamstrings, quads. Drive your hips up, squeeze for a moment, lower slowly."
+        },
+        "es": {
+          "title": "Mira la repetición completa",
+          "body": "Músculo principal: glúteos. También trabajan: isquios, cuádriceps. Empuja la cadera arriba, aprieta un momento y baja despacio."
+        },
+        "vi": {
+          "title": "Xem trọn động tác",
+          "body": "Cơ chính: mông. Cơ phụ: đùi sau, đùi trước. Đẩy hông lên, siết mông một nhịp, rồi hạ chậm."
+        }
+      }
+    },
+    {
+      "id": "setup",
+      "view": "side",
+      "height": 3.7,
+      "pause": 0.2,
+      "fade_equipment": true,
+      "lines": [
+        {
+          "from": {
+            "joint": "hip"
+          },
+          "to": {
+            "joint": "shoulder"
+          },
+          "style": "solid",
+          "dots": [
+            true,
+            true
+          ]
+        }
+      ],
+      "text": {
+        "en": {
+          "title": "Rest your shoulder blades on the bench",
+          "body": "The edge sits on the lower half of your shoulder blades. The bar lies in your hip crease, with a pad."
+        },
+        "es": {
+          "title": "Apoya las escápulas en el banco",
+          "body": "El borde queda en la mitad baja de las escápulas. La barra va en el pliegue de la cadera, con almohadilla."
+        },
+        "vi": {
+          "title": "Tựa lưng trên vào mép ghế",
+          "body": "Mép ghế nằm ngay dưới bả vai. Thanh đặt ở nếp gấp hông, nhớ lót đệm."
+        }
+      }
+    },
+    {
+      "id": "feet",
+      "view": "angle",
+      "height": 4.0,
+      "pause": 1.4,
+      "lines": [
+        {
+          "from": {
+            "joint": "knee"
+          },
+          "to": {
+            "joint": "ankle"
+          },
+          "style": "solid",
+          "dots": [
+            true,
+            true
+          ],
+          "mirror": true
+        }
+      ],
+      "text": {
+        "en": {
+          "title": "Feet flat, shoulder-width",
+          "body": "Push through your whole foot, mostly the heels. Knees follow your toes."
+        },
+        "es": {
+          "title": "Pies planos, al ancho de los hombros",
+          "body": "Empuja con todo el pie, sobre todo los talones. Rodillas hacia las puntas."
+        },
+        "vi": {
+          "title": "Đạp bằng gót",
+          "body": "Bàn chân phẳng, rộng bằng vai. Gối đi theo hướng mũi chân, không chụm lại."
+        }
+      }
+    },
+    {
+      "id": "top",
+      "view": "side",
+      "height": 3.7,
+      "pause": 2.2,
+      "fade_equipment": true,
+      "lines": [
+        {
+          "from": {
+            "joint": "shoulder"
+          },
+          "to": {
+            "joint": "knee"
+          },
+          "style": "solid",
+          "dots": [
+            true,
+            true
+          ]
+        },
+        {
+          "from": {
+            "joint": "knee"
+          },
+          "to": {
+            "joint": "ankle"
+          },
+          "style": "solid",
+          "dots": [
+            false,
+            true
+          ]
+        }
+      ],
+      "text": {
+        "en": {
+          "title": "One line from shoulders to knees",
+          "body": "At the top your knees are square and your shins upright. Squeeze your glutes, do not arch your back."
+        },
+        "es": {
+          "title": "Una línea de hombros a rodillas",
+          "body": "Arriba, rodillas en ángulo recto y espinillas verticales. Aprieta los glúteos sin arquear la espalda."
+        },
+        "vi": {
+          "title": "Lên ngang người, siết mông",
+          "body": "Ở trên cùng, người và đùi thẳng hàng, ống chân dựng đứng. Cằm hơi thu, không ưỡn lưng."
+        }
+      }
+    }
+  ]
+}
