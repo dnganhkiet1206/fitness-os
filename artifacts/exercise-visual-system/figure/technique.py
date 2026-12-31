@@ -51,13 +51,43 @@ LIMITS = {
 APP = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../../apps/ios/ASCND/Resources/ExerciseDemos')); JERK = 3.      # m/s2: a bar that slips 3 cm in one frame gives 29, a clean rep under 2
 
 
-def jerks():
-    """Exercises whose app file has a joint or bar that changes speed all at once: (value, exercise, joint, frame)."""
+def packs():
+    """Every exercise as the app plays it: header, skin (shapes, weights) and joints, read from its file."""
     import glob, json, struct, subprocess, tempfile
-    out = []
     for p in sorted(glob.glob(os.path.join(APP, '*_figure.bin'))):
         with tempfile.NamedTemporaryFile() as t: subprocess.run(['compression_tool', '-decode', '-a', 'lzfse', '-i', p, '-o', t.name], check=True); r = open(t.name, 'rb').read()
-        n = struct.unpack('<I', r[4:8])[0]; h = json.loads(r[8:8 + n]); at, size = h['joint_track']; P = np.frombuffer(r[8 + n:], np.float32, size, at).reshape(h['frames'], -1, 3).astype(float)
+        n = struct.unpack('<I', r[4:8])[0]; yield json.loads(r[8:8 + n]), r, 8 + n
+
+
+# Standing exercises whose weight must stay over the feet: exercise: (mass in the hands or on the back, kg; how far in front of the ankle the common centre may lie, mm).
+# Middle of the foot 55, ball 139, toes 204. Left out: cables and the band, which pull the body. A front raise ends on the toes, as it does in the gym: the trunk stays still on purpose.
+OVER_FEET = dict(dict.fromkeys(('back_squat', 'barbell_deadlift', 'sumo_deadlift', 'romanian_deadlift', 'good_morning', 'bent_over_barbell_row', 'barbell_shrug', 'standing_military_press', 'upright_barbell_row'), (60, (0, 130))),
+    **dict.fromkeys(('barbell_curl', 'reverse_barbell_curl'), (60, (0, 160))), **dict.fromkeys(('dumbbell_curl', 'hammer_curl', 'dumbbell_shrug', 'dumbbell_squat', 'standing_dumbbell_press', 'side_lateral_raise', 'stiff_leg_dumbbell_deadlift', 'bent_over_two_dumbbell_row'), (24, (0, 130))),
+    goblet_squat=(12, (-10, 130)), reverse_flyes=(24, (0, 150)), standing_dumbbell_calf_raise=(24, (75, 190)), standing_barbell_calf_raise=(60, (55, 190)))
+UPRIGHT = {'barbell_deadlift': 45, 'sumo_deadlift': 45, 'back_squat': 10, 'smith_machine_squat': 2, 'pullups': 3, 'chin_up': 3}      # how much the bar may wander, mm: forwards and back; a fixed bar not at all
+
+
+def whole():
+    """Whole-rep checks nobody can see in five stills: weight over the feet, a bar that goes straight up, hands that stay on a fixed bar. (exercise, what, value) for every miss."""
+    import json, struct, subprocess, tempfile; bad = []
+    with tempfile.NamedTemporaryFile() as t: subprocess.run(['compression_tool', '-decode', '-a', 'lzfse', '-i', os.path.join(APP, 'figure_mesh.bin'), '-o', t.name], check=True); r = open(t.name, 'rb').read()
+    n = struct.unpack('<I', r[4:8])[0]; h = json.loads(r[8:8 + n]); T = np.frombuffer(r, np.uint16, h['body_indices'], 8 + n + h['triangles'][0]).reshape(-1, 3).astype(int)
+    for h, r, at in packs():
+        ex = h['exercise']; J = np.frombuffer(r, np.float32, h['joint_track'][1], at + h['joint_track'][0]).reshape(h['frames'], -1, 3).astype(float); j = {k: J[:, i] * 1000 for i, k in enumerate(h['joints'])}; bar = j['bar']; fixed = ex in ('pullups', 'chin_up')
+        if ex in UPRIGHT and (v := np.ptp(bar[:, 1:] if fixed else bar[:, 2:], 0).max()) > UPRIGHT[ex]: bad.append((ex, 'bar wanders, mm', round(v)))
+        if ex not in OVER_FEET: continue
+        kg, (lo, hi) = OVER_FEET[ex]; K, n = h['shapes'], h['vertices']; P = np.frombuffer(r, np.int16, h['positions'][1], at + h['positions'][0]).reshape(K, n, 3) * np.array(h['position_scale'], np.float32)[:, None, None]; W = np.frombuffer(r, np.float32, h['weights'][1], at + h['weights'][0]).reshape(-1, K)
+        for i in range(0, h['frames'], 6):
+            v = np.tensordot(W[i], P, 1); a, b, c = (v[T[:, k]] for k in range(3)); w = np.einsum('ij,ij->i', a, np.cross(b, c)); z = ((a + b + c)[:, 2] * w).sum() / 4 / w.sum() * 1000; z = (80 * z + kg * bar[i, 2]) / (80 + kg)
+            if not lo <= z <= hi: bad.append((ex, f'weight not over the feet at frame {i}, mm', round(float(z)))); break
+    return bad
+
+
+def jerks():
+    """Exercises whose app file has a joint or bar that changes speed all at once: (value, exercise, joint, frame)."""
+    out = []
+    for h, r, o in packs():
+        at, size = h['joint_track']; P = np.frombuffer(r, np.float32, size, o + at).reshape(h['frames'], -1, 3).astype(float)
         a = (np.roll(P, -1, 0) - 2 * P + np.roll(P, 1, 0)) * h['fps'] ** 2; d = np.linalg.norm(a - (np.roll(a, 1, 0) + np.roll(a, -1, 0)) / 2, axis=2); i, j = np.unravel_index(d.argmax(), d.shape); out.append((d.max(), h['exercise'], h['joints'][j], int(i)))
     return sorted(out, reverse=True)
 
@@ -71,4 +101,6 @@ if __name__ == '__main__':
             L = LIMITS.get(m, {}).get(k, [None] * 5); miss = [l is not None and not l[0] <= r[k] <= l[1] for l, r in zip(L, R)]; bad += sum(miss); print('TECH   %-12s' % k, ' '.join('%7.0f%s' % (r[k], '!' if x else ' ') for r, x in zip(R, miss)))
     if not a:
         Q = jerks(); print('TECH jerks', len(Q), 'files, worst', ', '.join('%s %.1f (%s, frame %d)' % (q[1], q[0], *q[2:]) for q in Q[:3])); bad += sum(q[0] > JERK for q in Q)
+        for q in (B := whole()): print('TECH   whole rep', *q)
+        bad += len(B)
     print('TECH misses', bad); sys.stdout.flush(); os._exit(1 if bad else 0)
