@@ -362,6 +362,11 @@ public struct SettingsView: View {
             }
             .accessibilityIdentifier("settings.legal")
           }
+          // Giấy phép mã nguồn mở: MIT / BSD / Apache đòi kèm nguyên văn giấy phép trong bản phát hành.
+          NavigationLink(value: SettingsPage.licenses) {
+            Label(String(localized: "settings.licenses"), systemImage: "doc.text")
+          }
+          .accessibilityIdentifier("settings.licenses")
           HStack {
             Label(String(localized: "settings.version"), systemImage: "info.circle")
             Spacer()
@@ -472,7 +477,7 @@ public struct PhoneSteps {
 /// Các trang con của Cài đặt (22/12). Hàng chỉ gửi tên trang, còn trang gắn ở cấp danh sách: hàng tự mang trang con thì
 /// trôi khỏi màn (đổi cỡ chữ, gập máy, xoay) là trang đang mở bị đóng theo.
 private enum SettingsPage: Hashable {
-  case reminders, password, moderation, adminHealth, feedbackInbox, legal
+  case reminders, password, moderation, adminHealth, feedbackInbox, legal, licenses
   case export(String), aiData(String)
 }
 
@@ -488,6 +493,7 @@ extension SettingsView {
     case .adminHealth: AdminOpsHealthScreen()
     case .feedbackInbox: if let feedbackInbox { FeedbackInboxScreen(book: feedbackInbox) }
     case .legal: if let legalLang { LegalView(lang: legalLang) }
+    case .licenses: ThirdPartyLicensesView()
     case .export(let userId): DataExportView(userId: userId)
     case .aiData(let userId): AIDataView(userId: userId, makeMemory: { services?.makeCoachMemory(userId: userId) })
     }
