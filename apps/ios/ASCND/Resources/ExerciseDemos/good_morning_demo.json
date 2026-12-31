@@ -1,0 +1,54 @@
+{
+  "schema": 1,
+  "id": "good_morning",
+  "title": "Good Morning",
+  "family_label": "good_morning (nhân vật tự nặn)",
+  "aliases": [
+    "good morning",
+    "barbell good morning",
+    "good mornings"
+  ],
+  "usdz": null,
+  "loop": null,
+  "poster": "good_morning_poster",
+  "duration_s": 5.0,
+  "camera": {
+    "position": null,
+    "target": null
+  },
+  "legend": [
+    {
+      "hex": "#E8552B",
+      "name_key": "eg.demo3d.legend.hamstrings",
+      "role_key": "eg.demo3d.legend.primary"
+    },
+    {
+      "hex": "#E8552B",
+      "name_key": "eg.demo3d.legend.gluteusMaximus",
+      "role_key": "eg.demo3d.legend.primary"
+    },
+    {
+      "hex": "#F2A33A",
+      "name_key": "eg.demo3d.legend.erectorSpinae",
+      "role_key": "eg.demo3d.legend.secondary"
+    }
+  ],
+  "roles": {
+    "primary": [
+      "hamstrings",
+      "gluteus_maximus"
+    ],
+    "secondary": [
+      "erector_spinae"
+    ],
+    "stabilizing": [
+      "rectus_abdominis"
+    ]
+  },
+  "focus_prefix": null,
+  "motion": null,
+  "full_prefix": null,
+  "review": null,
+  "note": "29/12: bản chuẩn, thanh trên cơ cầu vai, gối cong nhẹ, thân dừng khoảng 20 độ trên phương ngang; chưa có huấn luyện viên duyệt",
+  "modules": {}
+}

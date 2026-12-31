@@ -1,0 +1,152 @@
+{
+  "schema": 1,
+  "primary": [
+    "brachialis",
+    "forearms"
+  ],
+  "secondary": [
+    "biceps"
+  ],
+  "equipment": "dumbbell_12kg",
+  "pair": true,
+  "steps": [
+    {
+      "id": "whole",
+      "view": "angle",
+      "height": 4.3,
+      "lines": [],
+      "text": {
+        "en": {
+          "title": "Watch the whole rep",
+          "body": "Main muscles: brachialis (outer arm), forearms. Also working: biceps. Up smoothly, down slowly."
+        },
+        "es": {
+          "title": "Mira la repetición completa",
+          "body": "Músculos principales: braquial (lado externo del brazo), antebrazos. También trabaja: bíceps. Sube fluido, baja despacio."
+        },
+        "vi": {
+          "title": "Xem trọn động tác",
+          "body": "Cơ chính: tay trước ngoài, cẳng tay. Cơ phụ: tay trước. Cuốn tạ lên, siết một nhịp, rồi hạ chậm."
+        }
+      }
+    },
+    {
+      "id": "thumbs",
+      "view": "angle",
+      "height": 3.0,
+      "pause": 1.25,
+      "lines": [
+        {
+          "from": {
+            "joint": "elbow"
+          },
+          "to": {
+            "joint": "wrist"
+          },
+          "style": "solid",
+          "dots": [
+            true,
+            true
+          ],
+          "mirror": true
+        }
+      ],
+      "text": {
+        "en": {
+          "title": "Thumbs up",
+          "body": "Your palms face each other the whole time, as if holding a hammer."
+        },
+        "es": {
+          "title": "Pulgares arriba",
+          "body": "Las palmas se miran todo el tiempo, como si sujetaras un martillo."
+        },
+        "vi": {
+          "title": "Cầm tạ như cầm búa",
+          "body": "Ngón cái hướng lên, hai lòng bàn tay luôn quay vào nhau. Không xoay tay."
+        }
+      }
+    },
+    {
+      "id": "elbows",
+      "view": "side",
+      "height": 3.0,
+      "pause": 2.2,
+      "lines": [
+        {
+          "from": {
+            "joint": "shoulder"
+          },
+          "to": {
+            "joint": "elbow"
+          },
+          "style": "solid",
+          "dots": [
+            true,
+            true
+          ]
+        },
+        {
+          "from": {
+            "joint": "elbow"
+          },
+          "to": {
+            "joint": "wrist"
+          },
+          "style": "solid",
+          "dots": [
+            false,
+            true
+          ]
+        }
+      ],
+      "text": {
+        "en": {
+          "title": "Elbows stay put",
+          "body": "Keep your elbows by your ribs. Do not push them forward to lift."
+        },
+        "es": {
+          "title": "Codos quietos",
+          "body": "Mantén los codos junto a las costillas. No los adelantes para subir."
+        },
+        "vi": {
+          "title": "Khoá khuỷu bên sườn",
+          "body": "Khuỷu đứng yên cả rep, chỉ cẳng tay di chuyển."
+        }
+      }
+    },
+    {
+      "id": "lower",
+      "view": "side",
+      "height": 3.4,
+      "lines": [
+        {
+          "from": {
+            "joint": "low"
+          },
+          "to": {
+            "joint": "neck"
+          },
+          "style": "solid",
+          "dots": [
+            true,
+            true
+          ]
+        }
+      ],
+      "text": {
+        "en": {
+          "title": "Lower all the way, in control",
+          "body": "Go down until your arms are almost straight. Keep your body still."
+        },
+        "es": {
+          "title": "Baja del todo, con control",
+          "body": "Baja hasta casi estirar los brazos. El cuerpo no se mueve."
+        },
+        "vi": {
+          "title": "Hạ hết tay",
+          "body": "Xuống chậm tới khi tay gần thẳng rồi mới cuốn tiếp. Không lắc người lấy đà."
+        }
+      }
+    }
+  ]
+}

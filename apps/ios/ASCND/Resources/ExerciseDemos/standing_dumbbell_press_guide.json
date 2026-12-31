@@ -1,0 +1,148 @@
+{
+  "schema": 1,
+  "primary": [
+    "delt_front",
+    "delt_side"
+  ],
+  "secondary": [
+    "triceps",
+    "traps"
+  ],
+  "equipment": "dumbbell_12kg",
+  "pair": true,
+  "heights": {
+    "angle": 5.2,
+    "front": 5.4,
+    "side": 5.2,
+    "back": 5.4
+  },
+  "steps": [
+    {
+      "id": "whole",
+      "view": "angle",
+      "height": 5.4,
+      "lines": [],
+      "text": {
+        "en": {
+          "title": "Watch the whole rep",
+          "body": "Main muscles: front delts, side delts. Also working: triceps, traps. Press up firmly, lower slowly, keep your body still."
+        },
+        "es": {
+          "title": "Mira la repetición completa",
+          "body": "Músculos principales: hombro anterior, hombro lateral. También trabajan: tríceps, trapecios. Empuja con decisión, baja despacio y mantén el cuerpo quieto."
+        },
+        "vi": {
+          "title": "Xem trọn động tác",
+          "body": "Cơ chính: vai trước, vai giữa. Cơ phụ: tay sau, cầu vai. Đẩy tạ lên mạnh, rồi hạ xuống chậm."
+        }
+      }
+    },
+    {
+      "id": "stand",
+      "view": "side",
+      "height": 5.0,
+      "pause": 0.2,
+      "lines": [
+        {
+          "from": {
+            "joint": "hip"
+          },
+          "to": {
+            "joint": "shoulder"
+          },
+          "style": "solid",
+          "dots": [
+            true,
+            true
+          ]
+        }
+      ],
+      "text": {
+        "en": {
+          "title": "Stand firm, brace",
+          "body": "Feet hip-width. Brace your core and squeeze your glutes, do not lean back."
+        },
+        "es": {
+          "title": "Firme y con el abdomen activo",
+          "body": "Pies al ancho de la cadera. Aprieta el core y los glúteos, sin inclinarte atrás."
+        },
+        "vi": {
+          "title": "Gồng core, siết mông",
+          "body": "Chân rộng bằng hông, đứng chắc. Ngả lưng ra sau để đẩy là sai form."
+        }
+      }
+    },
+    {
+      "id": "elbows",
+      "view": "angle",
+      "height": 5.0,
+      "pause": 0.2,
+      "lines": [
+        {
+          "from": {
+            "joint": "elbow"
+          },
+          "to": {
+            "joint": "wrist"
+          },
+          "style": "solid",
+          "dots": [
+            true,
+            true
+          ],
+          "mirror": true
+        }
+      ],
+      "text": {
+        "en": {
+          "title": "Elbows a little in front",
+          "body": "Keep them under your wrists and slightly ahead of your body, not flared out."
+        },
+        "es": {
+          "title": "Codos algo adelante",
+          "body": "Bajo las muñecas y un poco por delante del cuerpo, sin abrirlos."
+        },
+        "vi": {
+          "title": "Khuỷu hơi ra trước",
+          "body": "Khuỷu nằm ngay dưới cổ tay, chếch ra trước người một chút. Bè ngang hẳn dễ đau vai."
+        }
+      }
+    },
+    {
+      "id": "top",
+      "view": "front",
+      "height": 5.2,
+      "pause": 2.1,
+      "lines": [
+        {
+          "from": {
+            "joint": "shoulder"
+          },
+          "to": {
+            "joint": "wrist"
+          },
+          "style": "dotted",
+          "dots": [
+            true,
+            true
+          ],
+          "mirror": true
+        }
+      ],
+      "text": {
+        "en": {
+          "title": "Finish over your shoulders",
+          "body": "The dumbbells come close without touching. Arms almost straight, head level."
+        },
+        "es": {
+          "title": "Termina sobre los hombros",
+          "body": "Las mancuernas se acercan sin tocarse. Brazos casi rectos, cabeza recta."
+        },
+        "vi": {
+          "title": "Đẩy thẳng lên trên vai",
+          "body": "Hai tạ lại gần nhau, không cần chạm. Tay thẳng là xong rep."
+        }
+      }
+    }
+  ]
+}

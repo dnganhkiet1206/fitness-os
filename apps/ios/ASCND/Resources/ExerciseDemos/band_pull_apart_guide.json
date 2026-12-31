@@ -23,15 +23,15 @@
       "text": {
         "en": {
           "title": "Watch the whole rep",
-          "body": "Feel the back of your shoulders. Pull the band apart, then return slowly."
+          "body": "Main muscles: rear delts, mid back. Also working: rotator cuff. Pull the band apart, then return slowly."
         },
         "es": {
           "title": "Mira la repetición completa",
-          "body": "Siente la parte de atrás de los hombros. Separa la banda y vuelve despacio."
+          "body": "Músculos principales: hombro posterior, espalda media. También trabaja: manguito rotador. Separa la banda y vuelve despacio."
         },
         "vi": {
           "title": "Xem trọn động tác",
-          "body": "Tập trung vào vai sau. Kéo dây ra hai bên, rồi trả về chậm."
+          "body": "Cơ chính: vai sau, lưng giữa. Cơ phụ: chóp xoay vai. Kéo dây sang hai bên, siết vai sau, rồi thả về chậm."
         }
       }
     },
@@ -66,8 +66,8 @@
           "body": "Sujeta la banda con las palmas hacia abajo, manos algo más abiertas que los hombros, sin holgura."
         },
         "vi": {
-          "title": "Bắt đầu trước ngực",
-          "body": "Nắm dây, lòng bàn tay úp, hai tay rộng hơn vai một chút. Dây vừa căng, không chùng."
+          "title": "Cầm dây trước ngực",
+          "body": "Lòng bàn tay úp, hai tay rộng hơn vai một chút. Dây vừa căng, không chùng."
         }
       }
     },
@@ -102,8 +102,8 @@
           "body": "Mantén los codos casi rectos. Para cuando la banda toque el pecho."
         },
         "vi": {
-          "title": "Tay dài, ngang ngực",
-          "body": "Giữ khuỷu gần như thẳng. Dừng khi dây chạm ngực."
+          "title": "Tay gần thẳng, kéo ngang ngực",
+          "body": "Kéo sang hai bên tới khi dây chạm ngực. Không gập khuỷu."
         }
       }
     },
@@ -140,7 +140,7 @@
         },
         "vi": {
           "title": "Ép hai bả vai lại",
-          "body": "Kéo hai bả vai vào nhau, vai hạ thấp, không nhún lên tai."
+          "body": "Dây căng nhất thì ép hai bả vai vào nhau một nhịp. Vai không rụt lên tai."
         }
       },
       "focus": 1.4
@@ -160,8 +160,8 @@
           "body": "No dejes que la banda tire de ti. Costillas abajo y espalda quieta."
         },
         "vi": {
-          "title": "Trả về chậm",
-          "body": "Đừng để dây giật tay về. Không ưỡn lưng, thân người đứng yên."
+          "title": "Thả dây về chậm",
+          "body": "Ghì lại, đừng để dây giật tay về. Gồng core, không ưỡn lưng."
         }
       }
     }

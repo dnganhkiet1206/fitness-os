@@ -1,0 +1,46 @@
+{
+  "schema": 1,
+  "id": "seated_leg_curl",
+  "title": "Seated Leg Curl",
+  "family_label": "seated_leg_curl (nhân vật tự nặn)",
+  "aliases": [
+    "seated leg curl",
+    "seated leg curls",
+    "seated hamstring curl"
+  ],
+  "usdz": null,
+  "loop": null,
+  "poster": "seated_leg_curl_poster",
+  "duration_s": 4.5,
+  "camera": {
+    "position": null,
+    "target": null
+  },
+  "legend": [
+    {
+      "hex": "#E8552B",
+      "name_key": "eg.demo3d.legend.hamstrings",
+      "role_key": "eg.demo3d.legend.primary"
+    },
+    {
+      "hex": "#F2A33A",
+      "name_key": "eg.demo3d.legend.gastrocnemius",
+      "role_key": "eg.demo3d.legend.secondary"
+    }
+  ],
+  "roles": {
+    "primary": [
+      "hamstrings"
+    ],
+    "secondary": [
+      "gastrocnemius"
+    ],
+    "stabilizing": []
+  },
+  "focus_prefix": null,
+  "motion": null,
+  "full_prefix": null,
+  "review": null,
+  "note": "29/12: bản chuẩn trên máy cuốn đùi sau ngồi, hai chân cùng lúc; chưa có huấn luyện viên duyệt",
+  "modules": {}
+}

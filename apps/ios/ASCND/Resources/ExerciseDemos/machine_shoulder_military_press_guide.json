@@ -1,0 +1,199 @@
+{
+  "schema": 1,
+  "primary": [
+    "delt_front",
+    "delt_side"
+  ],
+  "secondary": [
+    "triceps",
+    "traps"
+  ],
+  "equipment": "shoulder_lever",
+  "stand": "shoulder_seat",
+  "center": 0.05,
+  "shadow": [
+    1.4,
+    1.6
+  ],
+  "heights": {
+    "angle": 5.2,
+    "front": 5.2,
+    "side": 5.2,
+    "back": 5.2
+  },
+  "steps": [
+    {
+      "id": "whole",
+      "view": "angle",
+      "height": 5.2,
+      "lines": [],
+      "text": {
+        "en": {
+          "title": "Watch the whole rep",
+          "body": "Main muscles: front delts, side delts. Also working: triceps, traps. Press up firmly, lower slowly."
+        },
+        "es": {
+          "title": "Mira la repetición completa",
+          "body": "Músculos principales: hombro anterior, hombro lateral. También trabajan: tríceps, trapecios. Empuja con decisión y baja despacio."
+        },
+        "vi": {
+          "title": "Xem trọn động tác",
+          "body": "Cơ chính: vai trước, vai giữa. Cơ phụ: tay sau, cầu vai. Đẩy lên mạnh, rồi hạ xuống chậm."
+        }
+      }
+    },
+    {
+      "id": "seat",
+      "view": "side",
+      "height": 4.8,
+      "pause": 0.2,
+      "lines": [
+        {
+          "from": {
+            "joint": "hip"
+          },
+          "to": {
+            "joint": "shoulder"
+          },
+          "style": "solid",
+          "dots": [
+            true,
+            true
+          ]
+        }
+      ],
+      "text": {
+        "en": {
+          "title": "Back and hips on the pad",
+          "body": "Set the seat so the handles start just above your shoulders. Brace, do not arch."
+        },
+        "es": {
+          "title": "Espalda y cadera en el respaldo",
+          "body": "Ajusta el asiento para que las asas empiecen justo sobre los hombros. Abdomen firme, sin arquear."
+        },
+        "vi": {
+          "title": "Lưng và mông tựa đệm",
+          "body": "Chỉnh ghế để tay cầm bắt đầu ngay trên vai. Gồng core, không ưỡn lưng."
+        }
+      }
+    },
+    {
+      "id": "forearm",
+      "view": "front",
+      "height": 4.8,
+      "pause": 0.2,
+      "lines": [
+        {
+          "from": {
+            "joint": "elbow"
+          },
+          "to": {
+            "joint": "wrist"
+          },
+          "style": "solid",
+          "dots": [
+            true,
+            true
+          ]
+        }
+      ],
+      "text": {
+        "en": {
+          "title": "Forearms upright",
+          "body": "Elbows under the handles, slightly in front of your body. Keep your wrists straight."
+        },
+        "es": {
+          "title": "Antebrazos verticales",
+          "body": "Codos bajo las asas, algo por delante del cuerpo. Muñecas rectas."
+        },
+        "vi": {
+          "title": "Khuỷu ngay dưới tay cầm",
+          "body": "Cẳng tay dựng đứng, khuỷu hơi ra trước. Cổ tay giữ thẳng."
+        }
+      }
+    },
+    {
+      "id": "top",
+      "view": "front",
+      "height": 5.0,
+      "pause": 1.8,
+      "lines": [
+        {
+          "from": {
+            "joint": "shoulder"
+          },
+          "to": {
+            "joint": "elbow"
+          },
+          "style": "solid",
+          "dots": [
+            true,
+            true
+          ]
+        },
+        {
+          "from": {
+            "joint": "elbow"
+          },
+          "to": {
+            "joint": "wrist"
+          },
+          "style": "solid",
+          "dots": [
+            true,
+            true
+          ]
+        }
+      ],
+      "text": {
+        "en": {
+          "title": "Press up, do not lock",
+          "body": "Stop with your arms almost straight. Do not shrug your shoulders to your ears."
+        },
+        "es": {
+          "title": "Empuja sin bloquear",
+          "body": "Detente con los brazos casi rectos. No encojas los hombros hacia las orejas."
+        },
+        "vi": {
+          "title": "Đẩy lên, không khoá cứng",
+          "body": "Tay gần thẳng thì dừng để vai luôn căng. Vai không rụt lên tai."
+        }
+      }
+    },
+    {
+      "id": "down",
+      "view": "angle",
+      "height": 5.0,
+      "pause": 3.2,
+      "lines": [
+        {
+          "from": {
+            "joint": "shoulder"
+          },
+          "to": {
+            "joint": "elbow"
+          },
+          "style": "solid",
+          "dots": [
+            true,
+            true
+          ]
+        }
+      ],
+      "text": {
+        "en": {
+          "title": "Lower slowly",
+          "body": "Take about two seconds, until the handles are level with your ears or chin. Do not let the weights slam."
+        },
+        "es": {
+          "title": "Baja despacio",
+          "body": "Tarda unos dos segundos, hasta que las asas queden a la altura de las orejas o la barbilla. No dejes caer las placas."
+        },
+        "vi": {
+          "title": "Hạ xuống chậm",
+          "body": "Khoảng 2 giây, tới khi tay cầm ngang tai hoặc cằm. Đừng để chồng tạ đập xuống."
+        }
+      }
+    }
+  ]
+}

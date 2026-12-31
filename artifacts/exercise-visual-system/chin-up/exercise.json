@@ -1,0 +1,49 @@
+{
+  "schema_version": 1,
+  "exercise_id": "chin_up",
+  "exercise_name": "Chin-Up",
+  "exercise_category": "upper_body_pull",
+  "equipment": [],
+  "primary_muscles": [
+    "latissimus_dorsi",
+    "biceps_brachii"
+  ],
+  "secondary_muscles": [
+    "trapezius_middle",
+    "deltoid_posterior"
+  ],
+  "stabilizing_muscles": [
+    "rectus_abdominis"
+  ],
+  "motion_source_id": "solved_figure_pose_v1",
+  "motion_source_type": "MANUAL_KEYFRAME",
+  "motion_source_license": "Original motion solved by figure/chinup.py in this repository. No third-party motion data, no motion capture, no generated video.",
+  "motion_source_verification": "UNVERIFIED — NOT APPROVED FOR PRODUCTION",
+  "app_demo": {
+    "title": "Chin-Up",
+    "family_label": "chin_up (nhân vật tự nặn)",
+    "figure_only": true,
+    "note": "29/12: bản chuẩn, nắm ngửa, rộng bằng vai; chưa có huấn luyện viên duyệt",
+    "review": null,
+    "aliases": [
+      "chin-up",
+      "chin up",
+      "chin-ups",
+      "chinups"
+    ],
+    "catalog_order": 28,
+    "duration_s": 4.5
+  },
+  "motion_provenance": [
+    {
+      "what": "motion",
+      "source": "figure/chinup.py (this repository): every pose is solved from the lengths of the hand-made figure",
+      "license": "original work of this repository"
+    },
+    {
+      "what": "underhand shoulder-width grip, full hang, elbows in front of the body then to the ribs, chin over the bar, slow descent",
+      "source": "YouTube 9JC1EwqezGY (Renaissance Periodization); nasm.org, barbend.com and masterclass.com chin-up (search summaries)",
+      "license": "facts (read or watched only, nothing downloaded or copied)"
+    }
+  ]
+}

@@ -43,13 +43,8 @@
     },
     {
       "hex": "#F2A33A",
-      "name_key": "eg.demo3d.legend.calves",
-      "role_key": "eg.demo3d.legend.secondary"
-    },
-    {
-      "hex": "#6FA7C9",
       "name_key": "eg.demo3d.legend.erectorSpinae",
-      "role_key": "eg.demo3d.legend.stabilizer"
+      "role_key": "eg.demo3d.legend.secondary"
     },
     {
       "hex": "#6FA7C9",
@@ -74,7 +69,7 @@
     ],
     "secondary": [
       "adductors",
-      "calves"
+      "erector_spinae"
     ],
     "stabilizing": [
       "erector_spinae",

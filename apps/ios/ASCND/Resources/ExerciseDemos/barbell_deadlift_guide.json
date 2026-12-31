@@ -1,0 +1,198 @@
+{
+  "schema": 1,
+  "primary": [
+    "glutes",
+    "hams"
+  ],
+  "secondary": [
+    "lower_back",
+    "quads",
+    "traps"
+  ],
+  "equipment": "barbell_60kg",
+  "heights": {
+    "side": 3.8
+  },
+  "steps": [
+    {
+      "id": "whole",
+      "view": "angle",
+      "height": 4.5,
+      "lines": [],
+      "text": {
+        "en": {
+          "title": "Watch the whole rep",
+          "body": "Main muscles: glutes, hamstrings. Also working: lower back, quads, traps. Push the floor away, then lower with control."
+        },
+        "es": {
+          "title": "Mira la repetición completa",
+          "body": "Músculos principales: glúteos, isquios. También trabajan: zona lumbar, cuádriceps, trapecios. Empuja el suelo y baja con control."
+        },
+        "vi": {
+          "title": "Xem trọn động tác",
+          "body": "Cơ chính: mông, đùi sau. Cơ phụ: lưng dưới, đùi trước, cầu vai. Đạp sàn đứng lên, rồi hạ thanh xuống có kiểm soát."
+        }
+      }
+    },
+    {
+      "id": "setup",
+      "view": "side",
+      "height": 3.6,
+      "pause": 0.2,
+      "fade_equipment": true,
+      "lines": [
+        {
+          "from": {
+            "joint": "bar"
+          },
+          "to": {
+            "joint": "bar",
+            "axis": {
+              "y": 0
+            }
+          },
+          "style": "dotted",
+          "dots": [
+            true,
+            false
+          ]
+        }
+      ],
+      "text": {
+        "en": {
+          "title": "Bar over mid-foot",
+          "body": "Shins close to the bar. Arms straight, hands just outside your legs."
+        },
+        "es": {
+          "title": "Barra sobre el medio del pie",
+          "body": "Espinillas cerca de la barra. Brazos rectos, manos justo fuera de las piernas."
+        },
+        "vi": {
+          "title": "Đứng sát thanh",
+          "body": "Thanh nằm trên giữa bàn chân, ống chân gần chạm thanh. Tay thẳng, nắm ngay ngoài hai chân."
+        }
+      }
+    },
+    {
+      "id": "back",
+      "view": "side",
+      "height": 3.4,
+      "pause": 0.2,
+      "fade_equipment": true,
+      "lines": [
+        {
+          "from": {
+            "joint": "low"
+          },
+          "to": {
+            "joint": "neck"
+          },
+          "style": "solid",
+          "dots": [
+            true,
+            true
+          ]
+        }
+      ],
+      "text": {
+        "en": {
+          "title": "Keep your back flat",
+          "body": "Chest open, neck in line with your back. Brace your core before you pull."
+        },
+        "es": {
+          "title": "Espalda recta",
+          "body": "Pecho abierto, cuello en línea con la espalda. Aprieta el core antes de tirar."
+        },
+        "vi": {
+          "title": "Gồng core rồi mới kéo",
+          "body": "Hít sâu, gồng bụng, lưng thẳng. Kéo hết phần chùng của tay trước, đừng giật thanh."
+        }
+      }
+    },
+    {
+      "id": "together",
+      "view": "side",
+      "height": 3.8,
+      "pause": 1.2,
+      "fade_equipment": true,
+      "lines": [
+        {
+          "from": {
+            "joint": "shoulder"
+          },
+          "to": {
+            "joint": "hip"
+          },
+          "style": "solid",
+          "dots": [
+            true,
+            true
+          ]
+        },
+        {
+          "from": {
+            "joint": "hip"
+          },
+          "to": {
+            "joint": "knee"
+          },
+          "style": "solid",
+          "dots": [
+            false,
+            true
+          ]
+        }
+      ],
+      "text": {
+        "en": {
+          "title": "Hips and chest rise together",
+          "body": "Do not let your hips shoot up first. The bar stays close to your legs all the way."
+        },
+        "es": {
+          "title": "Cadera y pecho suben juntos",
+          "body": "Que la cadera no suba antes. La barra va pegada a las piernas todo el camino."
+        },
+        "vi": {
+          "title": "Đạp sàn, thanh sát chân",
+          "body": "Nghĩ là đạp sàn ra xa, không phải giật lưng. Hông và ngực lên cùng lúc."
+        }
+      }
+    },
+    {
+      "id": "top",
+      "view": "side",
+      "height": 4.0,
+      "pause": 2.4,
+      "fade_equipment": true,
+      "lines": [
+        {
+          "from": {
+            "joint": "knee"
+          },
+          "to": {
+            "joint": "shoulder"
+          },
+          "style": "solid",
+          "dots": [
+            true,
+            true
+          ]
+        }
+      ],
+      "text": {
+        "en": {
+          "title": "Stand tall, do not lean back",
+          "body": "Lock knees and hips, squeeze your glutes. To lower, send your hips back first."
+        },
+        "es": {
+          "title": "De pie, sin echarte atrás",
+          "body": "Extiende rodillas y cadera, aprieta los glúteos. Para bajar, lleva primero la cadera atrás."
+        },
+        "vi": {
+          "title": "Đứng thẳng, siết mông",
+          "body": "Khoá gối và hông là xong rep, không ngả ra sau. Lúc hạ: đẩy mông ra sau trước, rồi mới gập gối."
+        }
+      }
+    }
+  ]
+}

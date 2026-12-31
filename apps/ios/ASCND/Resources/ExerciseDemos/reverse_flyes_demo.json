@@ -1,0 +1,51 @@
+{
+  "schema": 1,
+  "id": "reverse_flyes",
+  "title": "Reverse Flyes",
+  "family_label": "reverse_flyes (nhân vật tự nặn)",
+  "aliases": [
+    "reverse flyes",
+    "reverse fly",
+    "bent over reverse fly",
+    "bent lateral raise"
+  ],
+  "usdz": null,
+  "loop": null,
+  "poster": "reverse_flyes_poster",
+  "duration_s": 4.8,
+  "camera": {
+    "position": null,
+    "target": null
+  },
+  "legend": [
+    {
+      "hex": "#E8552B",
+      "name_key": "eg.demo3d.legend.deltoidPosterior",
+      "role_key": "eg.demo3d.legend.primary"
+    },
+    {
+      "hex": "#F2A33A",
+      "name_key": "eg.demo3d.legend.trapezius",
+      "role_key": "eg.demo3d.legend.secondary"
+    }
+  ],
+  "roles": {
+    "primary": [
+      "deltoid_posterior"
+    ],
+    "secondary": [
+      "trapezius_middle",
+      "rhomboids"
+    ],
+    "stabilizing": [
+      "erector_spinae",
+      "hamstrings"
+    ]
+  },
+  "focus_prefix": null,
+  "motion": null,
+  "full_prefix": null,
+  "review": null,
+  "note": "29/12: biến thể đứng cúi người (danh mục là nằm sấp trên ghế nghiêng), khuỷu cong nhẹ giữ nguyên; chưa có huấn luyện viên duyệt",
+  "modules": {}
+}

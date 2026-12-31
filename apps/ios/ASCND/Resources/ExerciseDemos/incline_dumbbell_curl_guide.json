@@ -1,0 +1,165 @@
+{
+  "schema": 1,
+  "primary": [
+    "biceps"
+  ],
+  "secondary": [
+    "brachialis",
+    "forearms"
+  ],
+  "equipment": "dumbbell_12kg",
+  "pair": true,
+  "stand": "steep_incline_bench",
+  "center": -0.05,
+  "shadow": [
+    1.3,
+    1.9
+  ],
+  "heights": {
+    "angle": 4.9,
+    "front": 4.9,
+    "side": 4.8,
+    "back": 4.9
+  },
+  "steps": [
+    {
+      "id": "whole",
+      "view": "angle",
+      "height": 4.9,
+      "lines": [],
+      "text": {
+        "en": {
+          "title": "Watch the whole rep",
+          "body": "Main muscle: biceps. Also working: brachialis (outer arm), forearms. Curl up, squeeze, lower slowly all the way."
+        },
+        "es": {
+          "title": "Mira la repetición completa",
+          "body": "Músculo principal: bíceps. También trabajan: braquial (lado externo del brazo), antebrazos. Sube, aprieta y baja despacio hasta el final."
+        },
+        "vi": {
+          "title": "Xem trọn động tác",
+          "body": "Cơ chính: tay trước. Cơ phụ: tay trước ngoài, cẳng tay. Cuốn tạ lên, siết tay trước, rồi hạ chậm hết tay."
+        }
+      }
+    },
+    {
+      "id": "base",
+      "view": "side",
+      "height": 4.6,
+      "pause": 0.1,
+      "lines": [
+        {
+          "from": {
+            "joint": "hip"
+          },
+          "to": {
+            "joint": "shoulder"
+          },
+          "style": "solid",
+          "dots": [
+            true,
+            true
+          ]
+        }
+      ],
+      "text": {
+        "en": {
+          "title": "Settle into the bench",
+          "body": "Set it to about 60 degrees. Upper back and glutes on the pad, arms hanging behind your body. If your shoulders complain, set it higher."
+        },
+        "es": {
+          "title": "Apóyate bien en el banco",
+          "body": "Unos 60 grados. Espalda alta y glúteos en el respaldo, brazos colgando detrás del cuerpo. Si molesta el hombro, súbelo más."
+        },
+        "vi": {
+          "title": "Tựa hẳn vào ghế",
+          "body": "Chỉnh ghế khoảng 60 độ, tay buông thẳng xuống sàn. Tay trước được căng nhiều hơn bài đứng."
+        }
+      }
+    },
+    {
+      "id": "elbows",
+      "view": "side",
+      "height": 4.2,
+      "pause": 0.9,
+      "lines": [
+        {
+          "from": {
+            "joint": "shoulder"
+          },
+          "to": {
+            "joint": "elbow"
+          },
+          "style": "solid",
+          "dots": [
+            true,
+            true
+          ]
+        },
+        {
+          "from": {
+            "joint": "elbow"
+          },
+          "to": {
+            "joint": "wrist"
+          },
+          "style": "solid",
+          "dots": [
+            true,
+            true
+          ]
+        }
+      ],
+      "text": {
+        "en": {
+          "title": "Keep your elbows still",
+          "body": "Upper arms keep hanging, only your forearms move. Let the elbows drift forward and it gets easier."
+        },
+        "es": {
+          "title": "Codos quietos",
+          "body": "El brazo sigue colgando, solo se mueve el antebrazo. Si adelantas el codo, pierde efecto."
+        },
+        "vi": {
+          "title": "Khoá khuỷu phía sau người",
+          "body": "Chỉ cẳng tay di chuyển. Khuỷu chạy ra trước là mất độ căng ở tay trước."
+        }
+      }
+    },
+    {
+      "id": "wrists",
+      "view": "front",
+      "height": 4.5,
+      "pause": 1.7,
+      "lines": [
+        {
+          "from": {
+            "joint": "elbow"
+          },
+          "to": {
+            "joint": "wrist"
+          },
+          "style": "solid",
+          "dots": [
+            true,
+            true
+          ],
+          "mirror": true
+        }
+      ],
+      "text": {
+        "en": {
+          "title": "Palms up, wrists straight",
+          "body": "Backs of your hands in line with your forearms. Lower until your arms are almost straight."
+        },
+        "es": {
+          "title": "Palmas arriba, muñecas rectas",
+          "body": "El dorso de la mano en línea con el antebrazo. Baja hasta casi estirar los brazos."
+        },
+        "vi": {
+          "title": "Nắm ngửa, cổ tay thẳng",
+          "body": "Hạ tới khi tay gần thẳng rồi mới cuốn tiếp. Đừng làm nửa rep."
+        }
+      }
+    }
+  ]
+}

@@ -125,6 +125,23 @@ Bộ mã ở `artifacts/exercise-visual-system/figure/`. Da được tính theo 
 4. Trước khi xuất, chạy lại bước 2 không kèm `--only` tới khi báo `to do: nothing`.
 5. `Blender -b figure.blend -P export_app.py -- <ExerciseDemos> back_squat squat <thư mục nhớ>/squat.npz` (id bài, rồi tên module), rồi xem trong simulator ở cả bốn góc.
 
+### Nâng cấp sau này mà không dựng lại tất cả (Kiệt 28/12)
+
+`python3 rebuild.py` cập nhật mọi bài, chỉ làm lại phần đã đổi; `--check` chỉ liệt kê phần đã cũ. Mỗi lớp đứng riêng:
+
+| Đổi gì | Phải làm lại |
+|---|---|
+| Phòng, ánh sáng, sàn, màu cơ, màu quần, chữ | Không có gì, chỉ build app |
+| Tạ, ghế, giá | Riêng thiết bị đó (`export_stand.py`) |
+| Động tác một bài | Da và tệp của bài đó |
+| Hình một chỗ trên người (ví dụ xương bánh chè) | Vùng đó và vùng kề ở mọi bài (đã thử: 3 trên 12 vùng), rồi xuất lại tệp |
+| Cách tính da (`flex.py`) hoặc đổi hẳn nhân vật | Tất cả, nhưng động tác, thiết bị, chữ và phòng giữ nguyên |
+
+- Bộ nhớ đệm ở `~/.cache/ascnd-figure` (khoảng 110 MB mỗi bài), không để trong `/tmp`. Mất thì chạy lại lệnh là có.
+- Sau khi chạy phải mở từng bài trên simulator nhìn bằng mắt: ngày 28/12 mọi bước kiểm đều xanh mà da vẫn bị kéo thành sợi. `export_app.py` giờ từ chối da tính cho một bản thân khác.
+- Bài mới phải thêm vào `EXERCISES` trong `rebuild.py`.
+- Dựng hình hai lần phải ra cùng thứ tự điểm. Đừng dùng `set` của Python khi đưa điểm cho Blender: thứ tự xáo trộn làm mọi tệp của app đổi theo.
+
 ### Thêm một bài mới
 
 1. Viết `figure/<bài>.py` theo mẫu `bench.py`: `timeline(fps)` (các pha) và `frame(i)` (tư thế). Đặt nhịp nhanh chậm ngay trong `frame()` để tay và tạ luôn khớp nhau.
@@ -138,3 +155,10 @@ Bộ mã ở `artifacts/exercise-visual-system/figure/`. Da được tính theo 
 9. Đi rồi về cùng một đường (Push-up): đặt `RETURNS = True` trong module, chỉ cần giải nửa đường đi.
 10. Bài dùng dây kháng lực (Band Pull-apart): module có `grip(i)` trả `(M, P, Q)`, tệp hướng dẫn đặt `"band": true` và bỏ `equipment`; app tự vẽ dây (`FigureBand.swift`, cùng số với `strip()` trong module). Muốn nhìn gần một chỗ thì thêm `focus` (độ cao, mét) vào bước.
 11. Màn 3D chỉ có một phòng tối, dùng cho cả chế độ sáng và tối (Kiệt 28/12). Chỉ cần soi một nền; ảnh đại diện chụp từ phòng này.
+12. Bài tạ đơn: dùng khung chung `figure/db.py` (tay nắm, thân, chân) và viết `marks(i)` trả về tâm tay cầm, trục về phía ngón cái, hướng lòng bàn tay; tệp hướng dẫn đặt `"equipment": "dumbbell_12kg", "pair": true`.
+    Bài tạ đòn thì không viết `marks`: `frame(i)` trả luôn vị trí đòn. Pha gập sâu thì xếp `KEYS` bắt đầu từ tư thế đứng.
+    Ảnh bìa: `python3 poster.py <bài>`, thêm góc máy của bài vào `SHOT`.
+13. Trước khi báo xong, soi cận khuỷu, từng ngón tay, gối, ngón chân, vai, lưng, hông ở đầu, giữa, cuối pha. Hài hoà quan trọng hơn cơ to (Kiệt 28/12).
+14. **Làm từng bài một theo `REVIEW_CHECKLIST.md`** (Kiệt 28/12): soi ở 0, 25, 50, 75, 100 % bằng ảnh lớn, sửa xong thì soi lại từ đầu,
+    chưa đạt hết thì không sang bài khác, không kết luận vội. Mọi con số (góc, thông số trong tài liệu) chỉ để tham khảo; quyết định bằng cách
+    nhìn nhân vật với tỷ lệ và giới hạn của chính nó. Lỗi do nhân vật thì sửa thẳng nhân vật, không cần hỏi.

@@ -1,0 +1,48 @@
+{
+  "schema_version": 1,
+  "exercise_id": "dumbbell_shrug",
+  "exercise_name": "Dumbbell Shrug",
+  "exercise_category": "upper_body_pull",
+  "equipment": [
+    "dumbbell"
+  ],
+  "primary_muscles": [
+    "trapezius_upper"
+  ],
+  "secondary_muscles": [
+    "forearm_muscles"
+  ],
+  "stabilizing_muscles": [
+    "erector_spinae"
+  ],
+  "motion_source_id": "solved_figure_pose_v1",
+  "motion_source_type": "MANUAL_KEYFRAME",
+  "motion_source_license": "Original motion solved by figure/dbshrug.py in this repository. No third-party motion data, no motion capture, no generated video.",
+  "motion_source_verification": "UNVERIFIED — NOT APPROVED FOR PRODUCTION",
+  "app_demo": {
+    "title": "Dumbbell Shrug",
+    "family_label": "dumbbell_shrug (nhân vật tự nặn)",
+    "figure_only": true,
+    "note": "29/12: bản chuẩn, tạ hai bên đùi, lòng bàn tay hướng vào người; chưa có huấn luyện viên duyệt",
+    "review": null,
+    "aliases": [
+      "dumbbell shrug",
+      "dumbbell shrugs",
+      "db shrug"
+    ],
+    "catalog_order": 22,
+    "duration_s": 4.3
+  },
+  "motion_provenance": [
+    {
+      "what": "motion",
+      "source": "figure/dbshrug.py (this repository): every pose is solved from the lengths of the hand-made figure",
+      "license": "original work of this repository"
+    },
+    {
+      "what": "dumbbells beside the thighs, arms hang, shoulders straight up, a short hold at the top, all the way down",
+      "source": "YouTube _t3lrPI6Ns4 (Renaissance Periodization)",
+      "license": "facts (read or watched only, nothing downloaded or copied)"
+    }
+  ]
+}

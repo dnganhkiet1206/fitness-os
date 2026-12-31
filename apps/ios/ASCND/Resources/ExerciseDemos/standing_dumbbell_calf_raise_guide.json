@@ -1,0 +1,128 @@
+{
+  "schema": 1,
+  "primary": [
+    "calves"
+  ],
+  "secondary": [],
+  "equipment": "dumbbell_12kg",
+  "pair": true,
+  "stand": "calf_block",
+  "heights": {
+    "angle": 4.6,
+    "front": 4.8,
+    "side": 4.6,
+    "back": 4.6
+  },
+  "steps": [
+    {
+      "id": "whole",
+      "view": "angle",
+      "height": 4.8,
+      "lines": [],
+      "text": {
+        "en": {
+          "title": "Watch the whole rep",
+          "body": "Main muscle: calves. Rise as high as you can, hold a beat, lower slowly."
+        },
+        "es": {
+          "title": "Mira la repetición completa",
+          "body": "Músculo principal: gemelos. Sube todo lo que puedas, aguanta un momento y baja despacio."
+        },
+        "vi": {
+          "title": "Xem trọn động tác",
+          "body": "Cơ chính: bắp chân. Nhón lên hết cỡ, siết bắp chân một nhịp, rồi hạ chậm."
+        }
+      }
+    },
+    {
+      "id": "block",
+      "view": "angle",
+      "height": 4.2,
+      "pause": 0.2,
+      "lines": [],
+      "text": {
+        "en": {
+          "title": "Front of your feet on a low block",
+          "body": "Stand on the front half of your feet, hip-width. Lower your heels until your calves stretch."
+        },
+        "es": {
+          "title": "Punta de los pies en un bloque bajo",
+          "body": "Apoya la mitad delantera de los pies, al ancho de la cadera. Baja los talones hasta estirar."
+        },
+        "vi": {
+          "title": "Hạ gót tới khi bắp chân căng",
+          "body": "Mũi chân trên bục, gót ở ngoài. Hạ gót thấp hơn mặt bục."
+        }
+      }
+    },
+    {
+      "id": "knee",
+      "view": "side",
+      "height": 4.4,
+      "pause": 0.8,
+      "lines": [
+        {
+          "from": {
+            "joint": "hip"
+          },
+          "to": {
+            "joint": "knee"
+          },
+          "style": "solid",
+          "dots": [
+            true,
+            true
+          ]
+        },
+        {
+          "from": {
+            "joint": "knee"
+          },
+          "to": {
+            "joint": "ankle"
+          },
+          "style": "solid",
+          "dots": [
+            true,
+            true
+          ]
+        }
+      ],
+      "text": {
+        "en": {
+          "title": "Knees almost straight, still",
+          "body": "Your body goes straight up and only your ankles work. Do not dip your knees or tip over."
+        },
+        "es": {
+          "title": "Rodillas casi rectas y quietas",
+          "body": "El cuerpo sube recto y solo trabajan los tobillos. Sin flexionar las rodillas ni inclinarte."
+        },
+        "vi": {
+          "title": "Gối gần thẳng, giữ yên",
+          "body": "Chỉ cổ chân di chuyển. Nhún gối hay đổ người là cheat."
+        }
+      }
+    },
+    {
+      "id": "top",
+      "view": "back",
+      "height": 4.2,
+      "pause": 1.4,
+      "lines": [],
+      "text": {
+        "en": {
+          "title": "Rise as high as you can",
+          "body": "Push through your big toes and do not roll your ankles out. Squeeze a beat, then lower."
+        },
+        "es": {
+          "title": "Sube al máximo",
+          "body": "Empuja con el dedo gordo, sin girar los tobillos hacia fuera. Aprieta un momento y baja."
+        },
+        "vi": {
+          "title": "Nhón hết cỡ rồi siết",
+          "body": "Dồn lực vào ngón chân cái, cổ chân không lật ra ngoài. Đừng nhún nhanh lấy đà."
+        }
+      }
+    }
+  ]
+}

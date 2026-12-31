@@ -11,6 +11,9 @@ rig = bpy.data.objects['Rig']; rest = {(b.name[:-2] if b.name.endswith('_l') els
 parent = {(b.name[:-2] if b.name.endswith('_l') else b.name): (b.parent.name.removesuffix('_l') if b.parent else None) for b in rig.data.bones if not b.name.endswith('_r')}
 fx = flex.Flex(rest); BAR0 = A([0, .128, 1.462]); DEEPER = .085; TOP, BOTTOM = (g(A(D[i]['thigh_l'][0])[2] for i in range(0, 113)) for g in (max, min)); STANCE = .215; ANKLE = J['ankle'][2]; FLOOR_Y = J['ankle'][1]
 
+FIST = dict(index=(65, 75, 30), middle=(82, 84, 28), ring=(78, 77, 24), pinky=(62, 53, 30))                      # solved so that the skin of every finger bone rests on a 32 mm handle
+THUMB = A([.1254, .4707, -.8461]), A([.7919, -.0087, .6106]), (45.2, 24.6)                                          # solved on the flesh itself: closes over the handle and the index finger, its tip between index and middle finger
+
 
 def turn(a0, b0, a1, b1):
     """Rotation taking direction a0 (and b0 as near as possible) to a1 (b1)."""
@@ -50,15 +53,15 @@ def frame(i):
     t0 = rest['foot'][1] - rest['foot'][0]; Rf = turn(A([t0[0], t0[1], 0]), A([0, 0, 1.]), toe, A([0, 0, 1.])); M['foot'] = at(Rf, J['ankle'], ank); M['ball'] = at(Rf, rest['ball'][0], pt(M['foot'], rest['ball'][0]))
     # arms: shoulder blades back, hands outside the shoulders, wrists under the bar
     Rs = M['spine_03'][:3, :3]; c0 = rest['clavicle'][1] - rest['clavicle'][0]; M['clavicle'] = at(Rs @ turn(c0, f, c0 + A([-.01, .035, .012]), f), rest['clavicle'][0], pt(M['spine_03'], rest['clavicle'][0])); s = pt(M['clavicle'], J['shoulder'])
-    up, fw = Rs @ U(A([0, -.05, 1.])), A([0, -1., 0]); hd = U(A([-.10, -.10, 1.]) + .55 * (Rs @ A([0, 0, 1.]) - A([0, 0, 1.]))); palm = U(np.cross(A([1., 0, 0]), hd)); palm = palm if palm @ (Rs @ fw) > 0 else -palm
-    grip = bar + A([.375, 0, 0]); w = grip - hd * .078 - palm * .030; el = two(s, w, np.linalg.norm(J['elbow'] - J['shoulder']), np.linalg.norm(J['wrist'] - J['elbow']), Rs @ A([.35, .45, -1.]))
+    up, fw = Rs @ U(A([0, -.05, 1.])), A([0, -1., 0]); hd = U(A([-.17, -.10, 1.]) + .55 * (Rs @ A([0, 0, 1.]) - A([0, 0, 1.]))); palm = U(np.cross(A([1., 0, 0]), hd)); palm = palm if palm @ (Rs @ fw) > 0 else -palm
+    grip = bar + A([.375, 0, 0]); w = grip - hd * .073 - palm * .0283; el = two(s, w, np.linalg.norm(J['elbow'] - J['shoulder']), np.linalg.norm(J['wrist'] - J['elbow']), Rs @ A([.35, .45, -1.]))
     Rh = turn(d2, -o, hd, palm); M['hand'] = at(Rh, J['wrist'], w); fd = U(w - el); M['lowerarm'] = at(turn(d2, -o, fd, palm + .5 * (Rs @ A([-1., 0, 0]))), J['elbow'], el); ud = U(el - s); M['upperarm'] = at(turn(d, f, ud, fd), J['shoulder'], s)
     ax = np.cross(d2, -o)
-    for nme, deg in (('index', (48, 74, 46)), ('middle', (52, 78, 48)), ('ring', (54, 78, 48)), ('pinky', (54, 72, 44))):
+    for nme, deg in FIST.items():
         acc = np.eye(3)
         for q, g in enumerate(deg): b = f'{nme}_0{q+1}'; acc = acc @ about(ax, g); M[b] = at(Rh @ acc, rest[b][0], pt(M[parent[b]], rest[b][0]))
-    acc = np.eye(3)
-    for q, g in enumerate((18, 30, 34)): b = f'thumb_0{q+1}'; acc = acc @ about(U(-o * .5 + A([0, .3, 0]) + d2 * .9), -g if q == 0 else 0) @ about(ax, g * .8); M[b] = at(Rh @ acc, rest[b][0], pt(M[parent[b]], rest[b][0]))
+    acc = about(THUMB[0], np.degrees(np.linalg.norm(THUMB[0])))      # the thumb closes round the bar onto the index finger, as in every other lift
+    for q in (1, 2, 3): b = f'thumb_0{q}'; acc = acc @ (about(THUMB[1], THUMB[2][q - 2]) if q > 1 else np.eye(3)); M[b] = at(Rh @ acc, rest[b][0], pt(M[parent[b]], rest[b][0]))
     return M, bar, Rs
 
 
