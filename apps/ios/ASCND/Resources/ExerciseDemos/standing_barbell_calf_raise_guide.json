@@ -3,9 +3,7 @@
   "primary": [
     "calves"
   ],
-  "secondary": [
-    "lower_back"
-  ],
+  "secondary": [],
   "equipment": "barbell_60kg",
   "stand": "calf_block",
   "heights": {
@@ -23,15 +21,15 @@
       "text": {
         "en": {
           "title": "Watch the whole rep",
-          "body": "Feel your calves. Rise as high as you can, hold a beat, lower slowly."
+          "body": "Main muscle: calves. Rise as high as you can, hold a beat, lower slowly."
         },
         "es": {
           "title": "Mira la repetición completa",
-          "body": "Siente las pantorrillas. Sube todo lo que puedas, aguanta un momento y baja despacio."
+          "body": "Músculo principal: gemelos. Sube todo lo que puedas, aguanta un momento y baja despacio."
         },
         "vi": {
           "title": "Xem trọn động tác",
-          "body": "Cơ chính: bắp chân. Cơ phụ: lưng dưới. Nhón gót lên cao hết mức, giữ một nhịp, rồi hạ xuống chậm."
+          "body": "Cơ chính: bắp chân. Nhón lên hết cỡ, siết bắp chân một nhịp, rồi hạ chậm."
         }
       }
     },
@@ -52,7 +50,7 @@
         },
         "vi": {
           "title": "Đặt thanh trên cầu vai",
-          "body": "Không đè lên cổ. Hai tay giữ chắc thanh, gồng bụng."
+          "body": "Không đè lên cổ. Hai tay giữ chắc thanh, gồng core."
         }
       }
     },
@@ -101,8 +99,8 @@
           "body": "Punta de los pies en el bloque, baja hasta estirar. Solo trabajan los tobillos, sin flexionar las rodillas."
         },
         "vi": {
-          "title": "Gối gần thẳng và giữ yên",
-          "body": "Mũi chân trên bục, hạ gót tới khi bắp chân căng. Chỉ cổ chân di chuyển."
+          "title": "Hạ gót tới khi bắp chân căng",
+          "body": "Mũi chân trên bục, gối gần thẳng và giữ yên. Chỉ cổ chân di chuyển."
         }
       }
     },
@@ -115,15 +113,15 @@
       "text": {
         "en": {
           "title": "Rise as high as you can",
-          "body": "Press evenly through your big and little toes, heels in line. Squeeze a beat, then lower."
+          "body": "Push through your big toes and do not roll your ankles out. Squeeze a beat, then lower."
         },
         "es": {
           "title": "Sube al máximo",
-          "body": "Empuja parejo con el dedo gordo y el pequeño, talones alineados. Aprieta un momento y baja."
+          "body": "Empuja con el dedo gordo, sin girar los tobillos hacia fuera. Aprieta un momento y baja."
         },
         "vi": {
-          "title": "Nhón cao hết mức",
-          "body": "Dồn lực vào ngón chân cái, cổ chân không lật ra ngoài. Siết bắp chân một nhịp."
+          "title": "Nhón hết cỡ rồi siết",
+          "body": "Dồn lực vào ngón chân cái, cổ chân không lật ra ngoài. Đừng nhún nhanh lấy đà."
         }
       }
     }

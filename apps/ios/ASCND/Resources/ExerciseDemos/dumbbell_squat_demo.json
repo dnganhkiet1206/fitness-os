@@ -34,7 +34,7 @@
     },
     {
       "hex": "#F2A33A",
-      "name_key": "eg.demo3d.legend.forearms",
+      "name_key": "eg.demo3d.legend.erectorSpinae",
       "role_key": "eg.demo3d.legend.secondary"
     }
   ],
@@ -45,7 +45,7 @@
     ],
     "secondary": [
       "adductors",
-      "forearm_muscles"
+      "erector_spinae"
     ],
     "stabilizing": [
       "rectus_abdominis",

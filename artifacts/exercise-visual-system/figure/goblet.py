@@ -8,7 +8,7 @@ from dbsquat import body, rep
 timeline = rep(2.0, .3, 1.6, names=('top', 'down', 'bottom', 'up'))
 ONE = True                                              # a single dumbbell, not one in each hand
 STANCE, TOES, AHEAD = .205, 24, -.04                     # ankles a little wider than the shoulders, toes out
-C = A([0, -.215, 1.33])                                # middle of the dumbbell, on the standing body
+C = A([0, -.198, 1.33])                                # middle of the dumbbell, on the standing body
 RISE, IN = 66, 45                                       # hands: fingers this far above the horizontal, and turned towards the chest, degrees
 HEEL, SKIN_ = .06, .0125                               # where along the hand the lower edge of the head rests, and how deep the wrist joint lies under the palm
 FINGERS, THUMB_ = {'index': (28.5, 2.5, 2.5), 'middle': (26.5, 3.5, 28.0), 'ring': (16.0, 13.0, 3.0), 'pinky': (20.0, 5.5, 3.0)}, (10., -16.2, 35.6)      # solved on the skin: every finger bone rests on the head

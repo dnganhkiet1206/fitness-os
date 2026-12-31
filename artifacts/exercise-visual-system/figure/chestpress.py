@@ -5,7 +5,7 @@ from db import *
 from pecfly import SEAT, SIT, HIPS, LEAN, FEET, TOES, body as sit
 
 WIDE, HIGH = .355, .945                           # middle of the hands from the middle; height of the handles at the start
-NEAR, FAR = -.188, -.535                          # handles at the start, in front of the chest, and with the arms almost straight
+NEAR, FAR = -.135, -.535                          # handles at the start, close to the chest so that it is stretched, and with the arms almost straight
 AXLE, BACK = .130, (46, 26)                          # height of the lever's axle; the hand laid back from the way of the push, degrees
 ONE, TOOL = True, 'chest_lever'                   # one lever in place of a pair of dumbbells
 timeline = rep(1.2, .3, 2.2, .5, ('ready', 'push', 'squeeze', 'close'))

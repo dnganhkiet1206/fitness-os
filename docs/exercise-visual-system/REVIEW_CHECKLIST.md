@@ -122,3 +122,9 @@ Upright Barbell Row (thanh chưa tới ngực trên; trước đó ghi "đạt" 
 - Straight-Arm Pulldown: người đứng yên là đúng; cúi từ hông 13 lên 25 độ để xô căng hơn ở trên.
 - Barbell Incline Bench Press (và hai bài ghế dốc khác): cơ chính là ngực trên. Reverse Flyes: cầm đúng, thêm lời chỉ cách cầm.
 Tám bài này quay về mục chờ duyệt (lượt 2). Hướng dẫn cả 60 bài viết lại bằng chữ phòng gym; thân người có nét mảnh giữa các nhóm cơ đang sáng.
+
+**Rà lại cả 60 bài, tối 30/12 (Kiệt: "nhìn qua là thấy chưa đúng"):** mỗi bài 4 góc × 5 thời điểm, thêm phép đo giật từng khung. Danh sách soi: điểm đầu và cuối đủ biên độ, cẳng tay so với thanh, bắp tay có đứng yên không, khuỷu, cổ tay, lưng, hông, gối, chạm và cầm, vận tốc có đổi đột ngột không, cơ sáng, lời hướng dẫn.
+- **Động tác, 7 bài sửa:** Close-Grip Bench Press (cẳng tay ngả 23 xuống tối đa 18 độ), Lying Triceps Press (bắp tay đứng yên, thanh xuống ngang chân tóc), Machine Bench Press (bắt đầu sâu hơn 5 cm), Side Lateral Raise (chếch trước 22 xuống 13 độ), Push-Up (bàn tay về ngang ngực), Lying Leg Curls (kéo thêm 10 độ), Goblet Squat (tạ sát ngực hơn).
+- **Giật, cả 60 bài:** 11 bài có chỗ thanh, khuỷu hay hông nhảy trong một khung (nặng nhất Sumo Deadlift, Seated Military Press, Lat Pulldown). Đã hết; `technique.py` nay chặn.
+- **Cơ phụ, 6 bài:** Back Squat (bỏ bắp chân, thêm lưng dưới), Smith Machine Squat (bỏ lưng dưới), Dumbbell Squat (bỏ cẳng tay, thêm lưng dưới), hai bài Calf Raise (chỉ còn bắp chân), Sumo Deadlift (thêm đùi trong). Đây là phán đoán theo cách dạy ở phòng gym; đo điện cơ không kết luận rõ về đùi trong.
+- **Hướng dẫn:** viết lại tiếng Việt cả 60 bài bằng chữ dân gym (siết, gồng core, cheat, rep, set, form, khoá khuỷu).

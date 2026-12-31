@@ -18,15 +18,15 @@
       "text": {
         "en": {
           "title": "Watch the whole rep",
-          "body": "Feel the front of your upper arms. Curl up, then lower more slowly."
+          "body": "Main muscle: biceps. Also working: brachialis (outer arm), forearms. Curl up, then lower more slowly."
         },
         "es": {
           "title": "Mira la repetición completa",
-          "body": "Siente la parte delantera del brazo. Sube y baja más despacio."
+          "body": "Músculo principal: bíceps. También trabajan: braquial (lado externo del brazo), antebrazos. Sube y baja más despacio."
         },
         "vi": {
           "title": "Xem trọn động tác",
-          "body": "Cơ chính: tay trước. Cơ phụ: tay trước ngoài, cẳng tay. Cuốn tạ lên, rồi hạ xuống chậm hơn lúc lên."
+          "body": "Cơ chính: tay trước. Cơ phụ: tay trước ngoài, cẳng tay. Cuốn tạ lên, siết tay trước, hạ chậm hơn lúc lên."
         }
       }
     },
@@ -73,8 +73,8 @@
           "body": "Mantén los codos junto a las costillas. Solo se mueven los antebrazos."
         },
         "vi": {
-          "title": "Khuỷu tay đứng yên",
-          "body": "Giữ khuỷu tay sát sườn. Chỉ cẳng tay đi lên đi xuống."
+          "title": "Khoá khuỷu bên sườn",
+          "body": "Khuỷu đứng yên cả rep, chỉ cẳng tay di chuyển."
         }
       }
     },
@@ -109,8 +109,8 @@
           "body": "El dorso de la mano sigue la línea del antebrazo. Para con las mancuernas frente a los hombros."
         },
         "vi": {
-          "title": "Lòng bàn tay ngửa, cổ tay thẳng",
-          "body": "Không bẻ cổ tay. Cuốn tới khi tạ lên trước vai thì dừng."
+          "title": "Nắm ngửa, cổ tay thẳng",
+          "body": "Cuốn tới khi tạ lên trước vai thì siết một nhịp. Không bẻ cổ tay."
         }
       }
     },
@@ -136,15 +136,15 @@
       "text": {
         "en": {
           "title": "Stand still, no swinging",
-          "body": "Do not lean back to lift. If you have to, use a lighter weight."
+          "body": "Do not lean back to lift. That is cheating the rep: go lighter."
         },
         "es": {
           "title": "Firme, sin balanceo",
-          "body": "No te eches atrás para subir. Si lo necesitas, baja el peso."
+          "body": "No te eches atrás para subir. Eso es hacer trampa: baja el peso."
         },
         "vi": {
-          "title": "Không lắc người",
-          "body": "Đứng thẳng, không ngả lưng lấy đà. Phải ngả mới lên được thì đổi tạ nhẹ hơn."
+          "title": "Không cheat",
+          "body": "Không ngả lưng, không lắc hông lấy đà. Phải lắc mới lên được thì bớt tạ."
         }
       }
     }

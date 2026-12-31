@@ -1,12 +1,12 @@
 """Lying leg curl on the hand-made figure: face down on a pad that is highest under the hips, knees just past its end and level with the
-machine's pivot, the roller above the heels. Only the shins move, from almost straight to a little past upright.
+machine's pivot, the roller above the heels. Only the shins move, from almost straight to well past upright, heels towards the glutes.
 frame(i): i 0..100 = curling; same path back."""
 import numpy as np
 from db import *
 
 HIP = A([0, .02, .80]); FALL, DROP = 10, 14       # the hip joints; trunk down to the head, thighs down to the knees: degrees under level
 WIDE = .128                                       # knees from the middle
-BEND, FLEX = (6, 108), -6                         # bend of the knee, start and top; the foot a little loose
+BEND, FLEX = (6, 118), -6                         # bend of the knee, start and top; the foot a little loose
 ONE, TOOL = True, 'curl_lever'                    # one lever in place of a pair of dumbbells
 timeline = rep(1.3, .4, 2.2, .5, ('ready', 'up', 'squeeze', 'down'))
 LIE = about(X, 90 + FALL); HEAD, BELLY = LIE @ UP, LIE @ A([0, -1., 0])       # towards the head; out of the belly, down

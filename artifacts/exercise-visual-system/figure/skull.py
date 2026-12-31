@@ -1,5 +1,5 @@
 """Lying triceps press (skull crusher) with a barbell on a flat bench, on the hand-made figure: shoulder-width overhand grip;
-the upper arms stand almost still while the forearms fold back until the bar is just above the forehead.
+the upper arms stand almost still while the forearms fold back until the bar is just past the hairline, close to the head.
 frame(i): i 0..100 = lowering (0 arms straight); same path back."""
 import numpy as np, bench
 from dbbench import body
@@ -7,7 +7,7 @@ from db import *
 
 HOLD, BAR, NEAR = .185, .014, .012               # hand from the middle; radius of the bar; bar to forehead at the bottom
 HIGH, IN = 6, 3                                  # upper arm tipped towards the head with the arms straight; elbows a little outside the shoulders, degrees
-BROW = 1.715                                     # the bar comes down over this height of the standing face: the forehead
+BROW = 1.77                                      # the bar comes down over this height of the standing face: the hairline, so the upper arms can stay still
 BENT = 4                                         # elbow bend with the arms straight but not locked
 timeline = rep(2.2, .3, 1.6, names=('top', 'down', 'bottom', 'up'))
 _M = body(); _FACE = SKIN[(SKIN[:, 2] > 1.55) & (np.abs(SKIN[:, 0]) < .10)]; FACE = carried(_M, 'head', _FACE)
@@ -25,8 +25,8 @@ def pose(t, tip):
 
 
 def bottom():
-    """Upper arm and elbow bend that put the bar just above the forehead: this figure's forearm is longer than its head is deep,
-    so the elbows give a little towards the feet, as they do in the lift itself."""
+    """Upper arm and elbow bend that put the bar at the hairline. Aiming lower, at the brow, would push the elbows towards the feet:
+    this figure's forearm is longer than its head is deep."""
     q = _FACE[np.abs(_FACE[:, 2] - BROW) < .012]; y = carried(_M, 'head', q[q[:, 1].argmin()][None])[0][1]
     bend = lambda tip: solve(lambda t: y - pose(t, tip)[1][0][1] if t > 60 else -1, 60, 150)
     def clear(tip): c = pose(bend(tip), tip)[1][0]; return np.linalg.norm((FACE - c)[:, 1:], axis=1).min() * np.sign(c[2] - FACE[:, 2].max() + .05) - BAR - NEAR

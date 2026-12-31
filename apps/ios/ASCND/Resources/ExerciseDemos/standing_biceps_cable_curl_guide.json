@@ -53,15 +53,15 @@
       "text": {
         "en": {
           "title": "Watch the whole rep",
-          "body": "Feel the front of your upper arms. The cable pulls all the way, so lower slowly."
+          "body": "Main muscle: biceps. Also working: brachialis (outer arm), forearms. The cable pulls all the way, so lower slowly."
         },
         "es": {
           "title": "Mira la repetición completa",
-          "body": "Siente la parte delantera de los brazos. El cable tira todo el recorrido: baja despacio."
+          "body": "Músculo principal: bíceps. También trabajan: braquial (lado externo del brazo), antebrazos. El cable tira todo el recorrido: baja despacio."
         },
         "vi": {
           "title": "Xem trọn động tác",
-          "body": "Cơ chính: tay trước. Cơ phụ: tay trước ngoài, cẳng tay. Cuốn thanh lên, rồi hạ xuống thật chậm vì dây luôn kéo."
+          "body": "Cơ chính: tay trước. Cơ phụ: tay trước ngoài, cẳng tay. Cuốn thanh lên, siết tay trước, hạ thật chậm vì dây luôn kéo."
         }
       }
     },
@@ -92,7 +92,7 @@
         },
         "es": {
           "title": "A medio paso de la máquina",
-          "body": "Polea en la posición más baja. Pies firmes, rodillas sueltas."
+          "body": "Polea en la posición más baja. Pies firmes, rodillas algo flexionadas."
         },
         "vi": {
           "title": "Đứng cách máy nửa bước",
@@ -130,8 +130,8 @@
           "body": "Solo se mueven los antebrazos. No dejes que el cable adelante los codos."
         },
         "vi": {
-          "title": "Khuỷu tay đứng yên",
-          "body": "Giữ khuỷu tay sát sườn. Đừng để dây kéo khuỷu tay ra trước."
+          "title": "Khoá khuỷu bên sườn",
+          "body": "Khuỷu đứng yên cả rep. Đừng để dây kéo khuỷu ra trước."
         }
       }
     },
@@ -167,7 +167,7 @@
         },
         "vi": {
           "title": "Cuốn lên rồi siết",
-          "body": "Lòng bàn tay ngửa, cổ tay thẳng. Siết tay trước một nhịp ở trên."
+          "body": "Nắm ngửa, cổ tay thẳng. Siết tay trước một nhịp ở trên cùng."
         }
       }
     },
@@ -201,8 +201,8 @@
           "body": "No te eches atrás para tirar. Baja hasta casi estirar los brazos."
         },
         "vi": {
-          "title": "Không lắc người",
-          "body": "Không ngả lưng để kéo. Hạ tới khi tay gần thẳng."
+          "title": "Không cheat",
+          "body": "Không ngả lưng để kéo. Hạ tới khi tay gần thẳng mới cuốn tiếp."
         }
       }
     }

@@ -70452,7 +70452,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Infraespinoso"
+            "value": "Manguito rotador"
           }
         }
       }
@@ -70469,7 +70469,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Pectoral mayor"
+            "value": "Pecho"
           }
         },
         "vi": {
@@ -70538,7 +70538,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Deltoides anterior"
+            "value": "Hombro anterior"
           }
         },
         "vi": {
@@ -70561,7 +70561,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Gastrocnemio"
+            "value": "Gemelos"
           }
         },
         "vi": {
@@ -70584,7 +70584,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Gastrocnemio medial"
+            "value": "Gemelo interno"
           }
         },
         "vi": {
@@ -70607,7 +70607,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Gastrocnemio lateral"
+            "value": "Gemelo externo"
           }
         },
         "vi": {
@@ -70676,7 +70676,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Braquiorradial"
+            "value": "Antebrazos"
           }
         },
         "vi": {
@@ -70699,7 +70699,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tríceps braquial"
+            "value": "Tríceps"
           }
         },
         "vi": {
@@ -71136,7 +71136,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Erectores espinales"
+            "value": "Zona lumbar"
           }
         },
         "vi": {
@@ -71159,7 +71159,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Deltoides lateral"
+            "value": "Hombro lateral"
           }
         },
         "vi": {
@@ -71182,7 +71182,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Trapecio medio e inferior"
+            "value": "Espalda media"
           }
         },
         "vi": {
@@ -71205,7 +71205,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Isquiotibiales"
+            "value": "Isquios"
           }
         },
         "vi": {
@@ -71228,7 +71228,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dorsal ancho"
+            "value": "Dorsales"
           }
         },
         "vi": {
@@ -71251,7 +71251,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Deltoides posterior"
+            "value": "Hombro posterior"
           }
         },
         "vi": {
@@ -71274,7 +71274,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Serrato anterior"
+            "value": "Serrato"
           }
         },
         "vi": {
@@ -71320,7 +71320,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Infraespinoso, redondo menor"
+            "value": "Manguito rotador"
           }
         },
         "vi": {
@@ -71711,7 +71711,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Recto abdominal"
+            "value": "Abdomen"
           }
         },
         "vi": {

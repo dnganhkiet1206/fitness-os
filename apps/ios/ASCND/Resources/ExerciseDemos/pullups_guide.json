@@ -28,15 +28,15 @@
       "text": {
         "en": {
           "title": "Watch the whole rep",
-          "body": "Feel the sides of your back. Pull up firmly, lower slowly."
+          "body": "Main muscle: lats. Also working: biceps, mid back, rear delts. Pull up firmly, lower slowly."
         },
         "es": {
           "title": "Mira la repetición completa",
-          "body": "Siente los lados de la espalda. Sube con decisión y baja despacio."
+          "body": "Músculo principal: dorsales. También trabajan: bíceps, espalda media, hombro posterior. Sube con decisión y baja despacio."
         },
         "vi": {
           "title": "Xem trọn động tác",
-          "body": "Cơ chính: xô. Cơ phụ: tay trước, lưng giữa, vai sau. Kéo người lên, rồi hạ xuống chậm."
+          "body": "Cơ chính: xô. Cơ phụ: tay trước, lưng giữa, vai sau. Kéo người lên, siết xô, rồi hạ chậm hết tay."
         }
       }
     },
@@ -72,7 +72,7 @@
         },
         "vi": {
           "title": "Treo thẳng tay",
-          "body": "Lòng bàn tay hướng ra trước, tay nắm rộng hơn vai một chút."
+          "body": "Lòng bàn tay hướng ra trước, nắm rộng hơn vai một chút."
         }
       }
     },
@@ -107,8 +107,8 @@
           "body": "Lleva las escápulas abajo y luego dobla los codos. Hombros lejos de las orejas."
         },
         "vi": {
-          "title": "Kéo vai xuống trước",
-          "body": "Hạ vai xa khỏi tai rồi mới gập khuỷu tay. Như vậy xô làm việc, không phải tay."
+          "title": "Hạ vai trước, kéo sau",
+          "body": "Kéo vai xuống xa tai rồi mới gập khuỷu. Xô vào việc, không phải tay trước."
         }
       }
     },
@@ -143,8 +143,8 @@
           "body": "Piensa en llevar los codos a las costillas, no en tirar con las manos."
         },
         "vi": {
-          "title": "Kéo khuỷu tay xuống sườn",
-          "body": "Nghĩ tới việc kéo khuỷu tay xuống túi quần, không phải kéo bằng bàn tay."
+          "title": "Kéo khuỷu về túi quần",
+          "body": "Nghĩ là kéo bằng khuỷu, bàn tay chỉ móc vào xà. Cảm nhận xô siết lại."
         }
       }
     },
@@ -171,15 +171,15 @@
       "text": {
         "en": {
           "title": "Chin over the bar",
-          "body": "Chest open, do not stretch your neck. No swinging or kicking."
+          "body": "Chest open, do not stretch your neck. No swinging or kicking for momentum."
         },
         "es": {
           "title": "Barbilla sobre la barra",
-          "body": "Pecho abierto, sin estirar el cuello. Sin balancearte ni dar patadas."
+          "body": "Pecho abierto, sin estirar el cuello. Sin balanceo ni patadas para coger impulso."
         },
         "vi": {
-          "title": "Cằm qua khỏi xà",
-          "body": "Ngực mở, không rướn cổ. Không đung đưa, không đá chân."
+          "title": "Cằm qua xà là xong rep",
+          "body": "Ngực mở, không rướn cổ. Không đung đưa, không đá chân lấy đà."
         }
       }
     }

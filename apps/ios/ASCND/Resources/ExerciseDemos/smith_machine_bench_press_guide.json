@@ -29,11 +29,11 @@
       "text": {
         "en": {
           "title": "Watch the whole rep",
-          "body": "Feel your chest. Lower the bar slowly, press it up firmly."
+          "body": "Main muscle: chest. Also working: front delts, triceps. Lower the bar slowly, press it up firmly."
         },
         "es": {
           "title": "Mira la repetición completa",
-          "body": "Siente el pecho. Baja la barra despacio y empuja con decisión."
+          "body": "Músculo principal: pecho. También trabajan: hombro anterior, tríceps. Baja la barra despacio y empuja con decisión."
         },
         "vi": {
           "title": "Xem trọn động tác",
@@ -108,8 +108,8 @@
           "body": "Abajo, los antebrazos quedan verticales, con las muñecas sobre los codos."
         },
         "vi": {
-          "title": "Khuỷu tay ngay dưới thanh",
-          "body": "Ở dưới cùng, cẳng tay thẳng đứng, cổ tay nằm ngay trên khuỷu tay."
+          "title": "Khuỷu ngay dưới thanh",
+          "body": "Ở dưới cùng, cẳng tay dựng đứng, cổ tay nằm ngay trên khuỷu."
         }
       }
     },
@@ -144,7 +144,7 @@
         },
         "vi": {
           "title": "Chạm nhẹ giữa ngực",
-          "body": "Thanh chạm nhẹ rồi đẩy lên, không nảy. Vai và mông luôn chạm ghế."
+          "body": "Chạm rồi đẩy lên, siết ngực, không nảy thanh. Bả vai ép xuống ghế."
         }
       }
     },
@@ -164,8 +164,8 @@
           "body": "Justo por debajo del pecho. Al terminar, gira la barra para engancharla."
         },
         "vi": {
-          "title": "Đặt chốt an toàn trước",
-          "body": "Chốt nằm thấp hơn ngực một chút. Tập xong thì xoay thanh để gài vào móc."
+          "title": "Cài chốt an toàn trước",
+          "body": "Chốt nằm thấp hơn ngực một chút. Xong set thì xoay thanh gài vào móc."
         }
       }
     }

@@ -26,15 +26,15 @@
       "text": {
         "en": {
           "title": "Watch the whole rep",
-          "body": "Feel the front of your thighs. Straighten your knees with control, lower slowly."
+          "body": "Main muscle: quads. Straighten your knees with control, lower slowly."
         },
         "es": {
           "title": "Mira la repetición completa",
-          "body": "Siente la parte delantera del muslo. Extiende las rodillas con control y baja despacio."
+          "body": "Músculo principal: cuádriceps. Extiende las rodillas con control y baja despacio."
         },
         "vi": {
           "title": "Xem trọn động tác",
-          "body": "Cơ chính: đùi trước. Duỗi gối nâng tạ lên, rồi hạ xuống chậm."
+          "body": "Cơ chính: đùi trước. Duỗi gối, siết đùi trước, rồi hạ chậm."
         }
       }
     },
@@ -68,8 +68,8 @@
           "body": "Ajusta el respaldo para que las rodillas queden alineadas con el eje de la máquina."
         },
         "vi": {
-          "title": "Gối ngang trục xoay của máy",
-          "body": "Chỉnh tựa lưng để khớp gối thẳng hàng với trục xoay."
+          "title": "Gối ngang trục máy",
+          "body": "Chỉnh tựa lưng để khớp gối thẳng hàng với trục xoay. Lệch trục dễ đau gối."
         }
       }
     },
@@ -103,8 +103,8 @@
           "body": "Apoya el rodillo justo encima de los tobillos, puntas hacia arriba."
         },
         "vi": {
-          "title": "Con lăn nằm trên cổ chân",
-          "body": "Con lăn tì vào cổ chân phía trước, không tì vào bàn chân."
+          "title": "Con lăn trên cổ chân",
+          "body": "Con lăn tì vào phía trước cổ chân, không tì vào mu bàn chân."
         }
       }
     },
@@ -138,8 +138,8 @@
           "body": "No despegues la cadera ni la espalda. Usa las asas para no moverte."
         },
         "vi": {
-          "title": "Ngồi sát tựa lưng",
-          "body": "Mông và lưng không rời ghế. Hai tay nắm tay cầm để người đứng yên."
+          "title": "Ghim mông vào ghế",
+          "body": "Mông và lưng không rời ghế. Nắm chặt tay cầm để người đứng yên."
         }
       }
     },
@@ -173,7 +173,7 @@
           "body": "Haz una pausa arriba. No bloquees las rodillas de golpe ni dejes caer el peso."
         },
         "vi": {
-          "title": "Duỗi gần thẳng rồi siết",
+          "title": "Duỗi thẳng rồi siết",
           "body": "Siết đùi trước một nhịp ở trên cùng. Hạ chậm, đừng thả rơi tạ."
         }
       }

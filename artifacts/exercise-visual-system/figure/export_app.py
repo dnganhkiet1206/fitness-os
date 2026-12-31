@@ -57,6 +57,13 @@ def curve(x, Y, q):
     h = (x[i + 1] - x[i])[:, None]; t = ((q - x[i])[:, None]) / h; return (2 * t ** 3 - 3 * t ** 2 + 1) * Y[i] + (t ** 3 - 2 * t ** 2 + t) * h * d[i] + (3 * t ** 2 - 2 * t ** 3) * Y[i + 1] + (t ** 3 - t ** 2) * h * d[i + 1]
 
 
+def gentle(Y, seconds=.06):
+    """The loop seen through a short window of time: no joint, hand or bar changes speed from one frame to the next. Skin, joints and bar go through
+    the same window, so what a hand holds stays in the hand and a planted foot stays planted."""
+    r = int(np.ceil(4 * seconds * FPS)); k = np.exp(-.5 * (np.arange(-r, r + 1) / FPS / seconds) ** 2); k /= k.sum()
+    return sum(w_ * np.roll(Y, j, 0) for w_, j in zip(k, range(-r, r + 1)))
+
+
 def soft(o, v):
     """The edge of a lit muscle drawn as one clean line: the labels step from point to point, which shows as teeth when zoomed in."""
     E = np.empty(len(o.data.edges) * 2, int); o.data.edges.foreach_get('vertices', E); a, b = E.reshape(-1, 2).T; n = len(v); d = np.bincount(E, minlength=n); v = v.astype(float); top = v.max()
@@ -86,15 +93,17 @@ bp, bn = B_[:, :n * 3], B_[:, n * 3:] / .06; sp, sn = np.abs(bp).max(1), np.abs(
 phases, f = SQ.timeline(FPS)
 KINDS = {'top', 'down', 'bottom', 'up', 'ready', 'open', 'pull', 'push', 'squeeze', 'close', 'together'}      # FigurePack.Phase.Kind in the app: with any other name it cannot read the file and falls back to the old viewer
 assert {p[0] for p in phases} <= KINDS, f'{ex}: phase names unknown to the app: {sorted({p[0] for p in phases} - KINDS)}'
-N = len(f); w = curve(fr, W, f).astype(np.float32)
-J = []
-for q in f: i = int(q); a, b = (SQ.frame(j) for j in (i, i + 1)); t = q - i; r, H = SQ.rest, SQ.J; g = lambda M: [SQ.pt(M[b_], p) for b_, p in (('pelvis', H['hip']), ('thigh', H['knee']), ('calf', H['ankle']), ('ball', r['ball'][1]), ('spine_01', r['spine_01'][0]), ('spine_03', r['spine_03'][0]), ('neck_01', r['neck_01'][0]), ('clavicle', H['shoulder']), ('upperarm', H['elbow']), ('lowerarm', H['wrist']))]; J.append((np.array(g(a[0]) + [a[1]])) * (1 - t) + np.array(g(b[0]) + [b[1]]) * t)
+N = len(f); w = gentle(curve(fr, W, f)).astype(np.float32)
+J = []                                             # joints and bar at the poses the skin was worked out for, then along the same curve: read frame by frame they ran ahead of the hands
+for q in fr: i = int(q); a, b = (SQ.frame(j) for j in (i, i + 1)); t = q - i; r, H = SQ.rest, SQ.J; g = lambda M: [SQ.pt(M[b_], p) for b_, p in (('pelvis', H['hip']), ('thigh', H['knee']), ('calf', H['ankle']), ('ball', r['ball'][1]), ('spine_01', r['spine_01'][0]), ('spine_03', r['spine_03'][0]), ('neck_01', r['neck_01'][0]), ('clavicle', H['shoulder']), ('upperarm', H['elbow']), ('lowerarm', H['wrist']))]; J.append((np.array(g(a[0]) + [a[1]])) * (1 - t) + np.array(g(b[0]) + [b[1]]) * t)
 names = ['hip', 'knee', 'ankle', 'toe', 'low', 'mid', 'neck', 'shoulder', 'elbow', 'wrist', 'bar']
 if hasattr(SQ, 'grip'):                            # a band: 'bar' is its exit on the thumb side of the left fist, 'tail' the other side
-    names.append('tail'); T_ = lambda i: np.array(SQ.grip(i)[2]); J = [np.concatenate([x, [T_(int(q)) * (1 - q % 1) + T_(int(q) + 1) * (q % 1)]]) for x, q in zip(J, f)]
+    names.append('tail'); T_ = lambda i: np.array(SQ.grip(i)[2]); J = [np.concatenate([x, [T_(int(q)) * (1 - q % 1) + T_(int(q) + 1) * (q % 1)]]) for x, q in zip(J, fr)]
 if hasattr(SQ, 'marks'):                           # a pair of dumbbells: two points .1 m from the middle of the left handle, towards the thumb and out of the palm
-    names += ['bar_axis', 'bar_palm']; T_ = lambda i: np.array([SQ.marks(i)[0] + .1 * v for v in SQ.marks(i)[1:]]); J = [np.concatenate([x, T_(int(q)) * (1 - q % 1) + T_(int(q) + 1) * (q % 1)]) for x, q in zip(J, f)]
-J = yup(np.array(J)).astype(np.float32)
+    names += ['bar_axis', 'bar_palm']; T_ = lambda i: np.array([SQ.marks(i)[0] + .1 * v for v in SQ.marks(i)[1:]]); J = [np.concatenate([x, T_(int(q)) * (1 - q % 1) + T_(int(q) + 1) * (q % 1)]) for x, q in zip(J, fr)]
+J = np.array(J)
+if not getattr(SQ, 'RETURNS', False): J[-1] = J[0]
+J = yup(gentle(curve(fr, J.reshape(len(fr), -1), f)).reshape(N, -1, 3)).astype(np.float32)
 nq = np.zeros((K + 1, n, 4), np.int8); nq[..., :3] = np.round(bn.reshape(K + 1, n, 3) / sn[:, None, None] * 127)
 save(ex + '_figure.bin', dict(schema=1, exercise=ex, mesh=key, vertices=n, shapes=K + 1, fps=FPS, frames=N, joints=names, phases=phases, position_scale=(sp / 32767).tolist(), normal_scale=(sn / 127).tolist()),
      dict(positions=np.round(bp / sp[:, None] * 32767).astype(np.int16), normals=nq, weights=w, joint_track=J))

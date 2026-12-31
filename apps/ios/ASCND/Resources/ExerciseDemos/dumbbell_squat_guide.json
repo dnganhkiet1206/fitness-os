@@ -6,7 +6,7 @@
   ],
   "secondary": [
     "adductors",
-    "forearms"
+    "lower_back"
   ],
   "equipment": "dumbbell_12kg",
   "pair": true,
@@ -25,15 +25,15 @@
       "text": {
         "en": {
           "title": "Watch the whole rep",
-          "body": "Feel your thighs and glutes. Go down slowly, drive up firmly."
+          "body": "Main muscles: quads, glutes. Also working: inner thighs, lower back. Go down slowly, drive up firmly."
         },
         "es": {
           "title": "Mira la repetición completa",
-          "body": "Siente muslos y glúteos. Baja despacio y sube con decisión."
+          "body": "Músculos principales: cuádriceps, glúteos. También trabajan: aductores, zona lumbar. Baja despacio y sube con decisión."
         },
         "vi": {
           "title": "Xem trọn động tác",
-          "body": "Cơ chính: đùi trước, mông. Cơ phụ: đùi trong, cẳng tay. Ngồi xuống chậm, rồi đạp sàn đứng lên."
+          "body": "Cơ chính: đùi trước, mông. Cơ phụ: đùi trong, lưng dưới. Xuống chậm, rồi đạp mạnh sàn đứng lên."
         }
       }
     },
@@ -67,7 +67,7 @@
         },
         "vi": {
           "title": "Tay chỉ giữ tạ",
-          "body": "Để tạ buông thẳng hai bên người. Đừng để tạ đưa ra trước."
+          "body": "Tạ buông thẳng hai bên người. Tạ trôi ra trước sẽ kéo lưng cong theo."
         }
       }
     },
@@ -116,8 +116,8 @@
           "body": "Pies al ancho de los hombros, puntas algo afuera. Que las rodillas no se junten."
         },
         "vi": {
-          "title": "Gối đi theo mũi chân",
-          "body": "Chân rộng bằng vai, mũi chân hơi xoay ra. Đừng để hai gối chụm vào nhau."
+          "title": "Gối mở theo mũi chân",
+          "body": "Chân rộng bằng vai, mũi chân hơi xoay ra. Hai gối chụm vào nhau là sai form."
         }
       }
     },
@@ -152,7 +152,7 @@
         },
         "vi": {
           "title": "Xuống tới khi đùi ngang sàn",
-          "body": "Lưng thẳng, cả bàn chân chạm sàn, gót không nhấc lên."
+          "body": "Lưng thẳng, gồng core. Cả bàn chân bám sàn, gót không nhấc."
         }
       }
     }
