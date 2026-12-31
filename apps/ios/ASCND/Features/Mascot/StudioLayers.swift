@@ -263,6 +263,8 @@ struct StudioTallRoom: View {
   var neonRepair: (start: Date, shots: [KoaRepairScene.Shot])?
   /// Các tấm trên biển quảng cáo ở nóc nhà (chỉ sân thượng dùng).
   var posters: [RoofSign] = [.logo]
+  /// Ánh sáng ba tầng (`RoomLight`). Đoạn diễn sửa đồ tự vẽ lại đồ vật theo màu gốc nên lúc ấy tắt.
+  var graded = true
   @Environment(\.colorScheme) private var scheme
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
   @AppStorage(KoaBedroomView.lampKey) private var lampOff = false
@@ -323,6 +325,7 @@ struct StudioTallRoom: View {
     let options = lens.options
     let bays = StudioTall.Wide.bays(options, reach: room.reach)
     let live = RoomLook.live(options)
+    let light = RoomLight.of(options, clear: weather == .clear, neon: broken != .neon)
     return TimelineView(.animation(paused: paused)) { timeline in
       let shot = lens.shot
       // truyền giờ vào: view con đọc đồng hồ tự nó thì SwiftUI thấy tham số không đổi, không vẽ lại
@@ -353,6 +356,14 @@ struct StudioTallRoom: View {
               lit: Color(hex: live.lit), room: options, reach: room.reach, still: reduceMotion, posters: posters, box: motes)
               .frame(width: size.width, height: size.height)
               .offset(x: shot.shift(layer.plane.amp) * k)
+          }
+          // sáng xa nằm SAU khung cửa và tường; sáng của tường, sàn nằm dưới chùm đèn
+          if layer.id == "city" || layer.id == "sides" {
+            KoaRoomLight(light: light, depth: layer.id == "city" ? .far : .middle, k: k, drop: Double(drop), side: Double(room.side)).equatable()
+              .frame(width: size.width, height: size.height)
+              .offset(x: shot.shift(layer.id == "city" ? layer.plane.amp : KoaParallax.Plane.wall.amp) * k)
+              .opacity(graded ? 1 : 0)
+              .animation(DSMotion.animation(DSMotion.modal, reduceMotion: reduceMotion), value: graded)
           }
           if layer.id == "wall", broken == .neon, let broken {
             StudioBroken(item: broken, t: reduceMotion ? 0 : t, drop: Double(drop), k: k, side: room.side)

@@ -166,6 +166,8 @@ struct KoaRoomTopBar<Items: View>: View {
       Spacer(minLength: DS.Spacing.sm)
       HStack(spacing: 2) { items }
         .frame(minHeight: 44)
+        // thu gọn: biểu tượng trượt vào sau mép thanh, không bay ra ngoài nền
+        .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
         .modifier(KoaRoomGlass(radius: 22))
     }
     .foregroundStyle(DS.Color.foreground.swiftUI)
