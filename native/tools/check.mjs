@@ -1076,6 +1076,11 @@ const STEPS = [
     làm tròn lên). RN đổi luật mà Swift chưa port lại thì đỏ ở đây.
   */
   ['nước uống golden = mã RN', 'sh', ['../apps/ios/tools/water-golden/verify.sh']],
+  /*
+    #527 (27/12): web đọc logo, mốc hạng, văn bản pháp lý thẳng từ mã nguồn app. Đổi ở app mà web
+    không dựng được nữa, link chết, lọt script viết liền hay nhắc tính năng đang ẩn thì đỏ ở đây.
+  */
+  ['trang web dựng được, link và bảo mật ổn', 'node', ['../apps/site/tools/check.mjs', '--build']],
 ];
 
 /*

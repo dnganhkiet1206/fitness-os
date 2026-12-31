@@ -21,7 +21,8 @@
     "language": "Ngôn ngữ",
     "contents": "Trong trang này",
     "home": "Trợ giúp ASCND",
-    "sameAsApp": "Cùng nội dung trong app: Cài đặt → Chính sách & Pháp lý"
+    "sameAsApp": "Cùng nội dung trong app: Cài đặt → Chính sách & Pháp lý",
+    "trademarks": "Apple, iPhone, iPad, App Store và Apple Health là nhãn hiệu của Apple Inc."
   },
   "help": {
     "title": "Bạn cần giúp gì?",
@@ -32,30 +33,24 @@
     "guidesTitle": "Cơ bản",
     "guides": [
       {
-        "icon": "plus",
-        "title": "Ghi lại",
+        "title": "Ghi bữa ăn",
         "steps": [
-          "Chạm + ở cuối màn hình để ghi bữa ăn, nước, giấc ngủ hay cân nặng.",
-          "Hoặc kể cho Koa bằng lời của bạn ở “Ghi hôm nay” trên Hôm nay, ví dụ “trưa ăn phở, uống hai ly nước”. Xem Koa hiểu đúng chưa rồi lưu.",
-          "Buổi tập bắt đầu từ buổi hôm nay ở Tập luyện. Ghi từng hiệp trong lúc tập."
+          "Mở Performance → Dinh dưỡng, chạm ô “Bạn vừa ăn gì?” để tìm món, chụp ảnh, quét mã vạch hoặc nhập tay.",
+          "Ăn giống hôm qua thì chạm “Ăn như hôm qua”."
         ]
       },
       {
-        "icon": "koa",
-        "title": "Koa",
+        "title": "Tập luyện",
         "steps": [
-          "Koa là bạn tập của bạn. Mỗi buổi được ghi lại cho Koa thêm Gains, và Koa leo sáu hạng, từ Newbie tới Mass Monster.",
-          "Gains không bao giờ giảm khi bạn nghỉ. Quay lại thì Koa gợi ý một buổi đầu nhẹ hơn.",
-          "“Hỏi Koa” ở Hôm nay mở Koa Coach để hỏi về tập luyện, ăn uống và hồi phục. Koa Coach là AI: có thể sai và không phải lời khuyên y tế."
+          "Chạm “Bắt đầu buổi tập” ở Hôm nay hoặc ở Performance → Tập luyện, rồi ghi từng hiệp trong lúc tập.",
+          "Đau cơ hay đang ốm thì báo ngay ở Hôm nay."
         ]
       },
       {
-        "icon": "chart",
-        "title": "Tiến bộ",
+        "title": "Koa và Gains",
         "steps": [
-          "Tab Tiến bộ hiện chữ “A” của ASCND chia sáu phần: tập luyện, bước chân, dinh dưỡng, giấc ngủ, hồi phục và cơ thể.",
-          "Mỗi phần là Tốt, Cần chú ý hoặc Chưa đủ dữ liệu. Chạm vào một phần để xem lý do.",
-          "Tuần của Koa đếm các buổi trong lịch của chính bạn. Đủ tuần thì được thưởng."
+          "Mỗi buổi được ghi cho Koa thêm Gains. Koa có sáu hạng, từ Newbie tới Mass Monster.",
+          "Gains không giảm khi bạn nghỉ."
         ]
       }
     ],
@@ -74,25 +69,26 @@
         "a": "Trong app: Cài đặt → Xoá tài khoản. Tài khoản và dữ liệu sẽ bị xoá khỏi máy chủ. Không vào được app? Xem trang xoá tài khoản."
       },
       {
+        "q": "Tải dữ liệu của tôi về được không?",
+        "a": "Được. Cài đặt → Riêng tư → Tải dữ liệu của bạn. App tạo một tệp zip ngay trên máy."
+      },
+      {
         "q": "ASCND đọc gì từ Apple Health?",
         "a": "Chỉ những gì bạn cho phép, và chỉ đọc: bước chân, năng lượng vận động, phút tập, chỉ số tim, giấc ngủ, buổi tập, cân nặng và nước. ASCND không bao giờ ghi vào Apple Health. Tắt quyền ở Cài đặt iPhone → Sức khoẻ → Truy cập dữ liệu & thiết bị."
       },
       {
-        "q": "Koa Coach có phải bác sĩ không?",
-        "a": "Không. Koa Coach là trợ lý AI cho câu hỏi chung về tập luyện và dinh dưỡng, và có thể sai. Hỏi bác sĩ trước khi thay đổi lớn, và đừng dùng app khi cấp cứu."
+        "q": "ASCND có thay bác sĩ được không?",
+        "a": "Không. Con số và gợi ý trong app chỉ để tham khảo, AI có thể sai. Hỏi bác sĩ trước khi thay đổi lớn, và đừng dùng app khi cấp cứu."
       },
       {
         "q": "Dữ liệu của tôi đi đâu khi dùng AI?",
-        "a": "Câu hỏi và dữ liệu cần để trả lời được gửi qua máy chủ của ASCND tới nhà cung cấp AI (hiện là Google Gemini). Email và mật khẩu không bao giờ được gửi. Chi tiết ở Chính sách quyền riêng tư."
+        "a": "Lần đầu bạn dùng một tính năng AI, app hỏi trước. Nếu đồng ý, ảnh bạn chọn, mục tiêu và nhật ký ăn, ngủ, tập được gửi qua máy chủ của ASCND tới AI của Google (Gemini). Tên và email không được gửi. Tắt bất cứ lúc nào: Cài đặt → Dữ liệu AI."
       },
       {
         "q": "App có những ngôn ngữ nào?",
         "a": "Tiếng Anh, tiếng Việt và tiếng Tây Ban Nha. App theo ngôn ngữ của iPhone. Muốn đổi riêng cho ASCND: Cài đặt iPhone → ASCND → Ngôn ngữ."
       }
-    ],
-    "statement": "Gains không bao giờ giảm khi bạn nghỉ. Quay lại luôn là đi tiếp, không phải làm lại từ đầu.",
-    "scrollHint": "Cuộn xuống",
-    "stepLabel": "Bước"
+    ]
   },
   "privacy": {
     "title": "Chính sách quyền riêng tư",
@@ -200,12 +196,12 @@
         "Hôm nay cho bạn biết điều cần làm lúc này: buổi tập, bữa ăn, giấc ngủ."
       ],
       [
-        "AI chỉ khi có ích",
-        "App chạy được không cần AI. Koa Coach ở đó khi bạn có câu hỏi."
+        "AI chỉ khi bạn cho phép",
+        "Phần lớn app chạy không cần AI. Tính năng AI hỏi trước khi gửi bất cứ thứ gì."
       ],
       [
         "Dữ liệu là của bạn",
-        "Không quảng cáo, không bán dữ liệu, không theo dõi. Xoá tất cả từ Cài đặt."
+        "Không quảng cáo, không bán dữ liệu, không theo dõi bạn qua app khác. Xoá tất cả từ Cài đặt."
       ]
     ],
     "statusTitle": "Tình trạng",
@@ -240,99 +236,110 @@
     "signedInNote": "Đang đăng nhập? Bạn cũng có thể đổi mật khẩu trong app: Cài đặt → Đổi mật khẩu."
   },
   "home": {
-    "title": "Tập đều. Koa lớn.",
-    "lead": "App tập luyện có một người bạn. Mỗi buổi bạn ghi lại, Koa mạnh thêm, và thói quen dễ giữ hơn.",
-    "soon": "Sắp có trên App Store",
-    "how": "Xem cách hoạt động",
-    "storyTitle": "Cách hoạt động",
-    "steps": [
-      [
-        "Một kế hoạch cho hôm nay",
-        "Hôm nay cho bạn biết điều cần làm lúc này: buổi tập, bữa ăn, giấc ngủ. Không có bảng số nào phải giải mã."
-      ],
-      [
-        "Ghi trong vài giây",
-        "Chạm + hoặc kể cho Koa: “trưa ăn phở, uống hai ly nước”. Koa điền giúp, bạn xem lại rồi lưu."
-      ],
-      [
-        "Koa lớn lên sau mỗi buổi",
-        "Mỗi buổi cho Koa thêm Gains. Koa leo sáu hạng, từ Newbie tới Mass Monster, và không bao giờ tụt hạng khi bạn nghỉ."
-      ],
-      [
-        "Tiến bộ trong một cái nhìn",
-        "Chữ “A” của ASCND cho thấy sáu phần của tuần: tập luyện, bước chân, dinh dưỡng, giấc ngủ, hồi phục và cơ thể. Chạm vào để xem lý do."
-      ]
+    "title": [
+      "Tập đều.",
+      "Mạnh lên."
     ],
-    "zoom": "Hỏi Koa bất cứ điều gì về tập, ăn và hồi phục.",
-    "zoomNote": "Koa Coach là AI, có thể sai. Không phải lời khuyên y tế.",
-    "finalTitle": "Sắp ra mắt.",
-    "finalBody": "ASCND đang được phát triển cho iPhone, có tiếng Việt, tiếng Anh và tiếng Tây Ban Nha.",
-    "gains": "Gains",
-    "phrases": [
+    "lead": "Biết hôm nay tập gì, nhớ từng set, và thấy mình mạnh lên.",
+    "soon": "Sắp có trên App Store cho iPhone và iPad",
+    "beats": [
       "Không cần hoàn hảo.",
-      "Chỉ cần có mặt.",
-      "Phần còn lại để Koa lo."
+      "Chỉ cần có mặt."
     ],
-    "moodEyebrow": "Koa hiểu ngày của bạn",
-    "moodTitle": "Nét mặt của Koa là ngày của bạn.",
-    "moodLead": "Ở Hôm nay, Koa đổi nét mặt theo những gì bạn thật sự đã làm. Không bao giờ trách. Chạm để xem.",
-    "moods": [
-      [
-        "Đã ăn",
-        "Bạn đã ghi bữa: Koa cười tít mắt."
-      ],
-      [
-        "Đã tập",
-        "Có buổi tập hôm nay: Koa tự tin."
-      ],
-      [
-        "Đang tập",
-        "Đang ghi buổi tập: Koa cùng cuốn tạ."
-      ],
-      [
-        "Xong hết",
-        "Xong mọi việc hôm nay: Koa mừng rỡ."
-      ],
-      [
-        "Ngủ đủ",
-        "Buổi sáng sau một đêm ngủ đủ: Koa tươi tỉnh, đội mũ len."
-      ],
-      [
-        "Ngủ ít",
-        "Ngủ ít, hay quá trưa chưa ăn: Koa ngồi nghỉ. Không trách."
-      ]
-    ],
-    "rankCaption": "Gains",
-    "day": {
-      "eyebrow": "Một ngày với Koa",
-      "title": "Ăn, tập, ngủ: Koa ở cạnh bạn cả ngày.",
-      "items": [
+    "move": {
+      "title": "Đúng kỹ thuật trước đã.",
+      "body": "Tạ nặng tính sau. Kéo để xem cú đẩy vai từ mọi góc.",
+      "hint": "Kéo để xoay",
+      "alt": "Người mẫu 3D tập đẩy vai với tạ đơn, cơ vai và tay sau sáng màu cam"
+    },
+    "today": {
+      "label": "Một ngày với ASCND",
+      "steps": [
         [
-          "Ăn",
-          "Chụp ảnh, quét mã vạch hoặc kể một câu. Koa tính calo và đạm giúp bạn."
-        ],
-        [
-          "Uống nước",
-          "Một chạm cho mỗi ly, có nhắc nhở nếu bạn muốn."
+          "Kế hoạch",
+          "Mở app. Biết tập gì.",
+          "Buổi hôm nay đã xếp sẵn. Đau cơ hay bận thì có phương án khác."
         ],
         [
           "Tập",
-          "Kế hoạch theo tuần, ghi từng hiệp, kỷ lục mới được ăn mừng."
+          "Khỏi nhớ mức tạ.",
+          "Số kg và số reps lần trước đã điền sẵn. Bạn chỉ việc nâng."
         ],
         [
-          "Ngủ",
-          "Giấc ngủ từ Apple Health hoặc ghi tay. Ngủ đủ, Koa tươi tỉnh."
+          "Nghỉ",
+          "Xong set. Thở đi.",
+          "Chạm một lần, đồng hồ nghỉ tự chạy."
         ],
         [
-          "Theo dõi",
-          "Chữ “A” gom sáu phần của tuần vào một cái nhìn."
+          "Tiến bộ",
+          "Thấy mình mạnh lên.",
+          "Từng bài, so với buổi đầu trong 90 ngày qua."
         ]
+      ],
+      "alts": [
+        "Màn Hôm nay của ASCND: buổi Full Body A và nút bắt đầu",
+        "Màn đang tập của ASCND: Squat, 80 kg, 5 reps",
+        "Màn nghỉ giữa set của ASCND: Koa đứng thở, đồng hồ đang đếm ngược",
+        "Màn Tiến bộ của ASCND: sức mạnh từng bài tập so với buổi đầu"
       ]
     },
-    "coach": {
-      "label": "Ví dụ một câu hỏi",
-      "q": "Chân mình đau mỏi sau buổi tập chân. Nên làm gì?",
-      "a": "Đau mỏi một hai ngày sau buổi tập mới là bình thường. Đi bộ nhẹ, uống đủ nước, ngủ đủ giấc. Nếu đau nhói hay sưng thì nghỉ và hỏi bác sĩ nhé."
-    }
+    "koa": {
+      "title": "Koa cũng tập.",
+      "body": "Bạn tập, Koa khoẻ lên cùng. Bạn nghỉ vài hôm, Koa vẫn ở đó.",
+      "alt": "Koa gánh đòn tạ và squat"
+    },
+    "end": {
+      "title": [
+        "Hẹn bạn",
+        "ở buổi tới."
+      ],
+      "body": "ASCND đang được hoàn thiện, có tiếng Việt, tiếng Anh và tiếng Tây Ban Nha."
+    },
+    "trust": {
+      "title": "Dữ liệu sức khoẻ là chuyện riêng của bạn.",
+      "items": [
+        [
+          "Không quảng cáo, không bán dữ liệu",
+          "Và không theo dõi bạn qua app hay trang web khác."
+        ],
+        [
+          "Apple Health chỉ để đọc",
+          "Chỉ những mục bạn cho phép. ASCND không ghi gì vào đó."
+        ],
+        [
+          "AI phải hỏi trước",
+          "Chưa đồng ý thì không có gì được gửi đi. Đổi ý lúc nào cũng tắt được trong Cài đặt."
+        ],
+        [
+          "Mang đi hoặc xoá hết",
+          "Tải bản sao dữ liệu, hoặc xoá tài khoản ngay trong app."
+        ]
+      ],
+      "link": "Đọc chính sách quyền riêng tư",
+      "alt": "Bảng xin phép trong app: Bật tính năng AI? Đồng ý hoặc Để sau"
+    },
+    "speak": {
+      "title": "Nói tiếng của bạn.",
+      "body": "Cả app, từ từng nút bấm tới lời của Koa. Chạm một chiếc máy để đổi ngôn ngữ trang này."
+    },
+    "facts": [
+      [
+        "Gợi ý tăng tạ",
+        "Dựa trên những buổi bạn đã ghi, không đoán mò."
+      ],
+      [
+        "Nghỉ không mất gì",
+        "Bận hay ốm vài hôm, tiến bộ của bạn vẫn còn nguyên."
+      ],
+      [
+        "Phòng tập mất sóng? Kệ.",
+        "Set nằm sẵn trong máy, có mạng thì tự gửi."
+      ]
+    ]
+  },
+  "notFound": {
+    "title": "Koa tìm không thấy trang này.",
+    "lead": "Có thể đường dẫn đã đổi.",
+    "button": "Về trang chủ"
   }
 }

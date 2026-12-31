@@ -21,7 +21,8 @@
     "language": "Language",
     "contents": "On this page",
     "home": "ASCND Help",
-    "sameAsApp": "Same text as in the app: Settings → Policies & Legal"
+    "sameAsApp": "Same text as in the app: Settings → Policies & Legal",
+    "trademarks": "Apple, iPhone, iPad, App Store and Apple Health are trademarks of Apple Inc."
   },
   "help": {
     "title": "How can we help?",
@@ -32,30 +33,24 @@
     "guidesTitle": "The basics",
     "guides": [
       {
-        "icon": "plus",
-        "title": "Logging",
+        "title": "Logging a meal",
         "steps": [
-          "Tap + at the bottom of the screen to log a meal, water, sleep or weight.",
-          "Or tell Koa in your own words in “Log today” on Today, like “pho for lunch, two glasses of water”. Check what Koa understood, then save.",
-          "Workouts start from today's session in Workouts. Log each set as you go."
+          "Open Performance → Nutrition and tap “What did you eat?” to search, take a photo, scan a barcode or enter it yourself.",
+          "Same as yesterday? Tap “Eat like yesterday”."
         ]
       },
       {
-        "icon": "koa",
-        "title": "Koa",
+        "title": "Training",
         "steps": [
-          "Koa is your training buddy. Every logged session earns Gains, and Koa climbs six ranks, from Newbie to Mass Monster.",
-          "Gains never go down when you take a break. Come back and Koa suggests an easier first session.",
-          "“Ask Koa” on Today opens Koa Coach for questions about training, food and recovery. Koa Coach is AI: it can be wrong and is not medical advice."
+          "Tap “Start workout” on Today or in Performance → Workouts, then log each set as you go.",
+          "If you are sore or ill, say so on Today."
         ]
       },
       {
-        "icon": "chart",
-        "title": "Progress",
+        "title": "Koa and Gains",
         "steps": [
-          "The Progress tab shows the ASCND “A” in six parts: training, steps, nutrition, sleep, recovery and body.",
-          "Each part is Good, Needs attention or Not enough data yet. Tap a part to see why.",
-          "Koa's Week counts the sessions in your own schedule. Finish the week to earn a bonus."
+          "Each logged session earns Koa Gains. There are six ranks, from Newbie to Mass Monster.",
+          "Gains never go down when you take a break."
         ]
       }
     ],
@@ -74,25 +69,26 @@
         "a": "In the app: Settings → Delete account. It removes your account and its data from our servers. No access to the app? See the account deletion page."
       },
       {
+        "q": "Can I download my data?",
+        "a": "Yes. Settings → Privacy → Download your data. The app creates a zip file on your device."
+      },
+      {
         "q": "What does ASCND read from Apple Health?",
         "a": "Only what you allow, and read-only: steps, active energy, exercise minutes, heart data, sleep, workouts, weight and water. ASCND never writes to Apple Health. You can turn access off in iPhone Settings → Health → Data Access & Devices."
       },
       {
-        "q": "Is Koa Coach a doctor?",
-        "a": "No. Koa Coach is an AI assistant for general training and nutrition questions. It can make mistakes. Talk to a doctor before big changes, and never use the app in an emergency."
+        "q": "Can ASCND replace a doctor?",
+        "a": "No. Numbers and suggestions in the app are for reference, and AI can be wrong. Talk to a doctor before big changes, and never use the app in an emergency."
       },
       {
-        "q": "What happens to my data when I use AI?",
-        "a": "Your question and the data needed to answer it are sent through ASCND's server to an AI provider (currently Google Gemini). Your email and password are never sent. Details are in the Privacy Policy."
+        "q": "Where does my data go when I use AI?",
+        "a": "The first time you use an AI feature, the app asks. If you agree, the photos you choose, your goals and your food, sleep and training logs go through ASCND's server to Google's AI (Gemini). Your name and email are not sent. Turn it off anytime: Settings → AI data."
       },
       {
         "q": "Which languages does the app support?",
         "a": "English, Vietnamese and Spanish. The app follows your iPhone's language. To change it only for ASCND: iPhone Settings → ASCND → Language."
       }
-    ],
-    "statement": "Gains never go down when you take a break. Coming back is always progress, never a reset.",
-    "scrollHint": "Scroll",
-    "stepLabel": "Step"
+    ]
   },
   "privacy": {
     "title": "Privacy Policy",
@@ -200,12 +196,12 @@
         "Today tells you what matters now: the session, the meals, the sleep."
       ],
       [
-        "AI only where it helps",
-        "The app works without AI. Koa Coach is there when you have a question."
+        "AI only with your say-so",
+        "Most of the app works without AI. AI features ask before anything is sent."
       ],
       [
         "Your data is yours",
-        "No ads, no selling data, no tracking. Delete everything from Settings."
+        "No ads, no selling data, no tracking across other apps. Delete everything from Settings."
       ]
     ],
     "statusTitle": "Status",
@@ -240,99 +236,110 @@
     "signedInNote": "Signed in? You can also change your password in the app: Settings → Change password."
   },
   "home": {
-    "title": "Show up. Koa grows.",
-    "lead": "A training app with a buddy. Every session you log makes Koa stronger, and the habit easier.",
-    "soon": "Coming soon to the App Store",
-    "how": "See how it works",
-    "storyTitle": "How it works",
-    "steps": [
-      [
-        "One plan for today",
-        "Today shows what matters now: the session, the meals, the sleep. No dashboard to decode."
-      ],
-      [
-        "Log in seconds",
-        "Tap + or just tell Koa: “pho for lunch, two glasses of water”. Koa fills it in; you check and save."
-      ],
-      [
-        "Koa grows with every session",
-        "Each session earns Gains. Koa climbs six ranks, from Newbie to Mass Monster, and never drops a rank when you take a break."
-      ],
-      [
-        "Progress at a glance",
-        "The ASCND “A” shows six parts of your week: training, steps, nutrition, sleep, recovery and body. Tap one to see why."
-      ]
+    "title": [
+      "Show up.",
+      "Get strong."
     ],
-    "zoom": "Ask Koa anything about training, food and recovery.",
-    "zoomNote": "Koa Coach is AI and can be wrong. It is not medical advice.",
-    "finalTitle": "Coming soon.",
-    "finalBody": "ASCND is in development for iPhone, in English, Vietnamese and Spanish.",
-    "gains": "Gains",
-    "phrases": [
-      "You don't need to be perfect.",
-      "You just need to show up.",
-      "Koa does the rest."
+    "lead": "Know what to lift today, keep every set, and see yourself get stronger.",
+    "soon": "Coming to the App Store for iPhone and iPad",
+    "beats": [
+      "No need to be perfect.",
+      "Just be there."
     ],
-    "moodEyebrow": "Koa reads your day",
-    "moodTitle": "Koa's face is your day.",
-    "moodLead": "On Today, Koa's expression follows what you actually did. It never scolds. Tap to see.",
-    "moods": [
-      [
-        "Ate",
-        "You logged a meal: Koa grins."
-      ],
-      [
-        "Trained",
-        "You trained today: Koa looks proud."
-      ],
-      [
-        "Lifting",
-        "Logging a workout: Koa curls along."
-      ],
-      [
-        "All done",
-        "Everything for today is done: Koa is overjoyed."
-      ],
-      [
-        "Slept well",
-        "A morning after a full night: Koa is fresh, in a beanie."
-      ],
-      [
-        "Short sleep",
-        "Short sleep, or no meal by midday: Koa sits and rests. No blame."
-      ]
-    ],
-    "rankCaption": "Gains",
-    "day": {
-      "eyebrow": "A day with Koa",
-      "title": "Eat, train, sleep. Koa is with you all day.",
-      "items": [
+    "move": {
+      "title": "Form comes first.",
+      "body": "Weight can wait. Drag to see a shoulder press from every side.",
+      "hint": "Drag to turn",
+      "alt": "3D figure doing a dumbbell shoulder press, with the shoulders and triceps lit in orange"
+    },
+    "today": {
+      "label": "A day with ASCND",
+      "steps": [
         [
-          "Eat",
-          "Snap a photo, scan a barcode or just say it. Koa counts the calories and protein."
+          "Plan",
+          "Open it. Know what to lift.",
+          "Today's session is already set. Sore or short on time? There's another option."
         ],
         [
-          "Drink",
-          "One tap per glass, with reminders if you want them."
+          "Lift",
+          "Forget the numbers.",
+          "The weight and reps from last time are already filled in. You just lift."
         ],
         [
-          "Train",
-          "A weekly plan, every set logged, new records celebrated."
+          "Rest",
+          "Set done. Breathe.",
+          "One tap and the rest timer starts."
         ],
         [
-          "Sleep",
-          "Sleep from Apple Health or logged by hand. Rest well, and Koa wakes up fresh."
-        ],
-        [
-          "Track",
-          "The “A” puts six parts of your week in one glance."
+          "Progress",
+          "See yourself get stronger.",
+          "Every lift, against your first session in the last 90 days."
         ]
+      ],
+      "alts": [
+        "ASCND Today screen: Full Body A session and the start button",
+        "ASCND workout screen: Squat, 80 kg, 5 reps",
+        "ASCND rest screen: Koa breathing while the timer counts down",
+        "ASCND Progress screen: strength per lift compared with the first session"
       ]
     },
-    "coach": {
-      "label": "An example question",
-      "q": "My legs are sore after leg day. What should I do?",
-      "a": "Soreness for a day or two after a new workout is normal. Walk lightly, drink enough water and sleep well. If there is sharp pain or swelling, rest and see a doctor."
-    }
+    "koa": {
+      "title": "Koa lifts too.",
+      "body": "When you train, Koa gets stronger too. When you take a few days off, Koa is still there.",
+      "alt": "Koa squatting with a barbell"
+    },
+    "end": {
+      "title": [
+        "See you",
+        "next session."
+      ],
+      "body": "ASCND is being finished in English, Vietnamese and Spanish."
+    },
+    "trust": {
+      "title": "Your health data is your business.",
+      "items": [
+        [
+          "No ads, no selling data",
+          "And no tracking you across other apps or websites."
+        ],
+        [
+          "Apple Health is read-only",
+          "Only what you allow. ASCND never writes to it."
+        ],
+        [
+          "AI has to ask first",
+          "Nothing is sent until you agree. Change your mind anytime in Settings."
+        ],
+        [
+          "Take it with you, or delete it all",
+          "Download a copy of your data, or delete your account in the app."
+        ]
+      ],
+      "link": "Read the Privacy Policy",
+      "alt": "The in-app request: Turn on AI features? Agree or Not now"
+    },
+    "speak": {
+      "title": "It speaks your language.",
+      "body": "The whole app, from every button to what Koa says. Tap a phone to switch this page."
+    },
+    "facts": [
+      [
+        "When to add weight",
+        "Suggested from the sessions you logged, not from guesswork."
+      ],
+      [
+        "Rest costs you nothing",
+        "Busy or ill for a few days? Your progress stays where it is."
+      ],
+      [
+        "No signal? No problem.",
+        "Sets are kept on your phone and sync when you're back online."
+      ]
+    ]
+  },
+  "notFound": {
+    "title": "Koa can't find this page.",
+    "lead": "The address may have changed.",
+    "button": "Back to home"
   }
 }

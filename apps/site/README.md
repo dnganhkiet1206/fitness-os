@@ -6,7 +6,7 @@ Site tĩnh cho những gì App Store và luồng tài khoản cần (#527, 23/10
 |---|---|---|
 | Chính sách quyền riêng tư | `/privacy/` · `/vi/privacy/` · `/es/privacy/` | App Store Connect bắt buộc (`TESTFLIGHT-CHECKLIST.md` bước 3–4) |
 | Điều khoản sử dụng | `/terms/` … | Đi cùng chính sách; gồm miễn trừ sức khoẻ |
-| Landing (trang gốc) | `/` · `/vi/` · `/es/` | Giới thiệu sản phẩm, cuộn kiểu trang Apple |
+| Landing (trang gốc) | `/` · `/vi/` · `/es/` | Giới thiệu thương hiệu: một rep squat trong studio tối, app trên iPhone, Koa gánh tạ |
 | Trợ giúp | `/help/` … | Support URL của App Store |
 | Đặt lại mật khẩu | `/reset-password/` … | Link "Quên mật khẩu?" dùng được cả khi không mở trên iPhone có app |
 | Xoá tài khoản | `/delete-account/` … | Apple yêu cầu lối xoá tài khoản xem được từ ngoài app |
@@ -17,12 +17,13 @@ Site tĩnh cho những gì App Store và luồng tài khoản cần (#527, 23/10
 ```sh
 node apps/site/build.mjs                              # ra apps/site/dist (không cần npm install)
 SITE_URL=http://localhost:4321 node apps/site/build.mjs && python3 -m http.server 4321 --directory apps/site/dist
+node apps/site/tools/check.mjs                        # link, ảnh, CSP, ba thứ tiếng; chạy trong cổng native/tools/check.mjs
 ```
 
 Nguồn dữ liệu — **một nguồn duy nhất cho mỗi thứ**:
 - Văn bản pháp lý: `apps/ios/ASCND/Resources/legal-content.json` (đúng bản app hiện ở Cài đặt → Chính sách & Pháp lý). Sửa luật ở RN `legal-content.ts` rồi chạy `apps/ios/tools/legal-content/gen.mjs`; web tự theo.
 - Supabase host + key publishable: `apps/ios/Config/Backend.xcconfig`.
-- Koa 3D (ảnh của Kiệt, 23/10): `src/img/koa3d/` — tách nền bằng Vision của macOS (`VNGenerateForegroundInstanceMaskRequest`), mỗi tư thế cắt từ tấm 12 tư thế. Tấm gốc chỉ 1024 px nên ảnh tư thế ~300 px: chỉ dùng ở cỡ nhỏ.
+- Logo: đọc từ mã nguồn `ASCNDCore` lúc dựng (`RoomLook.logo`).
 - Chữ riêng của site: `content/{en,vi,es}.json`. Tên miền, email hỗ trợ, tên đơn vị vận hành: `site.config.json`.
 
 ## Đổi tên miền
@@ -62,7 +63,24 @@ Chưa đổi mẫu email thì link vẫn mang `?code=` → trang hiện "Mở li
 | `error_code=otp_expired` … | "Link đã hết hạn" + cách xin link mới |
 | không có gì | Hướng dẫn "Quên mật khẩu?" trong app (cũng là bản không JS) |
 
-Bảo mật trang: không tải gì từ bên thứ ba, CSP chỉ cho nói chuyện với Supabase, `Referrer-Policy: no-referrer`, `noindex`, token bị gỡ khỏi thanh địa chỉ ngay khi đọc (giữ trong `sessionStorage` của tab để đổi ngôn ngữ không mất link).
+Trang này thêm: `Referrer-Policy: no-referrer`, `noindex`, `no-store`; token bị gỡ khỏi thanh địa chỉ ngay khi đọc (giữ trong `sessionStorage` của tab để đổi ngôn ngữ không mất link).
+
+## Bảo mật
+
+- **CSP ở mọi trang** (`csp()` trong `build.mjs`): `default-src 'none'`, script / style / ảnh / font chỉ từ chính trang, không viết liền. `connect-src 'none'`, trừ trang đặt lại mật khẩu được gọi Supabase.
+- **`_headers`** (Cloudflare Pages đọc): HSTS, `nosniff`, chặn nhúng khung, `Permissions-Policy`, COOP / CORP. GitHub Pages và Vercel bỏ qua tệp này, nên Cloudflare Pages là lựa chọn an toàn hơn.
+- Không cookie, không đo lường, không thu email, không tải gì từ bên thứ ba. `localStorage` chỉ giữ ngôn ngữ đã chọn.
+- Chưa làm được: `/.well-known/security.txt` (cần email), `apple-app-site-association` (cần Team ID).
+
+## Yêu cầu của Apple mà trang này lo
+
+| Điều | Ở đâu |
+|---|---|
+| 5.1.1(i) chính sách quyền riêng tư: thu gì, ai xử lý, giữ bao lâu, rút lại đồng ý | `/privacy/` |
+| 5.1.2(i) nói rõ dữ liệu gửi cho AI bên thứ ba | `/privacy/#data-ai`, Trợ giúp |
+| 5.1.1(v) xoá tài khoản | `/delete-account/` |
+| 1.5 cách liên hệ | `/help/#contact` (**chờ `supportEmail`**) |
+| 2.3 quảng cáo đúng những gì app có | `tools/check.mjs` chặn nhắc tính năng đang ẩn |
 
 ## Trước khi bỏ chữ "Bản nháp"
 
@@ -70,9 +88,30 @@ Bảo mật trang: không tải gì từ bên thứ ba, CSP chỉ cho nói chuy�
 - [ ] `supportEmail` và `operatorName` trong `site.config.json` (đang trống → trang hiện ô "chưa đặt").
 - [ ] `draft: false`.
 
+## Trang chủ chuyển động thế nào
+
+- Mỗi cảnh là một chuỗi ảnh quay sẵn, vẽ lên canvas theo vị trí cuộn (`src/site.js`). Tải thưa trước rồi lấp dần, nên mạng chậm vẫn cuộn được.
+- Màn hình trên iPhone là ảnh chụp app thật, ghép vào đúng bốn góc của kính ở từng khung (`film/phone/quad.json`), nằm dưới lớp phản chiếu. Đổi ngôn ngữ chỉ đổi ảnh màn hình, không phải quay lại.
+- Cuộn chuột mượt bằng [Lenis](https://github.com/darkroomengineering/lenis) 1.3.32 (MIT, `src/vendor/`, chép vào repo nên không tải gì từ ngoài). Màn cảm ứng cuộn như thường. Không dùng GSAP: giấy phép của nó không phải mã nguồn mở.
+- Đổi ngôn ngữ (nút trên đầu trang hay ba chiếc máy ở phần "Nói tiếng của bạn") thì ở nguyên chỗ đang đọc.
+- Bật Giảm chuyển động, hay không có JavaScript: trang hiện ảnh tĩnh, đủ nội dung.
+
+## Cái gì lên trang, cái gì không
+
+Trang chủ chỉ nói về tập luyện, tiến bộ và Koa (Kiệt 27/12/2026: không đưa toàn bộ app lên).
+
+| Lên trang | Không lên trang | Vì sao |
+|---|---|---|
+| Kế hoạch hôm nay, ghi set, nghỉ, tiến bộ | Bữa ăn, giấc ngủ, nước, cân nặng | Phần hỗ trợ; để người dùng tự gặp trong app |
+| Gợi ý tăng tạ, nghỉ không mất tiến bộ, ghi khi mất mạng | Chụp món, đo mỡ, tóm tắt tuần bằng AI | Có giới hạn theo gói; Apple 2.3.2 đòi ghi rõ phần phải mua, mà gói chưa chốt |
+| Koa gánh tạ | Xu, nhiệm vụ, cửa hàng, phòng Koa | Nhìn giống game |
+| Ba thứ tiếng, quyền riêng tư | Apple Watch, Live Activity, push | Chưa kiểm trên máy thật |
+| | Trình xem 3D, Koa Coach, Cộng đồng | Chỉ có ở bản Debug, hoặc đang ẩn |
+
 ## Ảnh
 
-- **Màn hình app** (`src/img/app/{vi,en,es}-{today,nutrition,progress}.jpg`): chụp thật trên simulator bằng tài khoản test, mỗi ngôn ngữ một bộ, đặt trong khung iPhone vẽ bằng CSS. Chụp lại khi giao diện app đổi: `apps/site/tools/capture-app-screens.sh`. Chữ viết tắt tên tài khoản ở màn Hôm nay được làm mờ.
-- **Koa sống** (mở đầu mọi trang, câu tuyên ngôn, "Koa lớn lên", "Koa hiểu ngày của bạn", phần kết): SVG dựng lúc build từ **chính cảnh app vẽ** (`KoaWardrobeData.swift`) bằng `tools/koa-svg.mjs`: cờ biểu cảm / tư thế / vóc dáng tính như `KoaFlags` + `KoaRender.rankFlags`, hoạt ảnh gốc (chớp mắt, thở, tai, tim, hơi nóng…) ra `assets/koa.css`. Không vẽ lại: đổi tranh Koa trong app thì build lại là web theo. Nét mặt ở phần "Koa hiểu ngày của bạn" theo đúng `KoaMood` + `KoaEmotion.states`.
-- **Tranh cảnh** (`scene-*.jpg`, `icon.png`): lấy từ app (`Assets.xcassets`), không phải ảnh stock. Koa là tranh của Kiệt: không vẽ lại khi chưa có mock được duyệt.
-- **Sáu hạng** (landing): tên, màu theo `MascotRules.ranks`, mốc theo `KoaGains.thresholds`. Đổi hạng trong app thì sửa `ranks` trong `build.mjs`.
+- **Cảnh tập và iPhone** (`src/img/film/{wide,tall,turn,phone}/`): quay bằng Blender từ Motion Kit của ASCND; quay lại bằng `apps/site/tools/render-film.sh [wide|tall|turn|phone]`. Bản xem 3D trong app chỉ có ở bản Debug, nên lời trên trang **không** được hứa tính năng đó.
+- **Koa** (`src/img/film/koa/`, `src/img/scene/koa-bedtime.webp`): xuất thẳng từ `ASCNDCore`, không vẽ lại; đổi Koa trong app thì chạy `apps/site/tools/export-koa.sh`.
+- **Màn hình app** (`src/img/app/{vi,en,es}-{plan,set,done,gains,consent}.webp`): chụp thật trên simulator bằng backend giả, giao diện tối; chụp lại bằng `apps/site/tools/capture-app-screens.sh <UDID>`. Nút "3D" (chỉ có ở bản Debug) được xoá khỏi ảnh.
+- **Ảnh khi chia sẻ link** (`src/img/og.jpg`, 1200 × 630): chụp phần mở đầu của trang tiếng Anh.
+- **Chữ:** Mona Sans (giấy phép OFL, `src/font/OFL.txt`), bản rút gọn có đủ dấu tiếng Việt, đặt ngay trên trang.

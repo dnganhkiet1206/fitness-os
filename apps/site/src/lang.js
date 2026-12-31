@@ -17,10 +17,22 @@
     }
   }
 
+  document.documentElement.classList.add('js');
+  if (!matchMedia('(prefers-reduced-motion: reduce)').matches) document.documentElement.classList.add('moves');
+
+  // Đổi ngôn ngữ thì ở nguyên chỗ đang đọc.
+  document.addEventListener('DOMContentLoaded', function () {
+    try {
+      var at = sessionStorage.getItem('ascnd-at');
+      sessionStorage.removeItem('ascnd-at');
+      if (+at > 0) scrollTo(0, at * document.documentElement.scrollHeight);
+    } catch (err) {}
+  });
+
   document.addEventListener('click', function (e) {
     var a = e.target.closest && e.target.closest('a[data-lang]');
     if (!a) return;
     // Trang đặt lại mật khẩu giữ token trong sessionStorage (reset.js), nên đổi ngôn ngữ không mất link.
-    try { localStorage.setItem('ascnd-lang', a.getAttribute('data-lang')); } catch (err) {}
+    try { localStorage.setItem('ascnd-lang', a.getAttribute('data-lang')); sessionStorage.setItem('ascnd-at', String(scrollY / document.documentElement.scrollHeight)); } catch (err) {}
   });
 })();
