@@ -199,12 +199,33 @@ struct KoaRoomGlass: ViewModifier {
 
 /// Koa needs a hand (something broke, the room is dusty): one short line above the dock that opens the quest sheet,
 /// where the full card is.
+///
+/// `compact`: chỉ còn biểu tượng trong một nút tròn, đứng cạnh viên nhiệm vụ khi thanh dưới đã gập; VoiceOver vẫn đọc đủ câu.
 struct KoaRoomAlert: View {
   let symbol: String
   let text: String
+  var compact = false
   let open: () -> Void
 
   var body: some View {
+    if compact {
+      Button(action: open) {
+        Image(systemName: symbol)
+          .font(.system(size: 16, weight: .bold))
+          .foregroundStyle(DS.Color.readinessYellowGraphic.swiftUI)
+          .frame(width: 48, height: 48)
+          .contentShape(Circle())
+      }
+      .buttonStyle(TodayPressStyle())
+      .modifier(KoaRoomGlass(radius: 24))
+      .accessibilityLabel(Text(verbatim: text))
+      .accessibilityIdentifier("koa.room.alert")
+    } else {
+      full
+    }
+  }
+
+  private var full: some View {
     Button(action: open) {
       HStack(spacing: 8) {
         Image(systemName: symbol).font(.system(size: 14, weight: .bold)).foregroundStyle(DS.Color.readinessYellowGraphic.swiftUI)

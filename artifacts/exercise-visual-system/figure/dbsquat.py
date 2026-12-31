@@ -26,7 +26,7 @@ def body(i, stance=STANCE, toes=TOES, ahead=0.):
     for n in a:
         if n.startswith(ARMS): continue
         m = a[n] + (b[n] - a[n]) * (j - k); u, _, v = np.linalg.svd(m[:3, :3]); m[:3, :3] = u @ v; M[n] = m
-    toe = np.radians(toes); deep = np.clip((TALL - pt(M['pelvis'], J['hip'])[2]) / .25, 0, 1); hj = pt(M['pelvis'], J['hip']); hj = A([0, hj[1], hj[2]]); chest = M['spine_03']
+    toe = np.radians(toes); deep = np.clip((TALL - pt(M['pelvis'], J['hip'])[2]) / .16, 0, 1); hj = pt(M['pelvis'], J['hip']); hj = A([0, hj[1], hj[2]]); chest = M['spine_03']
     def turned(g): R = about(X, g); T = np.eye(4); T[:3, :3] = R; T[:3, 3] = hj - R @ hj; return T
     sh = lambda g: pt(turned(g) @ chest, J['shoulder'])[1]
     g = solve(lambda g: REST + (FOOT - .01 - ahead - REST) * smooth(deep) - sh(g), -40, 25); T = turned(g)

@@ -8,10 +8,11 @@ from dbsquat import legs
 
 STANCE, TOES, GRIP = .355, 40, .175                       # ankle from the middle; toes out, degrees; hand from the middle
 LEAN = 51                                                 # trunk forward on the floor, degrees; the knee bend follows from the length of the arms
+SIT = .06                                                 # hips a little further back while the bar passes the knees, so that the knees leave its way
 SOFT = .996                                               # arms straight, not locked
 KEYS = (list(range(100, -1, -10)),)                       # the skin is worked out from standing down to the floor
 timeline = rep(1.6, .4, 2.0, .6, ('bottom', 'up', 'top', 'down'))
-toe = A([np.sin(np.radians(TOES)), -np.cos(np.radians(TOES)), 0]); ANKLE = A([STANCE, J['ankle'][1], J['ankle'][2]]); MID = ANKLE[1] - .080 * np.cos(np.radians(TOES)); FEET = ANKLE[1] - .055 * np.cos(np.radians(TOES))
+toe = A([np.sin(np.radians(TOES)), -np.cos(np.radians(TOES)), 0]); ANKLE = A([STANCE, J['ankle'][1], J['ankle'][2]]); MID = ANKLE[1] - .095; FEET = ANKLE[1] - .055 * np.cos(np.radians(TOES))
 _v = J['knee'] - J['hip'], J['ankle'] - J['knee']; OWN = np.degrees(np.arccos(U(_v[0]) @ U(_v[1])))
 
 
@@ -48,14 +49,15 @@ for _ in range(6): _c = hang(0, 0, _l)[2]; _l = ANKLE[1] - _c[1]
 TOP, LOAD = _c[2], _l
 
 
-def lean(h): return LEAN * (1 - ((h - PLATE) / (TOP - PLATE)) ** 1.9)      # the trunk rises from the start, a little more towards the end
+def lean(h): return LEAN * (1 - ((h - PLATE) / (TOP - PLATE)) ** 3.2)      # the knees open first and the trunk holds its angle; the hips come through once the bar has passed the knees
 
 
 def pose(u):
     h = PLATE + (TOP - PLATE) * u; p = lean(h); load = LOAD
     if u >= 1: M, s, c = hang(0, 0, load)
     else:
-        for _ in range(4): k = solve(lambda q: h - hang(p, q, load)[2][2], 0, 115); M, s, c = hang(p, k, load); load = ANKLE[1] - c[1]
+        sit = SIT * np.sin(np.pi * u)
+        for _ in range(4): k = solve(lambda q: h - hang(p, q, load + sit)[2][2], 0, 115); M, s, c = hang(p, k, load + sit); load = ANKLE[1] - c[1]
     hd, palm = hands(c, s); up, fore, hd = reach(M, c, -X, palm, A([.55, .8, 0])); r = arm(M, up, fore, palm, A([.2, -1., 0]), hd); return (M, A([0, r[0][1], r[0][2]]), r)
 
 
