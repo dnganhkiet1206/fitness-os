@@ -158,7 +158,7 @@ struct EquipmentProfileSheet: View {
   private var profile: EquipmentProfile { book.profile }
 
   var body: some View {
-    NavigationStack {
+    PageStack {
       PaperList {
         Section {
           Text(String(localized: "eqp.subtitle"))
@@ -193,11 +193,7 @@ struct EquipmentProfileSheet: View {
       .navigationTitle(Text("eqp.title"))
       .ascndPage()
       .navigationBarTitleDisplayMode(.inline)
-      .toolbar {
-        ToolbarItem(placement: .confirmationAction) {
-          Button(String(localized: "eqp.done")) { close() }
-        }
-      }
+      .cardClose(String(localized: "eqp.done"), placement: .confirmationAction) { close() }
       .dsHaptic(.selection, trigger: profile)
     }
     .pageSheet()

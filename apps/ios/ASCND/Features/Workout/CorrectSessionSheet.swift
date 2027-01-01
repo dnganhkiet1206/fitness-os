@@ -21,7 +21,7 @@ struct CorrectSessionSheet: View {
   private var sets: [SessionDetail.SetLine] { detail.exercises.flatMap(\.sets) }
 
   var body: some View {
-    NavigationStack {
+    PageStack {
       ScrollView {
         VStack(alignment: .leading, spacing: DS.Spacing.md) {
           Text("sd.correct.hint")
@@ -39,11 +39,7 @@ struct CorrectSessionSheet: View {
       .navigationTitle(Text("sd.correct.title"))
       .ascndPage()
       .navigationBarTitleDisplayMode(.inline)
-      .toolbar {
-        ToolbarItem(placement: .topBarLeading) {
-          Button(String(localized: "common.cancel")) { UnsavedInput.close(dirty: changed) { dismiss() } }
-        }
-      }
+      .cardClose(String(localized: "common.cancel"), dirty: changed) { UnsavedInput.close(dirty: changed) { dismiss() } }
     }
     .pageSheet()
     .keepsUnsaved(changed)

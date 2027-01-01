@@ -100,6 +100,7 @@ struct TodayExtras<Plan: View>: View {
   @State private var paid = false
   @State private var showsAwards = false
   @State private var showsReadiness = false
+  @State private var sleepFromReadiness = false
   @Environment(DeepLinkInbox.self) private var links: DeepLinkInbox?
   /// Chuyển cảnh zoom: màn con phóng ra từ dòng / Koa vừa chạm.
   @Namespace private var zoom
@@ -426,7 +427,7 @@ struct TodayExtras<Plan: View>: View {
     }
     .sheet(isPresented: $showsReadiness) {
       if let readiness {
-        NavigationStack {
+        PageStack {
           ScrollView {
             ReadinessCardView(
               book: readiness, lang: services.preferences.lang,
@@ -438,16 +439,12 @@ struct TodayExtras<Plan: View>: View {
                 showsReadiness = false
                 showsTraining = true
               },
-              onLogSleep: {
-                showsReadiness = false
-                logging = .sleep
-              })
+              onLogSleep: { sleepFromReadiness = true })
           }
           .ascndPage()
-          .toolbar {
-            ToolbarItem(placement: .cancellationAction) {
-              Button(String(localized: "common.close")) { showsReadiness = false }
-            }
+          .cardClose(String(localized: "common.close")) { showsReadiness = false }
+          .card(isPresented: $sleepFromReadiness, onDismiss: { Task { await reloadDay() } }) {
+            LogSleepView(makeLogger: { services.makeSleepLogger(userId: userId) }).cardWithoutBar()
           }
         }
         .fittedPageSheet()

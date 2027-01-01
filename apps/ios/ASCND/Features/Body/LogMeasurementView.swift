@@ -48,7 +48,7 @@ struct LogMeasurementView: View {
   }
 
   var body: some View {
-    NavigationStack {
+    PageStack {
       ScrollView {
         VStack(alignment: .leading, spacing: DS.Spacing.md) {
           FormGroup {
@@ -90,11 +90,7 @@ struct LogMeasurementView: View {
       }
       .navigationTitle(Text("measureLog.title"))
       .navigationBarTitleDisplayMode(.inline)
-      .toolbar {
-        ToolbarItem(placement: .cancellationAction) {
-          Button(String(localized: "common.cancel")) { UnsavedInput.close(dirty: dirty) { dismiss() } }
-        }
-      }
+      .cardClose(String(localized: "common.cancel"), dirty: dirty) { UnsavedInput.close(dirty: dirty) { dismiss() } }
     }
     .keepsUnsaved(dirty)
     .task {

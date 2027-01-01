@@ -105,7 +105,7 @@ private final class AIConsentHost: UIHostingController<AnyView> {
 
   override func viewDidDisappear(_ animated: Bool) {
     super.viewDidDisappear(animated)
-    // Trang Chính sách mở chồng lên thì tấm này chỉ bị che, chưa đóng.
+    // Màn khác mở chồng lên thì tấm này chỉ bị che, chưa đóng.
     guard presentedViewController == nil else { return }
     onClosed?()
     onClosed = nil
@@ -120,7 +120,7 @@ struct AIConsentSheet: View {
   var onHeight: (CGFloat) -> Void = { _ in }
 
   @State private var details = false
-  @State private var legal = false
+  @Environment(\.openURL) private var openURL
   @State private var contentHeight: CGFloat = 0
   @State private var buttonsHeight: CGFloat = 0
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -139,7 +139,7 @@ struct AIConsentSheet: View {
         if details {
           AIDataSentList()
             .padding(.vertical, DS.Spacing.xs)
-          Button { legal = true } label: { Text("aiconsent.policy").underline() }
+          Button { if let url = SiteLink.privacy.url { openURL(url) } } label: { Text("aiconsent.policy").underline() }
             .buttonStyle(TapTargetStyle())
             .font(DS.TextStyle.footnote.weight(.semibold))
         } else {
@@ -183,17 +183,6 @@ struct AIConsentSheet: View {
       }
     }
     .background(SheetSurface.short)
-    .sheet(isPresented: $legal) {
-      NavigationStack {
-        LegalDocumentView(content: LegalContent.load(AppPreferences.Lang(rawValue: AppServices.appLang) ?? .en), tabs: [.privacy, .data])
-          .toolbar {
-            ToolbarItem(placement: .cancellationAction) {
-              Button(String(localized: "common.close")) { legal = false }
-            }
-          }
-      }
-      .pageSheet()
-    }
   }
 
   private func report() {

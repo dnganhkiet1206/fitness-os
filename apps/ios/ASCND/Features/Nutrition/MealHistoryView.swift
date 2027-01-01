@@ -23,9 +23,6 @@ struct MealHistoryScreen: View {
     }
     .navigationTitle(String(localized: "diary.title"))
     .navigationBarTitleDisplayMode(.large)
-    .navigationDestination(for: DiaryDayRoute.self) { route in
-      DiaryDayScreen(userId: route.userId, date: route.date)
-    }
     .task {
       if book == nil { book = services.makeMealHistory(userId: userId) }
     }
@@ -44,6 +41,7 @@ struct MealHistoryView: View {
   @State private var expanded: Set<LocalDate> = []
   /// Ngày đang ghi bù (sheet ghi bữa).
   @State private var backfilling: Backfill?
+  @State private var editingDay: DiaryDayRoute?
   struct Backfill: Identifiable {
     let date: LocalDate
     var id: LocalDate { date }
@@ -85,7 +83,8 @@ struct MealHistoryView: View {
     .refreshable { await book.load() }
     // Mỗi lần trang hiện lại (quay về từ màn sửa ngày) thì đọc lại.
     .onAppear { Task { await book.load() } }
-    .sheet(item: $backfilling) { b in
+    .pushes($editingDay) { DiaryDayScreen(userId: $0.userId, date: $0.date) }
+    .card(item: $backfilling) { b in
       LogMealView(userId: book.userId, date: b.date, start: .search) {
         Task { await book.load() }
       }
@@ -219,7 +218,7 @@ struct MealHistoryView: View {
             .font(DS.TextStyle.caption.monospacedDigit())
             .foregroundStyle(DS.Color.mutedForeground.swiftUI)
           ForEach(day.meals) { meal in mealRow(meal) }
-          NavigationLink(value: DiaryDayRoute(userId: book.userId, date: day.date)) {
+          Button { editingDay = DiaryDayRoute(userId: book.userId, date: day.date) } label: {
             HStack(spacing: 6) {
               Image(systemName: "square.and.pencil").accessibilityHidden(true)
               Text(String(localized: "diary.history.edit"))

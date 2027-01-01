@@ -10,6 +10,10 @@
 ASCND_SUPABASE_HOST = guqmbqtgxqleuwajvwvg.supabase.co
 ASCND_SUPABASE_KEY = sb_publishable_HU-mMPAU34iCDOHOukYPWA_XY_Vh9nX
 
+// Trang web (`apps/site`), Kiệt 01/01/2027: đổi mật khẩu, chính sách, giấy phép và trợ giúp CHỈ có trên web,
+// nên không được để trống. Bỏ "https://", được có đường con. Trùng `siteUrl` trong apps/site/site.config.json.
+ASCND_SITE_HOST = dnganhkiet1206.github.io/fitness-os
+
 // Đo lường (15/10, Sentry + PostHog) — TRỐNG = tắt hẳn, không SDK nào khởi động.
 // Điền ở Backend.local.xcconfig (không commit), KHÔNG ở đây. Bỏ "https://" như
 // host Supabase (// là chú thích trong .xcconfig):

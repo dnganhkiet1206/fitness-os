@@ -110,7 +110,7 @@ struct ExerciseGuideView: View {
   private static var accent: Color { WorkoutsHomeView.accent }
 
   var body: some View {
-    NavigationStack {
+    PageStack {
       ScrollView {
         VStack(alignment: .leading, spacing: DS.Spacing.lg) {
           if shown, media.hasMedia {
@@ -137,10 +137,8 @@ struct ExerciseGuideView: View {
             }
           }
         }
-        ToolbarItem(placement: .cancellationAction) {
-          Button(String(localized: "common.close")) { dismiss() }
-        }
       }
+      .cardClose(String(localized: "common.close")) { dismiss() }
       .safeAreaInset(edge: .bottom) {
         // Không có hướng dẫn thì không có gì để "Đã hiểu": nút Đóng là đủ.
         if let g, g.hasContent || media.hasMedia {

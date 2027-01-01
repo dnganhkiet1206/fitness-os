@@ -43,7 +43,7 @@ struct EditProfileView: View {
   }
 
   var body: some View {
-    NavigationStack {
+    PageStack {
       PaperForm {
         identity
         measurements
@@ -56,11 +56,7 @@ struct EditProfileView: View {
       .navigationTitle(Text(String(localized: "ep.title")))
       .ascndPage()
       .navigationBarTitleDisplayMode(.inline)
-      .toolbar {
-        ToolbarItem(placement: .cancellationAction) {
-          Button(String(localized: "common.cancel")) { UnsavedInput.close(dirty: edited && !saved) { dismiss() } }
-        }
-      }
+      .cardClose(String(localized: "common.cancel"), dirty: edited && !saved) { UnsavedInput.close(dirty: edited && !saved) { dismiss() } }
       .formBar {
         DSButton(String(localized: saved ? "ep.saved" : "common.save")) { Task { await save() } }
           .disabled(book.saving || saved || form.statsBad || !form.badTargets.isEmpty || dobTooYoung)

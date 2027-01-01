@@ -124,7 +124,7 @@ struct WorkoutsTab: View {
         .linksOverWorkout(services)
         .sheet(isPresented: $showsHistory) {
           if let history = flow.history {
-            NavigationStack {
+            PageStack {
               WorkoutHistoryView(book: history)
                 // Nút Đóng (04/12): mở từ trong buổi tập thì trước chỉ có kéo xuống để đóng.
                 .toolbar {
@@ -260,7 +260,7 @@ private struct MyProfileSheet: View {
   @Environment(\.dismiss) private var dismiss
 
   var body: some View {
-    NavigationStack {
+    PageStack {
       CommunityUserScreen(targetId: userId, statusScrim: false)
         // Cuộn lên thì thanh Đóng / bánh răng nhoè như mọi màn khác; trước: nút "Tạo hồ sơ cộng đồng" trượt
         // dưới thanh thành dải xám đậm (audit UI 18/12).
@@ -289,9 +289,7 @@ struct SettingsSheet: View {
       onThemeChange: { code in
         if let t = AppPreferences.Theme(rawValue: code) { services.preferences.setTheme(t) }
       },
-      makePasswordChange: { PasswordChangeController(session: services.session) },
       makePurchase: { services.makePurchaseController() },
-      legalLang: services.preferences.lang,
       healthAvailable: services.health.isAvailable,
       healthSync: { () async throws(HealthSync.Failure) in
         guard case .signedIn(let s) = services.session.phase else { return }

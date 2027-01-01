@@ -310,17 +310,13 @@ struct DayMealsSection: View {
     // Trang mở khi ngày đã đọc xong: ghi số món làm mốc, để lần ghi đầu tiên cũng nháy ✓.
     .onAppear { if slotCounts == nil, case .ready = book.phase { flashNewMeals(book.phase) } }
     .task(id: book.userId) { shared = await services.sharedPostSourceIds(userId: book.userId) }
-    .sheet(item: $sharing) { req in
-      NavigationStack {
+    .card(item: $sharing) { req in
+      PageStack {
         CommunityShareRecipeScreen(mealId: req.mealId) {
           sharing = nil
           Task { shared = await services.sharedPostSourceIds(userId: book.userId) }
         }
-        .toolbar {
-          ToolbarItem(placement: .cancellationAction) {
-            Button(String(localized: "common.cancel")) { sharing = nil }
-          }
-        }
+        .cardClose(String(localized: "common.cancel")) { sharing = nil }
       }
       .fullSheet()
     }
@@ -336,7 +332,7 @@ struct DayMealsSection: View {
         }
       }
     }
-    .sheet(item: $logging) { req in
+    .card(item: $logging) { req in
       LogMealView(userId: book.userId, date: book.date, mealType: req.mealType) {
         Task {
           await book.load()

@@ -37,6 +37,7 @@ public struct WorkoutHistoryView: View {
   @Environment(WorkoutFlow.self) private var flow: WorkoutFlow?
   @State private var showsManualLog = false
   @State private var deleteFailed = false
+  @State private var session: SessionRoute?
   /// Lọc theo tên buổi (14/10). `nil` = mọi buổi.
   @State private var filter: String?
 
@@ -49,7 +50,7 @@ public struct WorkoutHistoryView: View {
       .navigationTitle(String(localized: "history.title"))
       // Gắn ở cấp trang, không ở hàng: hàng trôi khỏi màn (gập máy, xoay, đổi cỡ chữ) thì trang chi tiết đang sửa số
       // vẫn mở (22/12).
-      .navigationDestination(for: SessionRoute.self) { SessionDetailView(book: book, id: $0.id) }
+      .pushes($session) { SessionDetailView(book: book, id: $0.id) }
       .ascndPage()
       .loadTask { if !book.loaded { await book.load() } }
       .refreshable { await book.refresh() }
@@ -87,7 +88,7 @@ public struct WorkoutHistoryView: View {
           action: flow == nil ? nil : { showsManualLog = true })
           .padding(DS.Spacing.md)
       }
-        .sheet(isPresented: $showsManualLog) {
+        .card(isPresented: $showsManualLog) {
           if let flow { ManualLogView(flow: flow) }
         }
     } else {
@@ -275,7 +276,7 @@ public struct WorkoutHistoryView: View {
   private func row(_ e: HistoryEntry) -> some View {
     // Cả hàng: MỘT phần tử VoiceOver; xoá là hành động của hàng (vuốt / menu).
     // Chạm: chi tiết của buổi (SessionDetail, #527 Phase 2/8).
-    NavigationLink(value: SessionRoute(id: e.id)) {
+    PushRow { session = SessionRoute(id: e.id) } label: {
       AdaptiveRow(spacing: DS.Spacing.md, stackedSpacing: DS.Spacing.xs) {
         VStack(alignment: .leading, spacing: 4) {
           HStack(spacing: DS.Spacing.xs) {

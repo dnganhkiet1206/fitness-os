@@ -25,12 +25,13 @@ for (const file of pages) {
   if (!html.includes('http-equiv="Content-Security-Policy"')) say('thiếu CSP');
   const connect = html.match(/connect-src ([^;]+)/)?.[1];
   if (!name.includes('reset-password') && connect !== "'none'") say(`connect-src phải là 'none', đang là ${connect}`);
-  for (const [, , url] of html.matchAll(/\s(src|href)="([^"]+)"/g)) {
+  const licences = name.includes('licenses');
+  for (const [, attr, url] of html.matchAll(/\s(src|href)="([^"]+)"/g)) {
     if (/^(mailto:|ascnd:|#)/.test(url)) {
       if (url[0] === '#' && url.length > 1 && !html.includes(`id="${url.slice(1)}"`)) say(`neo chết ${url}`);
       continue;
     }
-    if (/^(https?:)?\/\//.test(url)) { if (!url.startsWith(origin)) say(`gọi ra ngoài ${url}`); continue; }
+    if (/^(https?:)?\/\//.test(url)) { if (!url.startsWith(origin) && !(licences && attr === 'href')) say(`gọi ra ngoài ${url}`); continue; }
     const [path, hash] = url.slice(base.length).split('#');
     const target = join(dist, path.endsWith('/') ? `${path}index.html` : path);
     if (!existsSync(target)) say(`link chết ${url}`);
@@ -53,7 +54,7 @@ for (const l of ['en', 'vi', 'es']) {
   const { home, help } = JSON.parse(text[l]);
   const hit = JSON.stringify({ home, help }).match(/Koa Coach|Hỏi Koa|Ask Koa|Pregunta a Koa|Cộng đồng|Community|Comunidad|Ghi hôm nay|Log today/i);
   if (hit) bad.push(`content/${l}.json nhắc tính năng đang ẩn: ${hit[0]}`);
-  for (const p of ['', 'help/', 'privacy/', 'terms/', 'delete-account/', 'reset-password/']) {
+  for (const p of ['', 'help/', 'privacy/', 'terms/', 'ai-data/', 'licenses/', 'delete-account/', 'reset-password/']) {
     if (!existsSync(join(dist, l === 'en' ? '' : l, p, 'index.html'))) bad.push(`thiếu trang ${l}/${p}`);
   }
 }

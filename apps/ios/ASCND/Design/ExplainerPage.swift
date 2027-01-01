@@ -10,7 +10,7 @@ struct ExplainerPage<Content: View>: View {
   @Environment(\.dismiss) private var dismiss
 
   var body: some View {
-    NavigationStack {
+    PageStack {
       ScrollView {
         VStack(alignment: .leading, spacing: DS.Spacing.md) {
           Text(verbatim: lede).font(DS.TextStyle.body)
@@ -23,11 +23,7 @@ struct ExplainerPage<Content: View>: View {
       .ascndPage()
       .navigationTitle(Text(verbatim: title))
       .navigationBarTitleDisplayMode(.inline)
-      .toolbar {
-        ToolbarItem(placement: .cancellationAction) {
-          Button(String(localized: "common.close")) { dismiss() }
-        }
-      }
+      .cardClose(String(localized: "common.close")) { dismiss() }
     }
     .fittedPageSheet()
   }

@@ -28,12 +28,10 @@ public struct SettingsView: View {
   var onThemeChange: (String) -> Void
   /// Dựng form đổi mật khẩu cho phiên đang mở (`settings.tsx:658`); `nil` khi
   /// không có phiên (preview, đã đăng xuất) — không hiện hàng.
-  var makePasswordChange: (@MainActor () -> PasswordChangeController)?
   /// Dựng controller màn paywall cho phiên đang mở (must-do #2, 17/11);
   /// `nil` khi không có phiên (preview, đã đăng xuất) — không hiện hàng Gói.
   var makePurchase: (@MainActor () -> PurchaseController?)?
   /// Ngôn ngữ của văn bản pháp lý (`settings.tsx:739`); `nil` thì không hiện hàng.
-  var legalLang: AppPreferences.Lang?
   /// Apple Health (15/10, audit toàn app: thẻ đồng bộ lặp ở Hôm nay và Trợ lý) —
   /// thẻ đầy đủ ở đây; các tab chỉ còn một dòng. `nil` → không hiện.
   var healthSync: (@MainActor () async throws(HealthSync.Failure) -> Void)?
@@ -62,8 +60,10 @@ public struct SettingsView: View {
   /// Bảng kiểm duyệt cho nhân viên (Kiệt 14/12: "phải vào tận trang cộng đồng mới có nút admin") —
   /// chỉ tạo khi `feedbackInbox` đã biết vai trò là admin / moderator; người thường không thêm lời gọi nào.
   @State private var moderation: ModerationBook?
-  @State private var passwordChanged = false
   @Environment(\.dismiss) private var dismiss
+  @Environment(\.openURL) private var openURL
+  @State private var reauthing = false
+  @State private var page: SettingsPage?
   /// Luồng xoá tài khoản (SEC-06) — state sống ở `AppServices`, không ở đây: trang này bị
   /// dựng lại khi hộp thoại hiện lên (xem `AccountDeletionFlow`).
   @State private var localDeletionFlow = AccountDeletionFlow()
@@ -117,15 +117,10 @@ public struct SettingsView: View {
           message: String(localized: "settings.delete.message"),
           confirm: String(localized: "settings.delete.confirm"),
           cancel: String(localized: "settings.cancel"),
-          // Xác nhận xong thì đăng nhập lại (SEC-06) rồi mới xoá. Tấm đăng nhập lại do
-          // UIKit trình bày (xem `DeleteReauthSheet.present`); không có `AppServices`
-          // (preview) thì không có phiên để hỏi, không có gì để xoá.
+          // Xác nhận xong thì sang trang đăng nhập lại (SEC-06) rồi mới xoá.
           action: {
             flow.result = nil
-            guard let services else { return }
-            DeleteReauthSheet.present(services: services) { code in
-              runDelete(appleAuthorizationCode: code)
-            }
+            reauthing = true
           })
       } label: {
         HStack(spacing: 6) {
@@ -164,7 +159,8 @@ public struct SettingsView: View {
 
   /// Version từ bundle — không hardcode.
   private var appVersion: String {
-    Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "—"
+    let info = Bundle.main.infoDictionary
+    return "ASCND \(info?["CFBundleShortVersionString"] as? String ?? "—") (\(info?["CFBundleVersion"] as? String ?? "—"))"
   }
 
   public init(
@@ -173,9 +169,7 @@ public struct SettingsView: View {
     language: String = "vi",
     theme: String = "system",
     onThemeChange: @escaping (String) -> Void = { _ in },
-    makePasswordChange: (@MainActor () -> PasswordChangeController)? = nil,
     makePurchase: (@MainActor () -> PurchaseController?)? = nil,
-    legalLang: AppPreferences.Lang? = nil,
     healthAvailable: Bool = false,
     healthSync: (@MainActor () async throws(HealthSync.Failure) -> Void)? = nil,
     healthConnected: (@MainActor () async -> Bool)? = nil,
@@ -188,9 +182,7 @@ public struct SettingsView: View {
     self.language = language
     self.theme = theme
     self.onThemeChange = onThemeChange
-    self.makePasswordChange = makePasswordChange
     self.makePurchase = makePurchase
-    self.legalLang = legalLang
     self.healthAvailable = healthAvailable
     self.healthSync = healthSync
     self.healthConnected = healthConnected
@@ -201,13 +193,13 @@ public struct SettingsView: View {
   }
 
   public var body: some View {
-    NavigationStack {
+    PageStack {
       PaperList {
         // Gói trả phí: thẻ thành viên ở đầu Cài đặt (05/12, Kiệt: hàng "Gói" chìm giữa danh
         // sách dễ bị bỏ quên). Chỉ khi đã đăng nhập và dựng được controller.
         if account != nil, let makePurchase, let controller = makePurchase(), controller.showsPlanEntry {
           Section {
-            PlanSettingsRow(controller: controller, legalLang: legalLang)
+            PlanSettingsRow(controller: controller)
               .listRowInsets(EdgeInsets())
               .listRowBackground(Color.clear)
           }
@@ -226,20 +218,15 @@ public struct SettingsView: View {
             Text(String(localized: "settings.notSignedIn"))
               .foregroundStyle(DS.Color.mutedForeground.swiftUI)
           }
-          // Đổi mật khẩu (`settings.tsx:658`, `nav.push('/change-password')`).
-          if account != nil, makePasswordChange != nil {
-            NavigationLink(value: SettingsPage.password) {
+          // Đổi mật khẩu nằm trên web (Kiệt 01/01).
+          if account != nil {
+            PushRow(web: true, action: { open(.password) }) {
               Label(String(localized: "settings.changePassword"), systemImage: "key")
             }
             .accessibilityIdentifier("settings.changePassword")
           }
         } header: {
           Text(String(localized: "settings.account"))
-        } footer: {
-          if passwordChanged {
-            Label(String(localized: "settings.passwordChanged"), systemImage: "checkmark.circle.fill")
-              .foregroundStyle(DS.Color.readinessGreen.swiftUI)
-          }
         }
 
         // Giao diện — NGAY TRÊN ngôn ngữ như RN: hai tuỳ chọn của MÁY đứng cạnh nhau.
@@ -277,7 +264,7 @@ public struct SettingsView: View {
 
         // Nhắc nhở (`settings.tsx:604`) và những lúc Koa lên tiếng: đều là chuyện app chủ động gọi bạn.
         Section {
-          NavigationLink(value: SettingsPage.reminders) {
+          PushRow { page = .reminders } label: {
             Label {
               VStack(alignment: .leading, spacing: 2) {
                 Text(String(localized: "reminders.title"))
@@ -338,15 +325,12 @@ public struct SettingsView: View {
 
         privacySection
 
-        // Góp ý (Kiệt 13/12, mock ④): một hàng mở form (không ảnh, vì đang ở Cài đặt) và công tắc lắc máy; rồi pháp lý
-        // và phiên bản.
-        Section {
-          if account != nil, let services {
-            Button {
-              services.feedback.open(services: services, screen: "settings", screenshot: false)
-            } label: {
+        // Góp ý (Kiệt 13/12, mock ④): một hàng mở form (không ảnh, vì đang ở Cài đặt) và công tắc lắc máy. Pháp lý, giấy phép,
+        // trợ giúp và phiên bản ở menu nút thông tin góc trên (Kiệt 01/01).
+        if account != nil, services != nil {
+          Section {
+            PushRow { page = .feedback } label: {
               Label(String(localized: "feedback.settings.row"), systemImage: "bubble.left.and.exclamationmark.bubble.right")
-                .foregroundStyle(DS.Color.foreground.swiftUI)
             }
             .accessibilityIdentifier("settings.feedback")
             Toggle(isOn: Binding(get: { !feedbackShakeOff }, set: { feedbackShakeOff = !$0 })) {
@@ -354,43 +338,24 @@ public struct SettingsView: View {
             }
             .accessibilityIdentifier("settings.feedbackShake")
             .dsHaptic(.toggle, trigger: feedbackShakeOff)
+          } header: {
+            Text(String(localized: "feedback.title"))
           }
-          // Pháp lý (`settings.tsx:739`, `nav.push('/legal')`): đủ bốn tab.
-          if legalLang != nil {
-            NavigationLink(value: SettingsPage.legal) {
-              Label(String(localized: "settings.legal"), systemImage: "checkmark.shield")
-            }
-            .accessibilityIdentifier("settings.legal")
-          }
-          // Giấy phép mã nguồn mở: MIT / BSD / Apache đòi kèm nguyên văn giấy phép trong bản phát hành.
-          NavigationLink(value: SettingsPage.licenses) {
-            Label(String(localized: "settings.licenses"), systemImage: "doc.text")
-          }
-          .accessibilityIdentifier("settings.licenses")
-          HStack {
-            Label(String(localized: "settings.version"), systemImage: "info.circle")
-            Spacer()
-            Text(appVersion)
-              .foregroundStyle(DS.Color.mutedForeground.swiftUI)
-              .monospacedDigit()
-          }
-        } header: {
-          Text(String(localized: "settings.about"))
         }
         if let inbox = feedbackInbox, inbox.role?.isStaff == true {
           Section {
             if moderation != nil {
-              NavigationLink(value: SettingsPage.moderation) {
+              PushRow { page = .moderation } label: {
                 Label(String(localized: "community.mod.title"), systemImage: "shield")
               }
               .accessibilityIdentifier("settings.moderation")
             }
             if inbox.role == .admin {
-              NavigationLink(value: SettingsPage.adminHealth) {
+              PushRow { page = .adminHealth } label: {
                 Label(String(localized: "admin.ops.health.title"), systemImage: "waveform.path.ecg")
               }
               .accessibilityIdentifier("settings.adminHealth")
-              NavigationLink(value: SettingsPage.feedbackInbox) {
+              PushRow { page = .feedbackInbox } label: {
                 HStack {
                   Label(String(localized: "feedback.admin.inbox"), systemImage: "tray.full")
                   Spacer(minLength: DS.Spacing.sm)
@@ -432,14 +397,21 @@ public struct SettingsView: View {
       .loadTask { await loadStaffTools() }
       .toggleStyle(InkAccentSwitch())
       .navigationTitle(Text("settings.title"))
-      .navigationDestination(for: SettingsPage.self) { page($0) }
-      // Nút Đóng (Kiệt 01/11) — như trang Hồ sơ phía dưới.
-      .toolbar {
-        ToolbarItem(placement: .topBarLeading) {
-          Button(String(localized: "common.close")) { dismiss() }
-            .accessibilityIdentifier("settings.close")
+      // Theo trạng thái, không theo giá trị: Cài đặt là một trang đẩy bằng `isPresented`, trộn hai kiểu trong một ngăn xếp
+      // thì bấm về từ trang con rơi mất luôn Cài đặt (01/01, thấy trên simulator).
+      .pushes($page) { destination($0) }
+      .card(isPresented: $reauthing) {
+        // Không có `AppServices` (preview) thì không có phiên để hỏi, không có gì để xoá.
+        if let services {
+          DeleteReauthSheet(session: services.session, close: { reauthing = false }) { code in
+            reauthing = false
+            runDelete(appleAuthorizationCode: code)
+          }
         }
       }
+      // Nút Đóng (Kiệt 01/11); mở từ trang Hồ sơ thì là một trang của cùng thẻ, có mũi tên về (01/01).
+      .cardClose(String(localized: "common.close"), id: "settings.close") { dismiss() }
+      .toolbar { ToolbarItem(placement: .topBarTrailing) { infoMenu } }
       .ascndPage()
     }
   }
@@ -470,32 +442,59 @@ public struct PhoneSteps {
   }
 }
 
-/// The pages Settings can push. The list pushes a value and the destination sits on the list itself: a link that
+/// The pages Settings can push. The list only names a page and the destination sits on the list itself: a link that
 /// carries its own destination dies with its row, so when a bigger text size, a fold or a rotation moved the row off
 /// screen, the open page closed by itself.
 ///
 /// Các trang con của Cài đặt (22/12). Hàng chỉ gửi tên trang, còn trang gắn ở cấp danh sách: hàng tự mang trang con thì
 /// trôi khỏi màn (đổi cỡ chữ, gập máy, xoay) là trang đang mở bị đóng theo.
 private enum SettingsPage: Hashable {
-  case reminders, password, moderation, adminHealth, feedbackInbox, legal, licenses
-  case export(String), aiData(String)
+  case reminders, moderation, adminHealth, feedbackInbox, feedback
+  case export(String)
 }
 
 extension SettingsView {
-  @ViewBuilder private func page(_ p: SettingsPage) -> some View {
+  private func open(_ link: SiteLink) {
+    if let url = link.url { openURL(url) }
+  }
+
+  /// Version, legal pages and help behind one button, so the list keeps only things to change.
+  ///
+  /// Nút thông tin góc trên (Kiệt 01/01/2027, kèm ảnh mẫu): phiên bản, các trang pháp lý rồi trợ giúp; danh sách chỉ còn
+  /// những thứ chỉnh được.
+  private var infoMenu: some View {
+    Menu {
+      Section(appVersion) {
+        infoItem("settings.terms", .terms)
+        infoItem("settings.privacy", .privacy)
+        infoItem("aidata.title", .aiData)
+        infoItem("settings.licenses.short", .licenses)
+      }
+      Section { infoItem("settings.help", .help) }
+    } label: {
+      Image(systemName: "info").barIcon()
+    }
+    .accessibilityLabel(Text("settings.info"))
+    .accessibilityIdentifier("settings.info")
+  }
+
+  private func infoItem(_ title: LocalizedStringKey, _ link: SiteLink) -> some View {
+    Button { open(link) } label: { Label(title, systemImage: "arrow.up.right.square") }
+    .accessibilityIdentifier("settings.info.\(link.rawValue)")
+  }
+
+  @ViewBuilder private func destination(_ p: SettingsPage) -> some View {
     switch p {
     case .reminders: RemindersView()
-    case .password:
-      if let makePasswordChange {
-        ChangePasswordView(controller: makePasswordChange()) { passwordChanged = true }
-      }
     case .moderation: if let moderation { ModerationDashboardScreen(book: moderation) }
     case .adminHealth: AdminOpsHealthScreen()
     case .feedbackInbox: if let feedbackInbox { FeedbackInboxScreen(book: feedbackInbox) }
-    case .legal: if let legalLang { LegalView(lang: legalLang) }
-    case .licenses: ThirdPartyLicensesView()
+    case .feedback:
+      // `isCardPage`: đây là trang đẩy vào, mũi tên về thay nút Huỷ.
+      if let services {
+        services.feedback.page(services: services, screen: "settings") { page = nil }.environment(\.isCardPage, true)
+      }
     case .export(let userId): DataExportView(userId: userId)
-    case .aiData(let userId): AIDataView(userId: userId, makeMemory: { services?.makeCoachMemory(userId: userId) })
     }
   }
 }
@@ -534,7 +533,7 @@ extension SettingsView {
           }
         }
         if account != nil, let userId = services?.session.session?.userId {
-          NavigationLink(value: SettingsPage.export(userId)) {
+          PushRow { page = .export(userId) } label: {
             Label {
               VStack(alignment: .leading, spacing: 2) {
                 Text("export.row")
@@ -547,20 +546,37 @@ extension SettingsView {
             }
           }
           .accessibilityIdentifier("settings.export")
-          // Dữ liệu AI (M6, 04/12): chat đã ngừng — xem / xoá trí nhớ Koa, tải dữ liệu AI.
-          NavigationLink(value: SettingsPage.aiData(userId)) {
-            Label {
-              VStack(alignment: .leading, spacing: 2) {
-                Text("aidata.row")
-                Text("aidata.row.desc")
-                  .font(DS.TextStyle.caption)
-                  .foregroundStyle(DS.Color.mutedForeground.swiftUI)
+          // Rút lại đồng ý gửi dữ liệu cho AI phải làm được ngay trong app (App Store 5.1.2); phần đọc nằm trên web.
+          if let consent = services?.aiConsent {
+            Toggle(
+              isOn: Binding(
+                get: { consent.isAllowed },
+                // Bật thì qua đúng màn hỏi; tắt thì nói rõ sẽ mất gì rồi mới tắt (Kiệt 01/01).
+                set: { on in
+                  if on {
+                    Task { _ = await consent.ask() }
+                  } else {
+                    ConfirmAlert.present(
+                      title: String(localized: "aidata.off.title"), message: String(localized: "aidata.off.message"),
+                      confirm: String(localized: "aidata.off.confirm"), cancel: String(localized: "aidata.off.keep")
+                    ) { consent.revoke() }
+                  }
+                })
+            ) {
+              Label {
+                VStack(alignment: .leading, spacing: 2) {
+                  Text("aidata.toggle")
+                  Text("aidata.toggle.desc")
+                    .font(DS.TextStyle.caption)
+                    .foregroundStyle(DS.Color.mutedForeground.swiftUI)
+                }
+              } icon: {
+                Image(systemName: "sparkles")
               }
-            } icon: {
-              Image(systemName: "sparkles")
             }
+            .accessibilityIdentifier("settings.ai")
+            .dsHaptic(.toggle, trigger: consent.isAllowed)
           }
-          .accessibilityIdentifier("settings.aiData")
         }
       } header: {
         Text("privacy.header")

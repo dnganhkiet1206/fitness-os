@@ -73,7 +73,7 @@ struct SmartGoalsView: View {
         onApply: { Task { await apply(c) } }, onCancel: { confirming = nil })
       .pageSheet([.medium, .large])
     }
-    .sheet(isPresented: $confirmingDob, onDismiss: { Task { await book.load() } }) {
+    .card(isPresented: $confirmingDob, onDismiss: { Task { await book.load() } }) {
       if let profile { EditProfileView(book: profile) }
     }
     .alert(

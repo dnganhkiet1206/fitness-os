@@ -74,7 +74,7 @@ struct DeepLinkScreen: View {
 
   var body: some View {
     switch screen {
-    // Sáu màn ghi tự có `NavigationStack` và nút đóng của chúng.
+    // Sáu màn ghi tự có `PageStack` và nút đóng của chúng.
     case .logMeal(let date, let meal):
       LogMealView(userId: userId, date: date, mealType: meal) { dismiss() }
     case .photoMeal:
@@ -85,6 +85,7 @@ struct DeepLinkScreen: View {
       LogMeasurementView(makeLogger: { services.makeMeasurementLogger(userId: userId) }) { dismiss() }
     case .logSleep:
       LogSleepView(makeLogger: { services.makeSleepLogger(userId: userId) }) { dismiss() }
+        .cardWithoutBar()
     case .logBiometrics:
       LogBiometricsView(makeLogger: { services.makeBiometricLogger(userId: userId) }) { dismiss() }
     case .logWorkout:
@@ -93,13 +94,9 @@ struct DeepLinkScreen: View {
     case .communityPost(let id):
       CommunityCommentsSheet(postId: id, showsPost: true)
     default:
-      NavigationStack {
+      PageStack {
         content
-          .toolbar {
-            ToolbarItem(placement: .cancellationAction) {
-              Button(String(localized: "common.close")) { dismiss() }
-            }
-          }
+          .cardClose(String(localized: "common.close")) { dismiss() }
       }
       .fullSheet()
     }

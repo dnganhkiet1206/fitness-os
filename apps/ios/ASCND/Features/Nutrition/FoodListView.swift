@@ -87,7 +87,7 @@ struct FoodListView: View {
       // Ý sao khôi phục từ đĩa (AUD-29): danh sách đã đọc thì nhận lại, gửi khi có mạng.
       book.reattach(writer: services.stateWriter)
     }
-    .sheet(item: $editing) { req in
+    .card(item: $editing) { req in
       FoodEditorView(book: book, food: req.food) { existing in
         // Đã có món này: mở món có sẵn thay cho tạo bản thứ hai.
         editing = EditorRequest(food: existing)
@@ -259,7 +259,7 @@ struct FoodEditorView: View {
   private var dirty: Bool { form != (food.map { FoodLibrary.Form($0) } ?? FoodLibrary.Form()) }
 
   var body: some View {
-    NavigationStack {
+    PageStack {
       ScrollView {
         // Kiệt duyệt mock 14/12: hàng iOS (nhãn trái, số phải), calo to ở đầu thẻ, ba macro một
         // hàng có thanh % theo màu macro của app (đạm hồng, tinh bột cam, béo vàng, xơ xanh lá);
@@ -294,11 +294,7 @@ struct FoodEditorView: View {
       .ascndPage()
       .navigationTitle(food == nil ? String(localized: "foods.addTitle") : String(localized: "foods.editTitle"))
       .navigationBarTitleDisplayMode(.inline)
-      .toolbar {
-        ToolbarItem(placement: .cancellationAction) {
-          Button(String(localized: "common.cancel")) { UnsavedInput.close(dirty: dirty) { dismiss() } }
-        }
-      }
+      .cardClose(String(localized: "common.cancel"), dirty: dirty) { UnsavedInput.close(dirty: dirty) { dismiss() } }
       .formBar(error: form.hasFieldErrors ? String(localized: "foods.outOfRange") : nil) {
         if let same = duplicate, same.identical {
           // Đã có món này: nút chính mở món có sẵn, không lưu bản thứ hai.

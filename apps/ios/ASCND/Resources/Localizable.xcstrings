@@ -416,6 +416,98 @@
         }
       }
     },
+    "aidata.off.title": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Turn off AI features?"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "¿Desactivar las funciones de IA?"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tắt tính năng AI?"
+          }
+        }
+      }
+    },
+    "aidata.off.message": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Food photos, meal suggestions, the weekly review and body fat from photos will stop working. Results you already have stay, and you can turn this back on at any time."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dejarán de funcionar las fotos de comida, las sugerencias de comidas, el resumen semanal y la grasa corporal por foto. Tus resultados se conservan y puedes volver a activarlo cuando quieras."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bạn sẽ không dùng được chụp món, gợi ý bữa ăn, phân tích tuần và đo mỡ từ ảnh. Kết quả đã có vẫn giữ nguyên, và bạn bật lại được bất cứ lúc nào."
+          }
+        }
+      }
+    },
+    "aidata.off.confirm": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Turn off"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Desactivar"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tắt"
+          }
+        }
+      }
+    },
+    "aidata.off.keep": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keep on"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mantener"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Giữ bật"
+          }
+        }
+      }
+    },
     "aidata.toggle": {
       "extractionState": "manual",
       "localizations": {
@@ -439,186 +531,140 @@
         }
       }
     },
-    "aidata.toggle.footer": {
+    "aidata.toggle.desc": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "When off, the app stops sending data to Google's AI right away. Existing results stay in your account, and you can still log by hand or scan barcodes."
+            "value": "Sends data to Google's AI when you use an AI feature. Turning it off stops this right away."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Si lo desactivas, la app deja de enviar datos a la IA de Google al instante. Los resultados existentes siguen en tu cuenta y puedes registrar a mano o escanear códigos de barras."
+            "value": "Envía datos a la IA de Google cuando usas una función de IA. Al desactivarlo, se deja de enviar al momento."
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tắt thì app ngừng gửi dữ liệu tới AI của Google ngay. Kết quả đã có vẫn giữ trong tài khoản, và bạn vẫn ghi món bằng tay hoặc quét mã vạch."
+            "value": "Gửi dữ liệu tới AI của Google khi bạn dùng tính năng AI. Tắt là ngừng gửi ngay."
           }
         }
       }
     },
-    "aidata.sent.header": {
+    "settings.info": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "What each feature sends"
+            "value": "Info and help"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Qué envía cada función"
+            "value": "Información y ayuda"
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mỗi tính năng gửi gì"
+            "value": "Thông tin và trợ giúp"
           }
         }
       }
     },
-    "aidata.export": {
+    "settings.terms": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Download your data (includes AI chats)"
-          }
-        },
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tải dữ liệu (gồm trò chuyện AI)"
+            "value": "Terms of use"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Descargar tus datos (incluye chats de IA)"
+            "value": "Términos de uso"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Điều khoản sử dụng"
           }
         }
       }
     },
-    "aidata.footer": {
+    "settings.privacy": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Deleting here removes memories only. Your old chats are in the download and are not deleted from the server."
-          }
-        },
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Xoá ở đây chỉ xoá trí nhớ. Các cuộc trò chuyện cũ có trong bản tải về và không bị xoá trên máy chủ."
+            "value": "Privacy policy"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Borrar aquí solo elimina recuerdos. Tus chats anteriores están en la descarga y no se borran del servidor."
+            "value": "Privacidad"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quyền riêng tư"
           }
         }
       }
     },
-    "aidata.intro": {
+    "settings.licenses.short": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Chatting with Koa has ended. Your AI data is still yours: see and delete what Koa remembers, or download everything."
-          }
-        },
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Trò chuyện với Koa đã ngừng. Dữ liệu AI vẫn là của bạn: xem và xoá những điều Koa nhớ, hoặc tải toàn bộ về máy."
+            "value": "Licences"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "El chat con Koa ha terminado. Tus datos de IA siguen siendo tuyos: mira y borra lo que Koa recuerda, o descárgalo todo."
+            "value": "Licencias"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Giấy phép"
           }
         }
       }
     },
-    "aidata.memory": {
+    "settings.help": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "What Koa remembers"
-          }
-        },
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Những điều Koa nhớ"
+            "value": "Help and support"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Lo que Koa recuerda"
-          }
-        }
-      }
-    },
-    "aidata.row": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "AI data"
+            "value": "Ayuda y soporte"
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dữ liệu AI"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Datos de IA"
-          }
-        }
-      }
-    },
-    "aidata.row.desc": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "AI features on or off, what Koa remembers, old chats"
-          }
-        },
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Bật tắt tính năng AI, những điều Koa nhớ, trò chuyện cũ"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Funciones de IA, lo que Koa recuerda y chats anteriores"
+            "value": "Trợ giúp và hỗ trợ"
           }
         }
       }
@@ -12996,29 +13042,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Las contraseñas no coinciden"
-          }
-        }
-      }
-    },
-    "settings.legal": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Policies & Legal"
-          }
-        },
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Chính sách và pháp lý"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Políticas y legal"
           }
         }
       }
@@ -35095,52 +35118,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Claro"
-          }
-        }
-      }
-    },
-    "settings.about": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Help and about"
-          }
-        },
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Trợ giúp và thông tin"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ayuda e información"
-          }
-        }
-      }
-    },
-    "settings.version": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Version"
-          }
-        },
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Phiên bản"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Versión"
           }
         }
       }
@@ -57514,19 +57491,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Everything will be deleted for good — meals, workouts, sleep, progress photos, community posts, messages and what Koa remembers. This cannot be undone."
+            "value": "Everything will be deleted for good — meals, workouts, sleep, progress photos, community posts and messages. This cannot be undone."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Se eliminará todo para siempre: comidas, entrenamientos, sueño, fotos de progreso, publicaciones, mensajes y lo que Koa recuerda. No se puede deshacer."
+            "value": "Se eliminará todo para siempre: comidas, entrenamientos, sueño, fotos de progreso, publicaciones y mensajes. No se puede deshacer."
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Bữa ăn, buổi tập, giấc ngủ, ảnh tiến trình, bài đăng cộng đồng, tin nhắn và những gì Koa nhớ sẽ bị xoá vĩnh viễn. Không thể hoàn tác."
+            "value": "Bữa ăn, buổi tập, giấc ngủ, ảnh tiến trình, bài đăng cộng đồng và tin nhắn sẽ bị xoá vĩnh viễn. Không thể hoàn tác."
           }
         }
       }
@@ -94930,29 +94907,6 @@
         }
       }
     },
-    "settings.licenses": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Open-source licences"
-          }
-        },
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Giấy phép mã nguồn mở"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Licencias de código abierto"
-          }
-        }
-      }
-    },
     "licenses.intro": {
       "extractionState": "manual",
       "localizations": {
@@ -95041,52 +94995,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Datos, sonidos y referencias"
-          }
-        }
-      }
-    },
-    "licenses.website": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Website"
-          }
-        },
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Trang web"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sitio web"
-          }
-        }
-      }
-    },
-    "licenses.unavailable": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The licence list could not be read. Reinstalling the app fixes this."
-          }
-        },
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Không đọc được danh sách giấy phép. Cài lại app sẽ sửa được."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "No se pudo leer la lista de licencias. Reinstalar la app lo soluciona."
           }
         }
       }

@@ -91,7 +91,7 @@ struct SupplementsView: View {
         }
       }
       .refreshable { await book.refresh() }
-      .sheet(isPresented: $adding, onDismiss: closed) { addSheet }
+      .card(isPresented: $adding, onDismiss: closed) { addSheet }
       .onChange(of: services.stateWriter.notice) { _, notice in
         switch notice {
         case .gone: message = String(localized: "state.gone")
@@ -292,7 +292,7 @@ struct SupplementsView: View {
   private var addSheet: some View {
     let blank = name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
     let accent = MascotRoomView.signalColor(.meal)
-    return NavigationStack {
+    return PageStack {
       ScrollView {
         VStack(alignment: .leading, spacing: DS.Spacing.md) {
           FormGroup {
@@ -318,11 +318,7 @@ struct SupplementsView: View {
       }
       .navigationTitle(String(localized: editing == nil ? "supplements.add.title" : "supplements.edit.title"))
       .navigationBarTitleDisplayMode(.inline)
-      .toolbar {
-        ToolbarItem(placement: .cancellationAction) {
-          Button(String(localized: "common.cancel")) { UnsavedInput.close(dirty: editDirty) { adding = false } }
-        }
-      }
+      .cardClose(String(localized: "common.cancel"), dirty: editDirty) { UnsavedInput.close(dirty: editDirty) { adding = false } }
     }
     .keepsUnsaved(editDirty)
     .pageSheet([.medium, .large])

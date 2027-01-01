@@ -41,7 +41,7 @@ struct WorkoutPickerSheet: View {
   }
 
   var body: some View {
-    NavigationStack {
+    PageStack {
       ScrollView {
         VStack(alignment: .leading, spacing: DS.Spacing.md) {
           Text(String(localized: "wpk.repeats \(WorkoutsHomeView.longWeekday(date))"))
@@ -94,16 +94,12 @@ struct WorkoutPickerSheet: View {
       .ascndPage()
       .navigationTitle(String(localized: "today.choosePlan"))
       .navigationBarTitleDisplayMode(.inline)
-      .toolbar {
-        ToolbarItem(placement: .cancellationAction) {
-          Button(String(localized: "common.cancel")) { dismiss() }
-        }
-      }
+      .cardClose(String(localized: "common.cancel")) { dismiss() }
       .alert(String(localized: "async.error.generic"), isPresented: $failed) {
         Button(String(localized: "common.ok"), role: .cancel) {}
       }
       // Dựng xong thì ngày đã có buổi mới: đóng luôn. Huỷ giữa chừng thì còn ở đây để chọn buổi khác.
-      .sheet(isPresented: $showsBuilder, onDismiss: { if templates.count != before { dismiss() } }) {
+      .card(isPresented: $showsBuilder, onDismiss: { if templates.count != before { dismiss() } }) {
         TemplateFormView(flow: flow, scheduleOn: weekday, date: date)
       }
     }

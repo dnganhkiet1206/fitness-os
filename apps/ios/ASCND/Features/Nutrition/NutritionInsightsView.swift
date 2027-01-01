@@ -47,7 +47,7 @@ struct NutritionInsightsView: View {
     }
     .loadTask { await book.load() }
     .loadTask { await book.loadMeals() }
-    .sheet(isPresented: $logging) {
+    .card(isPresented: $logging) {
       LogMealView(userId: book.userId, start: .search) { reload() }
     }
   }

@@ -51,7 +51,7 @@ struct SessionDetailView: View {
           }
         }
       }
-      .sheet(item: $correcting) { CorrectSessionSheet(book: book, detail: $0) }
+      .card(item: $correcting) { CorrectSessionSheet(book: book, detail: $0) }
       .alert(
         String(localized: "history.delete.title"), isPresented: $confirmingDelete
       ) {

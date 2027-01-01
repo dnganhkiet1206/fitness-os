@@ -42,6 +42,7 @@ struct ProgressPhotosView: View {
   @State private var checks: BodyChecksBook?
   /// "Ghi vào Số đo" từ một kết quả đo (09/11): mở màn ghi số đo, điền sẵn % mỡ.
   @State private var logging: LogBodyFat?
+  @State private var logNext: LogBodyFat?
   /// Ảnh đang mở ở màn chi tiết (05/12).
   @State private var detail: ProgressPhotos.Photo?
   /// Thẻ khoá khi gói không có "Đo AI" (05/12; chỉ có hiệu lực khi khoá bật).
@@ -137,25 +138,29 @@ struct ProgressPhotosView: View {
     }
     .loadTask(id: [book.photos.count, checks?.results.count ?? 0]) { await screenOldEstimates() }
     .refreshable { await book.load() }
-    .sheet(isPresented: $adding) {
+    .card(isPresented: $adding) {
       AddProgressPhotoSheet(today: book.today) { jpeg, pose, date in
         adding = false
         Task { report(await book.upload(jpeg: jpeg, pose: pose, date: date)) }
       }
     }
-    .sheet(item: $pair) { CompareSheet(book: book, pair: $0, checks: checks, insights: flow?.insights, unit: unit, lengthUnit: lengthUnit) }
-    .sheet(item: $detail) { p in
+    .card(item: $pair) { CompareSheet(book: book, pair: $0, checks: checks, insights: flow?.insights, unit: unit, lengthUnit: lengthUnit) }
+    .card(item: $detail, onDismiss: {
+      // Trang ảnh trượt đi hẳn rồi mới mở màn ghi: hai trang đổi chỗ cùng lúc thì ngăn xếp bỏ mất một.
+      logging = logNext
+      logNext = nil
+    }) { p in
       PhotoDetailSheet(
         book: book, photo: p, pose: poseName(p.pose), checks: checks,
         measure: { await measure(p) },
         log: { r in
+          logNext = LogBodyFat(result: r)
           detail = nil
-          logging = LogBodyFat(result: r)
         },
         delete: { await delete(p) })
     }
-    .sheet(isPresented: $lockedBodyCheck) { LockedFeatureView(feature: .bodyCheck) }
-    .sheet(item: $logging) { item in
+    .card(isPresented: $lockedBodyCheck) { LockedFeatureView(feature: .bodyCheck) }
+    .card(item: $logging) { item in
       let userId = book.userId
       LogMeasurementView(
         makeLogger: { services?.makeMeasurementLogger(userId: userId) },
@@ -472,7 +477,7 @@ private struct AddProgressPhotoSheet: View {
   @State private var loadFailed = false
 
   var body: some View {
-    NavigationStack {
+    PageStack {
       PaperForm {
         Picker(selection: $pose) {
           Text("photos.pose.front").tag(ProgressPhotos.Pose.front)
@@ -519,9 +524,7 @@ private struct AddProgressPhotoSheet: View {
       .navigationTitle(Text("photos.add"))
       .ascndPage()
       .navigationBarTitleDisplayMode(.inline)
-      .toolbar {
-        ToolbarItem(placement: .cancellationAction) { Button("common.cancel") { dismiss() } }
-      }
+      .cardClose(String(localized: "common.cancel")) { dismiss() }
       .safeAreaInset(edge: .bottom, spacing: 0) {
         if let review {
           DSButton(String(localized: "common.save")) { onPicked(review.jpeg, pose, LocalDate(calendarDate: date)) }
@@ -669,7 +672,7 @@ private struct CompareSheet: View {
   @State private var strength: [GymStrength.Pair] = []
 
   var body: some View {
-    NavigationStack {
+    PageStack {
       ScrollView {
         VStack(spacing: DS.Spacing.md) {
           HStack(spacing: DS.Spacing.sm) {
@@ -693,9 +696,7 @@ private struct CompareSheet: View {
       .navigationTitle(Text("photos.compare"))
       .ascndPage()
       .navigationBarTitleDisplayMode(.inline)
-      .toolbar {
-        ToolbarItem(placement: .cancellationAction) { Button("photos.close") { dismiss() } }
-      }
+      .cardClose(String(localized: "photos.close")) { dismiss() }
       .loadTask { result = await book.comparison(pair.before, pair.after) }
       .loadTask { await readStrength() }
     }
@@ -831,7 +832,7 @@ private struct PhotoDetailSheet: View {
   private var busy: Bool { working || checks?.measuring.contains(photo.id.lowercased()) == true }
 
   var body: some View {
-    NavigationStack {
+    PageStack {
       ScrollView {
         VStack(alignment: .leading, spacing: DS.Spacing.md) {
           // Khung 4:5 cố định: ảnh đang tải / hỏng vẫn giữ chỗ, không làm màn nhảy.
@@ -854,11 +855,7 @@ private struct PhotoDetailSheet: View {
       .ascndPage()
       .navigationTitle(Text(verbatim: "\(pose) · \(ProgressPhotosView.when(photo))"))
       .navigationBarTitleDisplayMode(.inline)
-      .toolbar {
-        ToolbarItem(placement: .cancellationAction) {
-          Button("common.close") { dismiss() }
-        }
-      }
+      .cardClose(String(localized: "common.close")) { dismiss() }
       .alert(Text("photos.delete.title"), isPresented: $confirmDelete) {
         Button("common.cancel", role: .cancel) {}
         Button("photos.delete.confirm", role: .destructive) {

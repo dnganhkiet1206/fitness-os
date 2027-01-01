@@ -121,6 +121,7 @@ targets:
           - CFBundleURLName: com.ascnd.fitnessos
             CFBundleURLSchemes: [ascnd]
         ASCNDSupabaseURL: https://$(ASCND_SUPABASE_HOST)
+        ASCNDSiteURL: https://$(ASCND_SITE_HOST)
         ASCNDSupabaseKey: $(ASCND_SUPABASE_KEY)
         NSSupportsLiveActivities: true
         # Nút Sign in with Apple (#527): Apple chỉ cấp capability này cho
