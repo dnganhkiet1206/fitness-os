@@ -49,7 +49,7 @@ struct RootTabView: View {
           onStartWorkout: { openTodaysSession() },
           onLogWorkout: { logWorkoutInTraining() })
       } label: {
-        tabLabel("tab.today", symbol: "house", tab: .today)
+        tabLabel("tab.today", symbol: "koa.house", tab: .today)
       }
       .accessibilityHint(Text(String(localized: "tab.today.hint")))
       Tab(value: AppTab.performance) {
@@ -87,7 +87,7 @@ struct RootTabView: View {
     // Cơ thể (cân nặng). Thanh tab KHÔNG thu nhỏ khi cuộn nữa: thiếu dải phụ, `tabBarMinimizeBehavior`
     // làm Hôm nay tự cuộn lên xuống liên tục (thu nhỏ → đổi vùng an toàn → trang tự cuộn → bung ra…)
     // và dải thẻ "Hôm nay của bạn" đè lên ô "Kể cho Koa" (Kiệt báo 03/12, simulator xác nhận).
-    .background(TabBarIcons(symbols: ["house", "bolt.heart", "chart.line.uptrend.xyaxis"], selection: selection))
+    .background(TabBarIcons(symbols: ["koa.house", "bolt.heart", "chart.line.uptrend.xyaxis"], selection: selection))
     .onChange(of: services.sessionRequest) { _, _ in openTodaysSession() }
     // "Ghi món khác" trên thông báo nhắc bữa (Kiệt 01/11): mở màn ghi bữa như Ghi nhanh.
     .onChange(of: services.mealLogRequest) { _, _ in show(.logMeal(date: nil, meal: nil)) }
@@ -197,7 +197,7 @@ struct RootTabView: View {
       Text(String(localized: key))
     } icon: {
       if selection == tab {
-        Image(systemName: symbol)
+        Image(icon: symbol)
       } else {
         Image(uiImage: TabBarIcons.dimmed(symbol))
       }
@@ -300,7 +300,7 @@ struct TabBarIcons: UIViewControllerRepresentable {
   }
 
   static func dimmed(_ name: String) -> UIImage {
-    (UIImage(systemName: name) ?? UIImage()).withTintColor(dimInk, renderingMode: .alwaysOriginal)
+    (UIImage.icon(name) ?? UIImage()).withTintColor(dimInk, renderingMode: .alwaysOriginal)
   }
 
   func makeUIViewController(context: Context) -> Probe { Probe(symbols: symbols) }
@@ -326,7 +326,7 @@ struct TabBarIcons: UIViewControllerRepresentable {
         for (item, name) in zip(bar.tabBar.items ?? [], symbols) {
           item.image = TabBarIcons.dimmed(name)
           // như SwiftUI vẽ tab đang chọn: bản đặc nếu có
-          item.selectedImage = (UIImage(systemName: name + ".fill") ?? UIImage(systemName: name))?
+          item.selectedImage = (UIImage.icon(name + ".fill") ?? UIImage.icon(name))?
             .withRenderingMode(.alwaysTemplate)
         }
       }

@@ -218,7 +218,7 @@ struct CoachChatView: View {
           Button {
             showsHistory = true
           } label: {
-            Label("coach.history", systemImage: "clock.arrow.circlepath")
+            Label("coach.history", systemImage: "clock.arrow.trianglehead.counterclockwise.rotate.90")
           }
         } label: {
           Image(systemName: "ellipsis").barIcon()
@@ -859,7 +859,7 @@ private struct CoachMessageRow: View {
             UIPasteboard.general.string = parts.text
             copied = true
           } label: {
-            Image(systemName: copied ? "checkmark" : "doc.on.doc")
+            Image(systemName: copied ? "checkmark" : "document.on.document")
               .font(.system(size: 14, weight: .medium))
               .foregroundStyle(DS.Color.mutedForeground.swiftUI)
               .frame(width: 32, height: 32)

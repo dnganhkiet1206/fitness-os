@@ -18,6 +18,8 @@ struct OnboardingGateView<Content: View>: View {
   @Environment(AppServices.self) private var services
   @State private var gate: OnboardingGate?
   @State private var retrying = false
+  /// Quyền còn phải hỏi trên máy này; `nil` là đang đọc.
+  @State private var asks: [PermissionAsk]?
 
   var body: some View {
     Group {
@@ -25,6 +27,11 @@ struct OnboardingGateView<Content: View>: View {
         switch gate.state {
         case .checking:
           DSLoadingView(message: String(localized: "rootgate.loading"))
+        // Hỏi quyền trước mọi thứ khác (Kiệt 01/01/2027), nên app và onboarding chưa dựng.
+        case .needsOnboarding where asks == nil, .completed where asks == nil:
+          DSLoadingView(message: String(localized: "rootgate.loading"))
+        case .needsOnboarding where asks?.isEmpty == false, .completed where asks?.isEmpty == false:
+          PermissionStage(userId: userId, pages: asks ?? []) { asks = [] }
         case .needsOnboarding:
           OnboardingFlowView(userId: userId, gate: gate)
         case .completed:
@@ -52,7 +59,9 @@ struct OnboardingGateView<Content: View>: View {
       await services.forgetOtherAccounts(keeping: userId)
       let g = services.makeOnboardingGate(userId: userId)
       gate = g
+      async let left = PermissionAsk.load(services.health)
       await g.check()
+      asks = await left
     }
     // Có mạng lại thì tự đọc lại, không bắt người dùng bấm "Thử lại".
     .onChange(of: services.sync.online) { _, online in

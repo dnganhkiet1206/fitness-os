@@ -80,7 +80,7 @@ struct ModQueueRow: View {
   var body: some View {
     VStack(alignment: .leading, spacing: DS.Spacing.sm) {
       HStack(spacing: DS.Spacing.sm) {
-        Image(systemName: item.type == .post ? "doc.text" : "bubble.right")
+        Image(systemName: item.type == .post ? "text.document" : "bubble.right")
           .foregroundStyle(DS.Color.mutedForeground.swiftUI)
           .accessibilityHidden(true)
         Text(verbatim: item.type == .post ? String(localized: "community.mod.target.post") : String(localized: "community.mod.target.comment"))

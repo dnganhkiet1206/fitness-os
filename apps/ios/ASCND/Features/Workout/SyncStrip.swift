@@ -31,7 +31,7 @@ public struct SyncStrip: View {
       EmptyView()
     case .pending(let n):
       strip(
-        systemImage: "arrow.triangle.2.circlepath",
+        systemImage: "arrow.trianglehead.2.clockwise.rotate.90",
         text: String(format: String(localized: "workout.sync.pending"), n),
         tint: DS.Color.metricBlue
       )

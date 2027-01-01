@@ -63,7 +63,7 @@ struct ModerationTargetScreen: View {
     case .failed:
       if book.targetFailure == .gone {
         DSEmptyState(
-          systemImage: "doc.text.magnifyingglass", title: String(localized: "community.mod.target.title"),
+          systemImage: "text.page.badge.magnifyingglass", title: String(localized: "community.mod.target.title"),
           message: String(localized: "community.mod.target.gone"))
       } else {
         DSErrorView(
@@ -79,7 +79,7 @@ struct ModerationTargetScreen: View {
         detailView(detail)
       } else {
         DSEmptyState(
-          systemImage: "doc.text.magnifyingglass", title: String(localized: "community.mod.target.title"),
+          systemImage: "text.page.badge.magnifyingglass", title: String(localized: "community.mod.target.title"),
           message: String(localized: "community.mod.target.gone"))
       }
     }

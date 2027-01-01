@@ -101,7 +101,7 @@ struct DataExportView: View {
 
   private func fileCard(_ url: URL, bytes: Int) -> some View {
     VStack(spacing: DS.Spacing.sm) {
-      Image(systemName: "doc.zipper")
+      Image(systemName: "zipper.page")
         .font(.system(size: 30, weight: .regular))
         .foregroundStyle(DS.Color.goldAccent)
         .frame(width: 64, height: 76)
@@ -215,8 +215,8 @@ struct DataExportView: View {
     .init(symbol: "fork.knife", tint: DS.Color.metricOrangeGraphic.swiftUI, label: "export.group.meals", groups: [.meals]),
     .init(symbol: "dumbbell.fill", tint: DS.Color.metricRose.swiftUI, label: "export.group.workouts", groups: [.workouts]),
     .init(symbol: "heart.text.square", tint: DS.Color.metricBlue.swiftUI, label: "export.group.body", groups: [.body, .profile]),
-    .init(symbol: "pawprint.fill", tint: DS.Color.goldAccent, label: "export.group.koa", groups: [.koa]),
-    .init(symbol: "sparkles", tint: DS.Color.metricPurple.swiftUI, label: "export.group.ai", groups: [.ai]),
+    .init(symbol: "koa.fill", tint: DS.Color.goldAccent, label: "export.group.koa", groups: [.koa]),
+    .init(symbol: "koa.sparkle", tint: DS.Color.metricPurple.swiftUI, label: "export.group.ai", groups: [.ai]),
   ]
 }
 

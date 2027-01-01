@@ -631,7 +631,7 @@ struct MascotRoomView: View {
     let pill = Label {
       Text(verbatim: room.balance.formatted(.number.locale(.app)))
     } icon: {
-      Image(systemName: room.walletStale ? "exclamationmark.arrow.circlepath" : "circle.circle.fill")
+      Image(systemName: room.walletStale ? "exclamationmark.arrow.trianglehead.counterclockwise.rotate.90" : "circle.circle.fill")
         .foregroundStyle(room.walletStale ? DS.Color.mutedForeground.swiftUI : DS.Color.readinessYellowGraphic.swiftUI)
     }
     .labelStyle(.titleAndIcon)
@@ -1343,8 +1343,8 @@ struct MascotRoomView: View {
     case .mealcam: ("camera.fill", .photoMeal)
     case .barcode: ("barcode.viewfinder", .logMeal(date: nil, meal: nil))
     case .reminder: ("bell.fill", .reminders)
-    case .review: ("doc.text.magnifyingglass", .weeklyReview)
-    case .askkoa: ("bubble.left.fill", nil)
+    case .review: ("text.page.badge.magnifyingglass", .weeklyReview)
+    case .askkoa: ("koa.bubble", nil)
     }
   }
 

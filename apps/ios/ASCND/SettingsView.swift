@@ -195,13 +195,11 @@ public struct SettingsView: View {
   public var body: some View {
     PageStack {
       PaperList {
-        // Gói trả phí: thẻ thành viên ở đầu Cài đặt (05/12, Kiệt: hàng "Gói" chìm giữa danh
-        // sách dễ bị bỏ quên). Chỉ khi đã đăng nhập và dựng được controller.
+        // Gói trả phí: một hàng nâng cấp ở đầu Cài đặt (01/01/2027, thay thẻ thành viên lớn). Chỉ khi đã đăng nhập
+        // và dựng được controller.
         if account != nil, let makePurchase, let controller = makePurchase(), controller.showsPlanEntry {
           Section {
             PlanSettingsRow(controller: controller)
-              .listRowInsets(EdgeInsets())
-              .listRowBackground(Color.clear)
           }
         }
 
@@ -291,7 +289,7 @@ public struct SettingsView: View {
                     .foregroundStyle(DS.Color.mutedForeground.swiftUI)
                 }
               } icon: {
-                Image(systemName: "party.popper")
+                Image("koa")
               }
             }
             .dsHaptic(.toggle, trigger: services.preferences.mascotCompanion)
@@ -571,7 +569,7 @@ extension SettingsView {
                     .foregroundStyle(DS.Color.mutedForeground.swiftUI)
                 }
               } icon: {
-                Image(systemName: "sparkles")
+                Image("koa.sparkle")
               }
             }
             .accessibilityIdentifier("settings.ai")

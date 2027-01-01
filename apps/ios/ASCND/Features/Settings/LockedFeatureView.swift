@@ -48,7 +48,7 @@ struct LockedFeatureView: View {
       .card(isPresented: Binding(get: { paywall != nil }, set: { if !$0 { paywall = nil } })) {
         PageStack {
           if let paywall {
-            PaywallView(controller: paywall, initial: feature.requiredTier)
+            PaywallView(controller: paywall)
           }
         }
       }

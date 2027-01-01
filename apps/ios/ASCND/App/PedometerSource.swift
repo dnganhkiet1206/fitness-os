@@ -4,7 +4,7 @@ import Foundation
 
 /// Bước chân từ cảm biến chuyển động của iPhone (18/10, chủ dự án: không bắt người
 /// dùng dùng thêm Apple Health). Chỉ dùng khi KHÔNG kết nối Health; quyền "Chuyển
-/// động & thể chất" chỉ hỏi khi người dùng bật ở Cài đặt.
+/// động & thể chất" hỏi khi người dùng bật ở Cài đặt, hoặc ở thẻ xin quyền đầu tiên khi Apple Health không có số bước.
 final class PedometerSource: @unchecked Sendable {
   /// Tạo lúc đọc lần đầu, ở luồng nền: tạo nó phải hỏi dịch vụ hệ thống, trước 23/12 làm lúc mở app chậm thêm khoảng
   /// 25 ms cho cả người không đếm bước bằng iPhone. `CMPedometer` gọi được từ luồng bất kỳ.
@@ -12,6 +12,7 @@ final class PedometerSource: @unchecked Sendable {
 
   var isAvailable: Bool { CMPedometer.isStepCountingAvailable() }
   var authorized: Bool { CMPedometer.authorizationStatus() == .authorized }
+  var askable: Bool { CMPedometer.authorizationStatus() == .notDetermined }
 
   /// Bước từ nửa đêm hôm nay tới giờ; `nil` khi không đọc được (chưa có quyền…).
   /// Lần gọi đầu là lúc hệ thống hỏi quyền.

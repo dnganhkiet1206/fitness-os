@@ -40,7 +40,7 @@ struct KoaFigureView: View {
   var stage = false
   /// Nhảy chào một lần khi hiện ra (như Koa đầu trang hỗ trợ), không rung.
   var greet = false
-  /// Canvas rộng hơn khung bao nhiêu lần khi `bleeds` (tai không bị cắt khi đầu quay).
+  /// Canvas rộng hơn khung bao nhiêu lần khi `bleeds` và khi chào (tai không bị cắt khi đầu quay, người nghiêng).
   static let bleed = 1.3
   /// Đủ chỗ cho hai đầu đòn tạ.
   static let liftBleed = 1.7
@@ -168,7 +168,7 @@ struct KoaFigureView: View {
       faceBlink: tw.blink(at: ms).map { ($0, tw.blinkRight(at: ms) ?? $0) }, act: act)
       // vẽ rộng hơn khung hai bên (hình vẫn đúng chỗ, đúng cỡ — `viewport` theo chiều cao):
       // đầu quay / nghiêng khi đi không bị cắt tai ở mép khung
-      .frame(width: size * (lift != nil ? Self.liftBleed : bleeds || dressing != nil ? Self.bleed : 1), height: size * KoaMath.aspect * (1 + headroom), alignment: .bottom)
+      .frame(width: size * (lift != nil ? Self.liftBleed : bleeds || greet || dressing != nil ? Self.bleed : 1), height: size * KoaMath.aspect * (1 + headroom), alignment: .bottom)
       .frame(height: size * KoaMath.aspect, alignment: .bottom)
   }
 

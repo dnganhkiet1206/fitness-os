@@ -109,7 +109,7 @@ struct WorkoutsHomeView: View {
         NavigationLink {
           WorkoutHistoryView(book: history).todayZoom("round.history", in: zoom)
         } label: {
-          Image(systemName: "clock.arrow.circlepath")
+          Image(systemName: "clock.arrow.trianglehead.counterclockwise.rotate.90")
             .font(.body.weight(.semibold))
             // Vòng 40 pt cố định: chặn cỡ biểu tượng ở cỡ chữ trợ năng (soát AX3 03/12).
             .dynamicTypeSize(...DynamicTypeSize.xxxLarge)

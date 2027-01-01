@@ -343,7 +343,7 @@ struct ExercisesView: View {
           scope = scope == .favorites ? .all : .favorites
         }
         if insights != nil {
-          chip(String(localized: "ex.filter.familiar"), icon: "clock.arrow.circlepath", on: scope == .familiar) {
+          chip(String(localized: "ex.filter.familiar"), icon: "clock.arrow.trianglehead.counterclockwise.rotate.90", on: scope == .familiar) {
             scope = scope == .familiar ? .all : .familiar
           }
         }
@@ -394,7 +394,7 @@ struct ExercisesView: View {
               Label {
                 Text(String(localized: "ex.search.showingFor \(fixed)"))
               } icon: {
-                Image(systemName: "wand.and.stars")
+                Image(systemName: "wand.and.sparkles")
               }
               .font(DS.TextStyle.footnote)
               .foregroundStyle(DS.Color.mutedForeground.swiftUI)
@@ -440,7 +440,7 @@ struct ExercisesView: View {
       if !memory.recent.isEmpty {
         Section {
           ForEach(memory.recent, id: \.self) { q in
-            suggestionLine(q, icon: "clock.arrow.circlepath")
+            suggestionLine(q, icon: "clock.arrow.trianglehead.counterclockwise.rotate.90")
             .swipeActions {
               Button(role: .destructive) {
                 memory.removeRecent(q)

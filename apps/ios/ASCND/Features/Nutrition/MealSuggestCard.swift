@@ -45,7 +45,7 @@ struct MealSuggestCard: View {
   private var compactButton: some View {
     let meal = MascotRoomView.signalColor(.meal)
     return Button { load() } label: {
-      Label(String(localized: "ms.compact"), systemImage: "sparkles")
+      Label(String(localized: "ms.compact"), image: "koa.sparkle")
     }
     .buttonStyle(.wideSoft(meal))
     .accessibilityHint(Text(String(localized: "ms.hint")))

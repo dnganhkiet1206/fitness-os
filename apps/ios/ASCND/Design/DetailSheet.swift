@@ -250,7 +250,7 @@ struct DetailSheetRow: View {
       .accessibilityElement(children: .combine)
       .accessibilityHint(tapA11y.map { Text(verbatim: $0) } ?? Text(verbatim: ""))
       if let pendingA11y {
-        Image(systemName: "arrow.triangle.2.circlepath")
+        Image(systemName: "arrow.trianglehead.2.clockwise.rotate.90")
           .foregroundStyle(DS.Color.mutedForeground.swiftUI)
           .frame(width: 44, height: 44)
           .accessibilityLabel(Text(verbatim: pendingA11y))
