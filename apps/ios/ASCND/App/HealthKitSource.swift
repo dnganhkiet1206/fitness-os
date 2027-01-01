@@ -48,6 +48,23 @@ final class HealthKitSource: @unchecked Sendable {
     }
   }
 
+  /// Lần hỏi đầu (thẻ xin quyền): gộp cả giới tính, ngày sinh, chiều cao của màn Về bạn, để hệ thống chỉ hiện một hộp.
+  func requestEverything() async -> Bool {
+    guard isAvailable else { return false }
+    let about: Set<HKObjectType> = [
+      HKCharacteristicType(.biologicalSex), HKCharacteristicType(.dateOfBirth), HKQuantityType(.height),
+    ]
+    return (try? await store.requestAuthorization(toShare: shareTypes, read: readTypes.union(about))) != nil
+  }
+
+  /// Có số bước nào đọc được trong bảy ngày qua không. HealthKit không nói ai đã từ chối, nên chỉ biết qua dữ liệu.
+  func hasRecentSteps() async -> Bool {
+    let since = HKQuery.predicateForSamples(withStart: Date(timeIntervalSinceNow: -7 * 86_400), end: nil)
+    let query = HKSampleQueryDescriptor(
+      predicates: [.quantitySample(type: HKQuantityType(.stepCount), predicate: since)], sortDescriptors: [], limit: 1)
+    return ((try? await query.result(for: store)) ?? []).isEmpty == false
+  }
+
   /// `healthAlreadyAsked`: hộp xin quyền đã hiện rồi (không cần hỏi nữa) —
   /// theo bộ loại cũ.
   func alreadyAsked() async -> Bool {
@@ -458,6 +475,14 @@ final class HealthSyncCoordinator {
     Telemetry.capture(.healthConnected)
   }
 
+  /// Thẻ xin quyền ở lần đầu mở app: hỏi một lần cho mọi loại app đọc, rồi đồng bộ ở nền. Trả về `true` khi đọc được
+  /// bước chân; không thì app hỏi tiếp cảm biến của iPhone.
+  func introduce(userId: String, lang: String) async -> Bool {
+    guard await source.requestEverything() else { return false }
+    Task { try? await syncNow(userId: userId, lang: lang) }
+    return await source.hasRecentSteps()
+  }
+
   /// `useAutoHealthSync`: về tiền cảnh, đã hỏi quyền, cách lần trước ≥ 15
   /// phút. Im lặng — lỗi không hiện cho người dùng.
   func autoSync(userId: String?, lang: String) async {
@@ -486,6 +511,9 @@ final class HealthSyncCoordinator {
   var phoneStepsAvailable: Bool { pedometer.isAvailable }
   /// Đã bật (đã cho quyền Chuyển động & thể chất).
   var phoneStepsOn: Bool { pedometer.authorized }
+
+  /// Hệ thống chưa hỏi quyền Chuyển động & thể chất.
+  var phoneStepsAskable: Bool { pedometer.isAvailable && pedometer.askable }
 
   /// Bật từ Cài đặt: lần đọc đầu là lúc hệ thống hỏi quyền; có quyền thì ghi
   /// bước hôm nay ngay.

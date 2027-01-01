@@ -59,7 +59,7 @@ struct KoaLineup: View {
       withAnimation(DSMotion.animation(DSMotion.standard, reduceMotion: reduceMotion)) { picked = i }
     } label: {
       HStack(spacing: 8) {
-        Image(systemName: i < here ? "checkmark.circle.fill" : i == here ? "circle.inset.filled" : "circle")
+        Image(systemName: i < here ? "checkmark.circle.fill" : i == here ? "inset.filled.circle" : "circle")
           .font(DS.TextStyle.footnote.weight(.semibold))
           .foregroundStyle(i <= here ? tint : DS.Color.mutedForeground.swiftUI.opacity(0.6))
           .accessibilityHidden(true)

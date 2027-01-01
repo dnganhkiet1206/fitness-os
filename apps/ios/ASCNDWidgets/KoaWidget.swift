@@ -276,7 +276,7 @@ struct KoaWidgetView: View {
       {
         Image(uiImage: image).resizable().widgetAccentedRenderingMode(.fullColor).scaledToFit()
       } else {
-        Image(systemName: "pawprint.fill").resizable().scaledToFit().foregroundStyle(.white.opacity(0.3))
+        Image("koa.fill").resizable().scaledToFit().foregroundStyle(.white.opacity(0.3))
           .padding(height * 0.25)
       }
     }
@@ -351,7 +351,7 @@ struct KoaWidgetView: View {
   private var rectangular: some View {
     VStack(alignment: .leading, spacing: 1) {
       HStack(spacing: 5) {
-        Image(systemName: "pawprint.fill").font(.caption2)
+        Image("koa.fill").font(.caption2)
         Text(verbatim: "Koa").font(.headline)
         if let d = entry.data, phase != .stale {
           Text(verbatim: "\(d.done)/\(d.total)").font(KoaWidgetInk.mono(12))
@@ -371,7 +371,7 @@ struct KoaWidgetView: View {
     let d = entry.data
     let total = Double(max(d?.total ?? 1, 1))
     return Gauge(value: Double(phase == .stale ? 0 : d?.done ?? 0), in: 0...total) {
-      Image(systemName: "pawprint.fill")
+      Image("koa.fill")
     } currentValueLabel: {
       Text(verbatim: phase == .stale ? "–" : "\(d?.done ?? 0)/\(d?.total ?? 0)").font(KoaWidgetInk.mono(13))
     }

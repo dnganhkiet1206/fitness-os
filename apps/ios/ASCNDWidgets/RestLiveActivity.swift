@@ -283,7 +283,7 @@ struct RestKoaImage: View {
     {
       Image(uiImage: image).resizable().scaledToFit()
     } else {
-      Image(systemName: "pawprint.fill").resizable().scaledToFit().foregroundStyle(RestInk.muted).padding(14)
+      Image("koa.fill").resizable().scaledToFit().foregroundStyle(RestInk.muted).padding(14)
     }
   }
 }

@@ -17,11 +17,26 @@ struct IconTile: View {
 
   var body: some View {
     let side = min(44, max(32, scaled))
-    Image(systemName: symbol)
+    Image(icon: symbol)
       .font(.system(size: side * 0.42, weight: .semibold))
       .foregroundStyle(tint)
       .frame(width: side, height: side)
       .background(tint.opacity(0.12), in: Circle())
       .accessibilityHidden(true)
+  }
+}
+
+/// An icon by name: Apple's own, or one of ASCND's symbols with Koa (`koa…`, drawn by `tools/koa-symbols/gen.swift`).
+///
+/// Dùng chỗ nào đặt tên icon dưới dạng chữ. Koa chỉ đứng ở việc của Koa (phòng, lời nói, AI), không thay icon thường.
+extension Image {
+  init(icon name: String) {
+    self = name.hasPrefix("koa") ? Image(name) : Image(systemName: name)
+  }
+}
+
+extension UIImage {
+  static func icon(_ name: String) -> UIImage? {
+    name.hasPrefix("koa") ? UIImage(named: name) : UIImage(systemName: name)
   }
 }

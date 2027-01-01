@@ -256,7 +256,7 @@ struct TemplateFormView: View {
               scope = scope == .favorites ? .all : .favorites
             }
             if flow.insights != nil {
-              chip(String(localized: "ex.filter.familiar"), icon: "clock.arrow.circlepath", on: scope == .familiar) {
+              chip(String(localized: "ex.filter.familiar"), icon: "clock.arrow.trianglehead.counterclockwise.rotate.90", on: scope == .familiar) {
                 scope = scope == .familiar ? .all : .familiar
               }
             }

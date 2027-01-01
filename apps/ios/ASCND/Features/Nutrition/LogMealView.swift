@@ -679,7 +679,7 @@ struct LogMealView: View {
         if ai { estimateCustom() }
       } label: {
         HStack(spacing: DS.Spacing.sm) {
-          IconTile(ai ? "sparkles" : "square.and.pencil", tint: MascotRoomView.signalColor(.meal))
+          IconTile(ai ? "koa.sparkle" : "square.and.pencil", tint: MascotRoomView.signalColor(.meal))
           VStack(alignment: .leading, spacing: 2) {
             Text(String(localized: "logMeal.notFound.title"))
               .font(DS.TextStyle.body.weight(.semibold))
@@ -720,7 +720,7 @@ struct LogMealView: View {
           ForEach(memory.recent, id: \.self) { q in
             Button { query = q } label: {
               HStack(spacing: 6) {
-                Image(systemName: "clock.arrow.circlepath")
+                Image(systemName: "clock.arrow.trianglehead.counterclockwise.rotate.90")
                   .font(.caption.weight(.semibold))
                   .foregroundStyle(DS.Color.mutedForeground.swiftUI)
                   .accessibilityHidden(true)
@@ -1042,7 +1042,7 @@ struct LogMealView: View {
           ProgressView().controlSize(.small)
           Text(String(localized: "logMeal.custom.ai.working"))
         } else {
-          Image(systemName: "sparkles").accessibilityHidden(true)
+          Image("koa.sparkle").accessibilityHidden(true)
           Text(String(localized: "logMeal.custom.ai"))
         }
       }

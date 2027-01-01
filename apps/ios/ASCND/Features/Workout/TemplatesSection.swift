@@ -179,7 +179,7 @@ struct TemplatesHistoryView: View {
         if let history = flow.history {
           NavigationLink { WorkoutHistoryView(book: history) } label: {
             WorkoutsHomeView.toolRow(
-              "clock.arrow.circlepath", String(localized: "history.title"),
+              "clock.arrow.trianglehead.counterclockwise.rotate.90", String(localized: "history.title"),
               sub: history.entries.isEmpty ? nil : String(localized: "wh.sessions \(history.entries.count)"))
           }
           .buttonStyle(.plain)

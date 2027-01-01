@@ -261,7 +261,7 @@ struct KoaQuestRow: View {
 
   private var label: some View {
     HStack(spacing: 12) {
-      Image(systemName: row.symbol)
+      Image(icon: row.symbol)
         .font(.system(size: 17, weight: .semibold))
         .foregroundStyle(row.claimed ? DS.Color.mutedForeground.swiftUI : row.tint)
         .frame(width: 40, height: 40)

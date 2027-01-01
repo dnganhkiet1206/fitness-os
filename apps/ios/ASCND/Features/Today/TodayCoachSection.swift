@@ -260,7 +260,7 @@ struct SmartInsightCard: View {
             }
           }
         } icon: {
-          Image(systemName: failure == .consentNeeded ? "sparkles" : "exclamationmark.triangle")
+          Image(icon: failure == .consentNeeded ? "koa.sparkle" : "exclamationmark.triangle")
         }
         .font(DS.TextStyle.footnote)
         .foregroundStyle(DS.Color.mutedForeground.swiftUI)
@@ -372,7 +372,11 @@ struct SmartInsightCard: View {
       if source {
         if topic != nil || !rest.isEmpty { divider }
         Button(action: retry) {
-          Label(fallbackLine, systemImage: needsConsent ? "sparkles" : "arrow.clockwise")
+          Label {
+            Text(verbatim: fallbackLine)
+          } icon: {
+            Image(icon: needsConsent ? "koa.sparkle" : "arrow.clockwise")
+          }
             .font(DS.TextStyle.caption)
             .foregroundStyle(DS.Color.mutedForeground.swiftUI)
             .padding(.horizontal, DS.Spacing.md)

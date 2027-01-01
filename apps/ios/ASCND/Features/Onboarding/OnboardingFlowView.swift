@@ -13,6 +13,9 @@ import SwiftUI
 /// Bốn mục tiêu (lên cơ / giảm mỡ / khoẻ hơn / giữ dáng); "recomp" và "endurance"
 /// không còn ở onboarding (đổi được trong Cài đặt).
 ///
+/// Dựng lại 01/01/2027 (Kiệt: "k cùng ngôn ngữ thiết kế với toàn app"): bỏ nền đen và ô kính riêng của màn đăng nhập,
+/// dùng nền, thẻ, chip và màu nhấn như mọi trang khác, theo sáng / tối của máy; hình mục tiêu vẽ riêng (`GoalMark`). Câu hỏi và thứ tự giữ nguyên.
+///
 /// Khác RN, có chủ đích và ghi ra:
 /// - màn Sức khoẻ (12): bật lại 15/10 (HealthKit đã có) — "Kết nối Apple Health"
 ///   xin quyền + đồng bộ lần đầu rồi đi tiếp, "Để sau" đi tiếp; máy không có
@@ -38,7 +41,10 @@ struct OnboardingFlowView: View {
     .task {
       // Màn Sức khoẻ bật lại (15/10 — HealthKit đã có): ngày đầu không trống, bước /
       // giấc ngủ / nhịp tim về ngay từ lúc vào app.
-      let c = services.makeOnboarding(userId: userId, gate: gate, healthAvailable: services.health.isAvailable)
+      // Thẻ xin quyền vừa hỏi Apple Health thì bỏ màn này, không hỏi hai lần (01/01/2027).
+      let asked = await services.health.isConnected()
+      let c = services.makeOnboarding(
+        userId: userId, gate: gate, healthAvailable: services.health.isAvailable && !asked)
       await c.load()
       flow = c
       // Đơn vị theo hồ sơ (`useUnits`): bản nhớ trước, rồi server. Hồ sơ về
@@ -59,6 +65,7 @@ struct OnboardingStepsView: View {
   var dryRun = false
   @Environment(AppServices.self) private var services
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
+  @Environment(\.dynamicTypeSize) private var typeSize
   @State private var forward = true
   @Environment(\.openURL) private var openURL
   @State private var failure: OnboardingFailureCopy?
@@ -66,23 +73,19 @@ struct OnboardingStepsView: View {
   /// Màn Về bạn: chạm Chiều cao / Cân nặng mở thước trong một tấm.
   @State private var ruler: RulerPick?
   @State private var dobOpen = false
+  /// Chiều cao vùng cuộn: màn đầu đẩy chữ xuống sát nút.
+  @State private var pageHeight: CGFloat = 0
   /// "Lấy từ Apple Health" ở màn Về bạn: đang đọc / Health không có gì.
   @State private var healthFilling = false
   @State private var healthEmpty = false
 
   private var step: OnboardingDraft.Step { flow.draft.step }
 
-  /// Thiết kế lại 22/10 (Kiệt duyệt mock): style của màn đăng nhập — nền mực, quầng
-  /// lửa nghiêng, bụi sáng, logo nhỏ góc trái, ô kính mờ; 13 màn còn 6.
   var body: some View {
     ZStack {
-      AuthHero.ink.ignoresSafeArea()
-      AuthHeroBackdrop(reduceMotion: reduceMotion)
-        .ignoresSafeArea()
-        .accessibilityHidden(true)
+      WarmPaper().ignoresSafeArea().accessibilityHidden(true)
       VStack(spacing: 0) {
         navRow
-        if let chapter { chapterBar(chapter) }
         ScrollView {
           screen(step)
             .padding(.horizontal, DS.Spacing.lg)
@@ -90,13 +93,13 @@ struct OnboardingStepsView: View {
             .phoneColumn()
         }
         .scrollBounceBehavior(.basedOnSize)
+        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { pageHeight = max(0, $0 - DS.Spacing.md - DS.Spacing.lg) }
         .id(step)
         .transition(reduceMotion ? AnyTransition.opacity : AnyTransition.push(from: forward ? .trailing : .leading))
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         footer
       }
     }
-    .environment(\.colorScheme, .dark)
     .dsHaptic(.selection, trigger: step)
     .dsHaptic(.selection, trigger: choiceKey)
     .dsHaptic(.goalCompleted, trigger: flow.finished, onChange: { _, done in done })
@@ -129,19 +132,19 @@ struct OnboardingStepsView: View {
         } label: {
           Image(systemName: "chevron.left")
             .font(.title3.weight(.semibold))
-            .foregroundStyle(AuthHero.paper.opacity(0.7))
-            // Vùng chạm 44 × 44 (audit UI 18/12: trước rộng 32); kéo lùi 12 để chữ phía sau không dịch.
+            .foregroundStyle(DS.Color.foreground.swiftUI)
+            // Vùng chạm 44 × 44 (audit UI 18/12: trước rộng 32).
             .frame(width: 44, height: 44, alignment: .leading)
             .contentShape(Rectangle())
         }
-        .padding(.trailing, -12)
         .accessibilityLabel(Text(String(localized: "onboarding.back")))
       }
-      AuthLockup(mark: 24, text: 16)
-      Spacer()
+      if let chapter { chapterBar(chapter) } else { Spacer(minLength: 0) }
+      // Cân với nút quay lại để thanh tiến độ nằm giữa.
+      if chapter != nil { Color.clear.frame(width: 44, height: 1) }
     }
     .frame(height: 44)
-    .padding(.horizontal, DS.Spacing.lg)
+    .padding(.horizontal, DS.Spacing.md)
     .phoneColumn()
   }
 
@@ -160,14 +163,11 @@ struct OnboardingStepsView: View {
     HStack(spacing: 6) {
       ForEach(1...3, id: \.self) { i in
         Capsule()
-          .fill(AuthHero.paper.opacity(i <= n ? 1 : 0.15))
-          .frame(height: 3)
+          .fill(i <= n ? WorkoutsHomeView.accent : DS.Color.ringTrack.swiftUI.opacity(0.5))
+          .frame(height: 4)
       }
     }
-    .padding(.horizontal, DS.Spacing.lg)
-    .padding(.top, DS.Spacing.xs)
-    .padding(.bottom, DS.Spacing.md)
-    .phoneColumn()
+    .frame(maxWidth: .infinity)
     .accessibilityElement()
     .accessibilityLabel(Text(String(localized: "onb2.chapter \(n) \(3)")))
   }
@@ -176,13 +176,8 @@ struct OnboardingStepsView: View {
     VStack(spacing: DS.Spacing.sm) {
       Button { primary() } label: {
         Text(ctaTitle)
-          .font(DS.TextStyle.headline)
-          .foregroundStyle(AuthHero.ink)
-          .frame(maxWidth: .infinity, minHeight: 52)
-          .background(Capsule().fill(AuthHero.paper))
-          .opacity(flow.canAdvance && !flow.finishing && !connecting ? 1 : 0.4)
       }
-      .buttonStyle(TodayPressStyle())
+      .buttonStyle(.wideFilled)
       .disabled(!flow.canAdvance || flow.finishing || connecting)
       if step == .sex {
         Button {
@@ -191,7 +186,7 @@ struct OnboardingStepsView: View {
         } label: {
           Text(String(localized: "onb2.about.skip"))
             .font(DS.TextStyle.body.weight(.semibold))
-            .foregroundStyle(AuthHero.paper.opacity(flow.tooYoung ? 0.3 : 0.6))
+            .foregroundStyle(DS.Color.mutedForeground.swiftUI.opacity(flow.tooYoung ? 0.5 : 1))
             .frame(maxWidth: .infinity, minHeight: 44)
             .contentShape(Rectangle())
         }
@@ -254,9 +249,9 @@ struct OnboardingStepsView: View {
   }
 
   /// Buổi đầu của lịch vừa chọn (đợt 3).
-  private var firstSession: (name: String, minutes: Int)? {
+  private var firstSession: (name: String, minutes: Int, session: StarterPrograms.Session)? {
     guard let c = flow.draft.schedule, let s = StarterPrograms.schedule(c).first?.session else { return nil }
-    return (Self.sessionName(s), StarterPrograms.minutes(s, place: c.place, beginner: c.beginner))
+    return (Self.sessionName(s), StarterPrograms.minutes(s, place: c.place, beginner: c.beginner), s)
   }
 
   private func primary() { finishOrAdvance(startNow: true) }
@@ -347,18 +342,18 @@ struct OnboardingStepsView: View {
     return VStack(alignment: .leading, spacing: DS.Spacing.lg) {
       Ask(q: String(localized: "onb2.week.q"), why: String(localized: "onb2.week.why"))
       VStack(alignment: .leading, spacing: DS.Spacing.xs) {
-        HStack(spacing: 6) {
+        HStack(spacing: 0) {
           ForEach(0..<7, id: \.self) { d in
-            GlassPill(text: Self.dayShort(d), selected: c.days.contains(d), round: true) { flow.toggleDay(d) }
+            DayDot(text: Self.dayShort(d), selected: c.days.contains(d)) { flow.toggleDay(d) }
           }
         }
         Text(valid ? String(localized: "onb2.week.count \(c.days.count) \(7 - c.days.count)") : String(localized: "onb2.week.pick"))
           .font(DS.TextStyle.footnote)
-          .foregroundStyle(AuthHero.paper.opacity(valid ? 0.6 : 0.85))
+          .foregroundStyle(valid ? DS.Color.mutedForeground.swiftUI : DS.Color.foreground.swiftUI)
       }
       HStack(spacing: DS.Spacing.xs) {
         ForEach(StarterPrograms.Place.allCases, id: \.self) { p in
-          GlassPill(text: Self.placeShort(p), selected: c.place == p) { flow.setPlace(p) }
+          ChoiceChip(title: Self.placeShort(p), on: c.place == p, tint: WorkoutsHomeView.accent, fills: true) { flow.setPlace(p) }
             .accessibilityHint(Text(Self.placeDesc(p)))
         }
       }
@@ -366,24 +361,28 @@ struct OnboardingStepsView: View {
         VStack(spacing: 0) {
           ForEach(Array(StarterPrograms.schedule(c).enumerated()), id: \.element.day) { i, row in
             if i > 0 { GlassDivider() }
-            HStack {
-              Text(verbatim: "\(Self.dayShort(row.day)) · \(Self.sessionName(row.session))")
+            HStack(spacing: DS.Spacing.sm) {
+              Text(verbatim: Self.dayShort(row.day))
+                .font(DS.TextStyle.footnote.weight(.semibold))
+                .foregroundStyle(WorkoutsHomeView.accent)
+                .frame(width: 32, alignment: .leading)
+              Text(verbatim: Self.sessionName(row.session))
               Spacer()
               Text(String(localized: "today.minutes \(StarterPrograms.minutes(row.session, place: c.place, beginner: c.beginner))"))
                 .font(DS.TextStyle.number(13, .footnote))
-                .foregroundStyle(AuthHero.paper.opacity(0.6))
+                .foregroundStyle(DS.Color.mutedForeground.swiftUI)
             }
             .font(DS.TextStyle.body)
-            .foregroundStyle(AuthHero.paper)
+            .foregroundStyle(DS.Color.foreground.swiftUI)
             .padding(.horizontal, DS.Spacing.md)
             .frame(minHeight: 44)
           }
         }
-        .onbGlass()
+        .dsCard()
         cueChoices
         Text(String(localized: "onboarding.schedule.editLater"))
           .font(DS.TextStyle.footnote)
-          .foregroundStyle(AuthHero.paper.opacity(0.5))
+          .foregroundStyle(DS.Color.mutedForeground.swiftUI)
       }
     }
   }
@@ -406,7 +405,7 @@ struct OnboardingStepsView: View {
                 flow.setCueClock(ReminderClock(hour: c.hour ?? 18, minute: c.minute ?? 0))
               }),
             displayedComponents: .hourAndMinute)
-          .foregroundStyle(AuthHero.paper)
+          .foregroundStyle(DS.Color.foreground.swiftUI)
         }
         Eyebrow(text: String(localized: "cue.busy.q"))
           .padding(.top, DS.Spacing.sm)
@@ -422,19 +421,28 @@ struct OnboardingStepsView: View {
   private var intention: some View {
     VStack(alignment: .leading, spacing: DS.Spacing.lg) {
       Ask(q: String(localized: "onb2.goal.q"), why: String(localized: "onb2.goal.why"))
+      // Chữ trợ năng: một cột, mô tả đủ chỗ.
+      let columns = typeSize.isAccessibilitySize ? 1 : 2
+      let goals = OnboardingRules.primaryGoals
       VStack(spacing: DS.Spacing.sm) {
-        ForEach(OnboardingRules.primaryGoals, id: \.self) { g in
-          GlassChoice(
-            icon: Self.goalIcon(g), label: Self.primaryGoalLabel(g), desc: Self.primaryGoalDesc(g),
-            selected: flow.draft.goal == g
-          ) { flow.pickPrimaryGoal(g) }
+        ForEach(Array(stride(from: 0, to: goals.count, by: columns)), id: \.self) { start in
+          HStack(spacing: DS.Spacing.sm) {
+            ForEach(goals[start..<min(start + columns, goals.count)], id: \.self) { g in
+              GoalCard(
+                goal: g, label: Self.primaryGoalLabel(g), desc: Self.primaryGoalDesc(g),
+                selected: flow.draft.goal == g
+              ) { flow.pickPrimaryGoal(g) }
+            }
+          }
+          // hai thẻ một hàng cao bằng nhau
+          .fixedSize(horizontal: false, vertical: true)
         }
       }
       VStack(alignment: .leading, spacing: DS.Spacing.xs) {
         Eyebrow(text: String(localized: "onb2.exp.q"))
         HStack(spacing: DS.Spacing.xs) {
           ForEach(OnboardingDraft.trainingLevels, id: \.self) { l in
-            GlassPill(text: Self.expShort(l), selected: flow.draft.trainingLevel == l) { _ = flow.pickTraining(l) }
+            ChoiceChip(title: Self.expShort(l), on: flow.draft.trainingLevel == l, tint: WorkoutsHomeView.accent, fills: true) { _ = flow.pickTraining(l) }
               .accessibilityHint(Text(Self.expDesc(l)))
           }
         }
@@ -447,27 +455,27 @@ struct OnboardingStepsView: View {
   private var about: some View {
     VStack(alignment: .leading, spacing: DS.Spacing.lg) {
       Ask(q: String(localized: "onb2.about.q"), why: String(localized: "onb2.about.why"))
-      if flow.healthAvailable {
+      if services.health.isAvailable {
         // Mock onboarding 22/10: điền sẵn số đo từ Apple Health (chỉ đọc, chỉ khi bấm).
         Button(action: fillFromHealth) {
           HStack(spacing: 8) {
             Image(systemName: "heart.fill")
-              .foregroundStyle(Color(red: 1, green: 0.27, blue: 0.4))
+              .foregroundStyle(DS.Color.metricRose.swiftUI)
               .accessibilityHidden(true)
             Text(String(localized: "onb2.about.health"))
-            if healthFilling { ProgressView().controlSize(.small).tint(AuthHero.paper) }
+            if healthFilling { ProgressView().controlSize(.small)}
           }
           .font(DS.TextStyle.body.weight(.semibold))
-          .foregroundStyle(AuthHero.paper)
+          .foregroundStyle(DS.Color.foreground.swiftUI)
           .frame(maxWidth: .infinity, minHeight: 48)
-          .onbGlass()
+          .dsCard()
         }
         .buttonStyle(TodayPressStyle())
         .disabled(healthFilling)
         if healthEmpty {
           Text(String(localized: "onb2.about.health.none"))
             .font(DS.TextStyle.footnote)
-            .foregroundStyle(AuthHero.paper.opacity(0.6))
+            .foregroundStyle(DS.Color.mutedForeground.swiftUI)
             .frame(maxWidth: .infinity)
         }
       }
@@ -477,21 +485,21 @@ struct OnboardingStepsView: View {
             Button(Self.sexLabel(sex)) { flow.pickSex(sex) }
           }
         } label: {
-          AboutRow(label: String(localized: "onb2.about.sex"), value: flow.draft.sex.map(Self.sexLabel))
+          AboutRow(symbol: "person.fill", label: String(localized: "onb2.about.sex"), value: flow.draft.sex.map(Self.sexLabel))
         }
         GlassDivider()
         Button { dobOpen = true } label: {
-          AboutRow(label: String(localized: "onb2.about.dob"), value: aboutValue(flow.draft.dobKnown, dobText))
+          AboutRow(symbol: "calendar", label: String(localized: "onb2.about.dob"), value: aboutValue(flow.draft.dobKnown, dobText))
         }
         .accessibilityLabel(Text(verbatim: aboutLabel("onb2.about.dob", flow.draft.dobKnown, dobText)))
         GlassDivider()
         Button { ruler = RulerPick(quantity: .height) } label: {
-          AboutRow(label: String(localized: "onb2.about.height"), value: aboutValue(flow.draft.heightKnown, heightText))
+          AboutRow(symbol: "ruler.fill", label: String(localized: "onb2.about.height"), value: aboutValue(flow.draft.heightKnown, heightText))
         }
         .accessibilityLabel(Text(verbatim: aboutLabel("onb2.about.height", flow.draft.heightKnown, heightText)))
         GlassDivider()
         Button { ruler = RulerPick(quantity: .weight) } label: {
-          AboutRow(label: String(localized: "onb2.about.weight"), value: aboutValue(flow.draft.weightKnown, weightText))
+          AboutRow(symbol: "scalemass.fill", label: String(localized: "onb2.about.weight"), value: aboutValue(flow.draft.weightKnown, weightText))
         }
         .accessibilityLabel(Text(verbatim: aboutLabel("onb2.about.weight", flow.draft.weightKnown, weightText)))
         GlassDivider()
@@ -505,10 +513,10 @@ struct OnboardingStepsView: View {
             }
           }
         } label: {
-          AboutRow(label: String(localized: "onb2.about.activity"), value: flow.draft.activityLevel.map(Self.activityLabel))
+          AboutRow(symbol: "figure.walk", label: String(localized: "onb2.about.activity"), value: flow.draft.activityLevel.map(Self.activityLabel))
         }
       }
-      .onbGlass()
+      .dsCard()
       if flow.dobInvalid {
         FieldError(text: String(localized: "onboarding.dob.bad"))
       }
@@ -577,12 +585,6 @@ struct OnboardingStepsView: View {
   /// Kết nối Apple Health (bật lại 15/10): bốn thứ app đọc, một câu về quyền riêng tư.
   private var health: some View {
     VStack(alignment: .leading, spacing: DS.Spacing.lg) {
-      Image(systemName: "heart.fill")
-        .font(.system(size: 30, weight: .semibold))
-        .foregroundStyle(.white)
-        .frame(width: 64, height: 64)
-        .background(Color(red: 1, green: 0.22, blue: 0.37), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
-        .accessibilityHidden(true)
       Ask(q: String(localized: "onboarding.health.q"), why: String(localized: "onboarding.health.why"))
       VStack(alignment: .leading, spacing: DS.Spacing.sm) {
         healthRow("moon.fill", String(localized: "onboarding.health.sleep"))
@@ -590,6 +592,9 @@ struct OnboardingStepsView: View {
         healthRow("waveform.path.ecg", String(localized: "onboarding.health.heart"))
         healthRow("dumbbell.fill", String(localized: "onboarding.health.workouts"))
       }
+      .padding(DS.Spacing.card)
+      .frame(maxWidth: .infinity, alignment: .leading)
+      .dsCard()
       Text(String(localized: "onboarding.health.privacy"))
         .font(DS.TextStyle.footnote)
         .foregroundStyle(DS.Color.mutedForeground.swiftUI)
@@ -597,53 +602,35 @@ struct OnboardingStepsView: View {
   }
 
   private func healthRow(_ symbol: String, _ text: String) -> some View {
-    Label {
-      Text(text).font(DS.TextStyle.body)
-    } icon: {
-      Image(systemName: symbol)
-        .foregroundStyle(DS.Color.foreground.swiftUI)
-        .frame(width: 28)
+    HStack(spacing: DS.Spacing.sm) {
+      IconTile(symbol, tint: DS.Color.metricRose.swiftUI)
+      Text(text).font(DS.TextStyle.body).foregroundStyle(DS.Color.foreground.swiftUI)
     }
   }
 
-  /// Koa chào ngay màn đầu (mock 22/10) — hình Koa có sẵn, không vẽ mới.
+  /// Màn đầu: cảnh Koa vẽ riêng cho màn này, một câu, một nút.
   private var welcome: some View {
-    VStack(spacing: DS.Spacing.md) {
-      KoaSpotFigure(spot: .welcome, size: 170, animated: !reduceMotion, interactive: true, stage: true, greet: true)
-        .frame(height: 210)
+    VStack(alignment: .leading, spacing: DS.Spacing.lg) {
+      HStack(spacing: 7) {
+        Image("BrandMark").resizable().interpolation(.high).frame(width: 37, height: 37)
+        Text(String(localized: "brand.name")).font(DS.TextStyle.sized(22, .bold)).tracking(0.6).foregroundStyle(DS.Color.foreground.swiftUI)
+      }
+      .accessibilityHidden(true)
+      Spacer(minLength: 0)
+      KoaSpotFigure(spot: .welcome, size: 250, animated: !reduceMotion, interactive: true, greet: true)
+        .frame(maxWidth: .infinity)
         .accessibilityHidden(true)
-      Text(String(localized: "onb2.welcome.title"))
-        .font(.system(size: 30, weight: .bold))
-        .foregroundStyle(AuthHero.paper)
-        .multilineTextAlignment(.center)
-        .accessibilityAddTraits(.isHeader)
-      Text(String(localized: "onb2.welcome.sub"))
-        .font(DS.TextStyle.body)
-        .foregroundStyle(AuthHero.paper.opacity(0.65))
-        .multilineTextAlignment(.center)
+      Spacer(minLength: 0)
+      Ask(q: String(localized: "onb2.welcome.title"), why: String(localized: "onb2.welcome.sub"))
     }
-    .frame(maxWidth: .infinity)
-    .padding(.top, DS.Spacing.xl * 2)
+    .frame(maxWidth: .infinity, minHeight: pageHeight, alignment: .leading)
   }
 
   /// Kế hoạch + buổi đầu (gộp màn kế hoạch và màn sẵn sàng): chỉ kcal và đạm (V1).
   private var ready: some View {
     VStack(alignment: .leading, spacing: DS.Spacing.md) {
-      HStack(spacing: DS.Spacing.sm) {
-        KoaSpotFigure(spot: .planReady, size: 60)
-          .frame(width: 66, height: 76)
-          .accessibilityHidden(true)
-        VStack(alignment: .leading, spacing: 2) {
-          Text(String(localized: "onb2.plan.title"))
-            .font(.system(size: 26, weight: .bold))
-            .foregroundStyle(AuthHero.paper)
-            .accessibilityAddTraits(.isHeader)
-          Text(verbatim: planLine)
-            .font(DS.TextStyle.footnote)
-            .foregroundStyle(AuthHero.paper.opacity(0.6))
-        }
-      }
-      .padding(.top, DS.Spacing.lg)
+      Ask(q: String(localized: "onb2.plan.title"), why: planLine)
+      if let first = firstSession { FirstSessionCard(name: first.name, minutes: first.minutes, pose: Self.sessionPose(first.session)) }
       if let p = flow.attempt.plan {
         VStack(alignment: .leading, spacing: 4) {
           Eyebrow(text: String(localized: "onb2.plan.daily"))
@@ -653,45 +640,31 @@ struct OnboardingStepsView: View {
               .monospacedDigit()
             Text(verbatim: Self.kcal)
               .font(DS.TextStyle.headline)
-              .foregroundStyle(AuthHero.paper.opacity(0.6))
+              .foregroundStyle(DS.Color.mutedForeground.swiftUI)
           }
           Text(String(localized: "onb2.plan.protein \(p.proteinG)"))
             .font(DS.TextStyle.headline)
           if flow.usesAverages {
             Text(String(localized: "onb2.plan.averages"))
               .font(DS.TextStyle.footnote)
-              .foregroundStyle(AuthHero.paper.opacity(0.6))
+              .foregroundStyle(DS.Color.mutedForeground.swiftUI)
           }
           if flow.holdsDeficit {
             Text(String(localized: "onb2.plan.minor \(AgeRules.adult)"))
               .font(DS.TextStyle.footnote)
-              .foregroundStyle(AuthHero.paper.opacity(0.6))
+              .foregroundStyle(DS.Color.mutedForeground.swiftUI)
           }
         }
-        .foregroundStyle(AuthHero.paper)
-        .padding(DS.Spacing.md)
+        .foregroundStyle(DS.Color.foreground.swiftUI)
+        .padding(DS.Spacing.card)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .onbGlass()
-        .accessibilityElement(children: .combine)
-      }
-      if let first = firstSession {
-        VStack(alignment: .leading, spacing: 4) {
-          Text(String(localized: "onboarding.ready.first \(first.name) \(first.minutes)"))
-            .font(DS.TextStyle.headline)
-            .foregroundStyle(AuthHero.paper)
-          Text(String(localized: "onboarding.ready.firstWhy"))
-            .font(DS.TextStyle.footnote)
-            .foregroundStyle(AuthHero.paper.opacity(0.6))
-        }
-        .padding(DS.Spacing.md)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .onbGlass()
+        .dsCard()
         .accessibilityElement(children: .combine)
       }
       // GĐ2: Gains là thang duy nhất — người mới ở hạng đầu.
       Text("onboarding.plan.gains")
         .font(DS.TextStyle.footnote)
-        .foregroundStyle(AuthHero.paper.opacity(0.5))
+        .foregroundStyle(DS.Color.mutedForeground.swiftUI)
       if flow.finishing {
         ProgressView().frame(maxWidth: .infinity)
       }
@@ -758,12 +731,12 @@ struct OnboardingStepsView: View {
     }
   }
 
-  static func goalIcon(_ g: String) -> String {
-    switch g {
-    case "bulk": "dumbbell.fill"
-    case "cut": "flame.fill"
-    case "strength": "figure.strengthtraining.traditional"
-    default: "scalemass.fill"
+  static func sessionPose(_ s: StarterPrograms.Session) -> String {
+    switch s {
+    case .fullA, .fullB, .fullC: "workout-pose-plain"
+    case .upperA, .upperB, .push: "workout-pose-chest"
+    case .pull: "workout-pose-back"
+    case .lowerA, .lowerB, .legs: "workout-pose-legs"
     }
   }
 
@@ -1057,7 +1030,7 @@ private struct FlowPills<Item: Hashable>: View {
 
   @ViewBuilder private var pills: some View {
     ForEach(items, id: \.self) { i in
-      GlassPill(text: label(i), selected: selected(i), fills: false) { pick(i) }
+      ChoiceChip(title: label(i), on: selected(i), tint: WorkoutsHomeView.accent) { pick(i) }
     }
   }
 }
@@ -1085,83 +1058,66 @@ private struct FieldError: View {
   }
 }
 
-// MARK: - Mảnh kính mờ (thiết kế lại 22/10, style màn đăng nhập)
+// MARK: - Mảnh của onboarding
 
-private extension View {
-  /// Nền giấy mờ 8 %, viền mảnh, bo 16 — như ô nhập của màn đăng nhập.
-  func onbGlass(selected: Bool = false, radius: CGFloat = 16) -> some View {
-    background(
-      AuthHero.paper.opacity(selected ? 0.14 : 0.08), in: RoundedRectangle(cornerRadius: radius, style: .continuous)
-    )
-    .overlay {
-      RoundedRectangle(cornerRadius: radius, style: .continuous)
-        .strokeBorder(AuthHero.paper.opacity(selected ? 0.9 : 0.12), lineWidth: selected ? 1.2 : 0.75)
-    }
-  }
-}
-
-/// Thẻ chọn một: icon màu lửa, nhãn, mô tả; chọn thì viền sáng + dấu tick.
-private struct GlassChoice: View {
-  let icon: String
+/// A goal as one of the app's cards: its own drawing (`GoalMark`), the name and one line below.
+///
+/// Thẻ mục tiêu: hình riêng, tên, một dòng; chọn thì viền màu nhấn và dấu tick.
+private struct GoalCard: View {
+  let goal: String
   let label: String
   let desc: String
   let selected: Bool
   let action: () -> Void
 
   var body: some View {
+    let shape = RoundedRectangle(cornerRadius: DS.Radius.xl, style: .continuous)
     Button(action: action) {
-      HStack(spacing: DS.Spacing.sm) {
-        Image(systemName: icon)
-          .font(.system(size: 18, weight: .semibold))
-          .foregroundStyle(AuthHero.ember)
-          .frame(width: 28)
-          .accessibilityHidden(true)
-        VStack(alignment: .leading, spacing: 2) {
-          Text(label).font(DS.TextStyle.headline).foregroundStyle(AuthHero.paper)
-          Text(desc).font(DS.TextStyle.footnote).foregroundStyle(AuthHero.paper.opacity(0.6))
+      VStack(alignment: .leading, spacing: 2) {
+        GoalMark(goal: goal, selected: selected).padding(.bottom, DS.Spacing.md)
+        HStack(spacing: 6) {
+          Text(label).font(DS.TextStyle.headline).foregroundStyle(DS.Color.foreground.swiftUI)
+          Spacer(minLength: 0)
+          if selected {
+            Image(systemName: "checkmark.circle.fill").foregroundStyle(WorkoutsHomeView.accent).accessibilityHidden(true)
+          }
         }
-        Spacer(minLength: 0)
-        if selected {
-          Image(systemName: "checkmark")
-            .font(.headline)
-            .foregroundStyle(AuthHero.paper)
-            .accessibilityHidden(true)
-        }
+        Text(desc)
+          .font(DS.TextStyle.footnote)
+          .foregroundStyle(DS.Color.mutedForeground.swiftUI)
+          .fixedSize(horizontal: false, vertical: true)
       }
-      .padding(.horizontal, DS.Spacing.md)
-      .frame(maxWidth: .infinity, minHeight: 60, alignment: .leading)
-      .onbGlass(selected: selected)
-      .contentShape(RoundedRectangle(cornerRadius: 16))
+      .multilineTextAlignment(.leading)
+      .padding(DS.Spacing.md)
+      .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+      .dsCard()
+      .overlay { if selected { shape.strokeBorder(WorkoutsHomeView.accent, lineWidth: 2) } }
+      .contentShape(shape)
     }
-    .buttonStyle(TodayPressStyle())
+    .buttonStyle(TodayPressStyle(scale: 0.97))
     .accessibilityLabel(Text(verbatim: "\(label). \(desc)"))
     .accessibilityAddTraits(selected ? [.isButton, .isSelected] : .isButton)
   }
 }
 
-/// Viên chọn (ngày tập, nơi tập, mức đã tập): chọn thì nền giấy, chữ mực.
-private struct GlassPill: View {
+/// Ngày tập: vòng tròn như dải tuần của app, chọn thì đặc màu nhấn.
+private struct DayDot: View {
   let text: String
   let selected: Bool
-  var round = false
-  /// `false`: rộng theo chữ (hàng viên xuống dòng), thay vì chia đều cả hàng.
-  var fills = true
   let action: () -> Void
 
   var body: some View {
     Button(action: action) {
       Text(verbatim: text)
-        .font(.system(size: round ? 13 : 15, weight: .semibold))
-        .foregroundStyle(selected ? AuthHero.ink : AuthHero.paper)
+        .font(.system(size: 14, weight: .semibold))
+        .foregroundStyle(selected ? .white : DS.Color.foreground.swiftUI)
         .lineLimit(1)
-        .minimumScaleFactor(0.8)
-        .padding(.horizontal, fills ? 4 : DS.Spacing.md)
-        .frame(maxWidth: fills ? .infinity : nil, minHeight: 44)
-        .background(selected ? AuthHero.paper : AuthHero.paper.opacity(0.08), in: RoundedRectangle(cornerRadius: round ? 22 : 14))
-        .overlay {
-          RoundedRectangle(cornerRadius: round ? 22 : 14)
-            .strokeBorder(AuthHero.paper.opacity(selected ? 0 : 0.12), lineWidth: 0.75)
-        }
+        .minimumScaleFactor(0.7)
+        .frame(width: 42, height: 42)
+        .background(selected ? WorkoutsHomeView.accent : DS.Color.card.swiftUI, in: .circle)
+        .overlay { Circle().strokeBorder(selected ? .clear : DS.Color.border.swiftUI, lineWidth: 1) }
+        .frame(maxWidth: .infinity, minHeight: 44)
+        .contentShape(Rectangle())
     }
     .buttonStyle(TodayPressStyle())
     .accessibilityLabel(Text(verbatim: text))
@@ -1169,26 +1125,58 @@ private struct GlassPill: View {
   }
 }
 
+/// Buổi đầu tiên, như thẻ buổi tập của app.
+private struct FirstSessionCard: View {
+  let name: String
+  let minutes: Int
+  let pose: String
+
+  var body: some View {
+    let shape = RoundedRectangle(cornerRadius: DS.Radius.xl, style: .continuous)
+    VStack(alignment: .leading, spacing: 4) {
+      Spacer(minLength: 0)
+      Text(String(localized: "onboarding.ready.first \(name) \(minutes)"))
+        .font(DS.TextStyle.title)
+        .foregroundStyle(DS.Color.foreground.swiftUI)
+      Text(String(localized: "onboarding.ready.firstWhy"))
+        .font(DS.TextStyle.footnote)
+        .foregroundStyle(DS.Color.mutedForeground.swiftUI)
+    }
+    .fixedSize(horizontal: false, vertical: true)
+    .frame(maxWidth: .infinity, minHeight: 168, alignment: .bottomLeading)
+    .containerRelativeFrame(.horizontal, alignment: .leading) { w, _ in w * 0.52 }
+    .padding(DS.Spacing.card)
+    .frame(maxWidth: .infinity, alignment: .leading)
+    .background(alignment: .bottomTrailing) { FocusArtView(image: pose, height: 190) }
+    .background { AmbientLight(reach: 200) }
+    .clipShape(shape)
+    .dsCard()
+    .accessibilityElement(children: .combine)
+  }
+}
+
 private struct GlassDivider: View {
   var body: some View {
-    Rectangle().fill(AuthHero.paper.opacity(0.1)).frame(height: 0.5).padding(.leading, DS.Spacing.md)
+    Rectangle().fill(DS.Color.border.swiftUI).frame(height: 0.5).padding(.leading, DS.Spacing.md)
   }
 }
 
 /// Hàng của màn Về bạn: nhãn trái, giá trị phải ("Chọn" khi chưa có), mũi tên.
 private struct AboutRow: View {
+  let symbol: String
   let label: String
   let value: String?
 
   var body: some View {
-    HStack(spacing: DS.Spacing.xs) {
-      Text(label).foregroundStyle(AuthHero.paper)
+    HStack(spacing: DS.Spacing.sm) {
+      IconTile(symbol, tint: WorkoutsHomeView.accent)
+      Text(label).foregroundStyle(DS.Color.foreground.swiftUI)
       Spacer()
       Text(value ?? String(localized: "onb2.about.choose"))
-        .foregroundStyle(value == nil ? AuthHero.ember : AuthHero.paper.opacity(0.75))
+        .foregroundStyle(value == nil ? WorkoutsHomeView.accent : DS.Color.mutedForeground.swiftUI)
       Image(systemName: "chevron.up.chevron.down")
         .font(.system(size: 11, weight: .semibold))
-        .foregroundStyle(AuthHero.paper.opacity(0.4))
+        .foregroundStyle(DS.Color.mutedForeground.swiftUI)
         .accessibilityHidden(true)
     }
     .font(DS.TextStyle.body)
@@ -1233,8 +1221,7 @@ private struct DobSheet: View {
     }
     .oneSheetHeight(.medium)
     .halfSheet()
-    .presentationBackground(AuthHero.sheet)
-    .environment(\.colorScheme, .dark)
+    .presentationBackground(DS.Color.background.swiftUI)
   }
 }
 
@@ -1279,8 +1266,7 @@ private struct RulerSheet: View {
     }
     .oneSheetHeight(height)
     .halfSheet(height: content > 0 ? content + bar : SheetSize.half.height)
-    .presentationBackground(AuthHero.sheet)
-    .environment(\.colorScheme, .dark)
+    .presentationBackground(DS.Color.background.swiftUI)
   }
 }
 

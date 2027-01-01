@@ -271,7 +271,7 @@ struct CommunitySearchView: View {
     let term = CommunitySearch.trimmed(book.searched)
     if !book.isSearching {
       DSEmptyState(
-        systemImage: recipes ? "frying.pan" : "doc.text",
+        systemImage: recipes ? "frying.pan" : "text.document",
         title: recipes
           ? String(localized: "community.search.recipeintro") : String(localized: "community.search.postintro"),
         message: recipes

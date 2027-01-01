@@ -473,7 +473,7 @@ public struct WorkoutView: View {
               }
               if let onOpenHistory {
                 Button(action: onOpenHistory) {
-                  Label(String(localized: "history.title"), systemImage: "clock.arrow.circlepath")
+                  Label(String(localized: "history.title"), systemImage: "clock.arrow.trianglehead.counterclockwise.rotate.90")
                 }
               }
             } label: {
