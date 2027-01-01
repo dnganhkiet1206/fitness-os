@@ -52,7 +52,7 @@ private struct HeartScene: View {
   private let beat = 0.95
 
   /// Hình một nhịp, `x` tính bằng giây kể từ đầu nhịp.
-  private func wave(_ x: Double) -> Double {
+  private nonisolated func wave(_ x: Double) -> Double {
     func bump(_ at: Double, _ w: Double, _ h: Double) -> Double { h * exp(-pow((x - at) / w, 2)) }
     return bump(0.18, 0.035, 0.10) + bump(0.325, 0.012, -0.14) + bump(0.36, 0.016, 1) + bump(0.40, 0.015, -0.36) + bump(0.60, 0.05, 0.20)
   }
@@ -151,6 +151,9 @@ private struct RestScene: View {
     let down = spring(u - 3.7) * (1 - PermissionScene.ease(u, 6.4, 6.8))
     let wave = min(max((u - 3.6) / 1.1, 0), 1)
     let r = size.width * 0.36
+    // Viết rõ kiểu: Xcode trên máy kiểm tra không tự chọn được phép cộng CGFloat / Double.
+    let top: CGFloat = -60
+    let bannerY: CGFloat = top + (size.height * 0.135 - top) * CGFloat(down)
     ZStack {
       ZStack {
         Circle().stroke(.white.opacity(0.12), lineWidth: 14)
@@ -169,7 +172,7 @@ private struct RestScene: View {
       .frame(width: r * 2, height: r * 2)
       .position(x: size.width / 2, y: size.height * 0.38)
       banner
-        .position(x: size.width / 2, y: -60 + (size.height * 0.135 + 60) * down)
+        .position(x: size.width / 2, y: bannerY)
     }
   }
 
