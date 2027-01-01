@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://dnganhkiet1206.github.io/fitness-os/sitemap.xml
