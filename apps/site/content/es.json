@@ -5,6 +5,8 @@
     "help": "Ayuda",
     "privacy": "Privacidad",
     "terms": "Términos",
+    "ai": "Datos e IA",
+    "licenses": "Licencias",
     "account": "Eliminar cuenta",
     "about": "Acerca de",
     "reset": "Restablecer contraseña",
@@ -20,13 +22,12 @@
     "openApp": "Abrir en la app ASCND",
     "language": "Idioma",
     "contents": "En esta página",
-    "home": "Ayuda de ASCND",
-    "sameAsApp": "El mismo texto de la app: Ajustes → Políticas y legal",
+    "home": "Ayuda y soporte · ASCND",
     "trademarks": "Apple, iPhone, iPad, App Store y Apple Salud son marcas de Apple Inc."
   },
   "help": {
-    "title": "¿En qué te ayudamos?",
-    "lead": "Respuestas cortas sobre ASCND, Koa y tu cuenta. ¿No la encuentras? Escríbenos.",
+    "title": "Ayuda y soporte",
+    "lead": "Respuestas cortas sobre ASCND y tu cuenta, y cómo avisarnos cuando algo falla.",
     "contactTitle": "Contacto",
     "contactBody": "Respondemos en español, inglés y vietnamita, normalmente en 3 días hábiles. Si es sobre tu cuenta, escribe desde el email con el que te registraste.",
     "contactButton": "Escribir a soporte",
@@ -62,7 +63,7 @@
       },
       {
         "q": "¿Cómo cambio mi contraseña?",
-        "a": "En la app: Ajustes → Cambiar contraseña. Necesitas haber iniciado sesión."
+        "a": "Ajustes → Cambiar contraseña abre este sitio. Escribe tu email y te enviaremos un enlace."
       },
       {
         "q": "¿Cómo elimino mi cuenta?",
@@ -82,12 +83,45 @@
       },
       {
         "q": "¿Adónde van mis datos cuando uso la IA?",
-        "a": "La primera vez que usas una función de IA, la app te pregunta. Si aceptas, las fotos que elijas, tus objetivos y tus registros de comida, sueño y entrenamiento pasan por el servidor de ASCND a la IA de Google (Gemini). No se envían tu nombre ni tu correo. Desactívalo cuando quieras: Ajustes → Datos de IA."
+        "a": "La primera vez que usas una función de IA, la app te pregunta. Si aceptas, las fotos que elijas, tus objetivos y tus registros de comida, sueño y entrenamiento pasan por el servidor de ASCND a la IA de Google (Gemini). No se envían tu nombre ni tu correo. Desactívalo cuando quieras: Ajustes → Privacidad → Funciones de IA."
       },
       {
         "q": "¿En qué idiomas está la app?",
         "a": "Inglés, vietnamita y español. La app sigue el idioma de tu iPhone. Para cambiarlo solo en ASCND: Ajustes del iPhone → ASCND → Idioma."
       }
+    ],
+    "quickTitle": "Ir directo a",
+    "quick": [
+      [
+        "reset",
+        "Olvidé o quiero cambiar mi contraseña"
+      ],
+      [
+        "account",
+        "Eliminar tu cuenta"
+      ],
+      [
+        "ai",
+        "Datos e IA"
+      ],
+      [
+        "privacy",
+        "Política de privacidad"
+      ],
+      [
+        "terms",
+        "Términos de uso"
+      ],
+      [
+        "licenses",
+        "Licencias de código abierto"
+      ]
+    ],
+    "reportTitle": "Informar de un problema",
+    "reportBody": "Lo más rápido es hacerlo desde la app, porque añade tu versión y dispositivo por ti.",
+    "reportSteps": [
+      "En la pantalla con el problema, agita el iPhone dos veces. O abre Ajustes → Enviar comentarios.",
+      "Cuenta en pocas palabras qué pasó y toca Enviar."
     ]
   },
   "privacy": {
@@ -167,7 +201,7 @@
       "Comidas, agua, sueño, entrenamientos, peso y medidas",
       "Fotos de progreso",
       "Publicaciones, comentarios y mensajes de la Comunidad",
-      "Conversaciones con Koa Coach y lo que Koa recuerda",
+      "Conversaciones antiguas con Koa Coach y notas extraídas de ellas",
       "Gains, monedas, premios y objetos"
     ],
     "keptTitle": "Qué no se elimina",
@@ -221,9 +255,9 @@
     "tooShort": "Usa al menos 6 caracteres.",
     "mismatch": "Las contraseñas no coinciden.",
     "doneTitle": "Contraseña actualizada",
-    "doneBody": "Abre ASCND e inicia sesión con tu contraseña nueva.",
+    "doneBody": "Abre ASCND. Si te pide iniciar sesión, usa tu contraseña nueva.",
     "expiredTitle": "Este enlace caducó",
-    "expiredBody": "Los enlaces de restablecimiento sirven una vez y por poco tiempo. Pide uno nuevo en la app: Iniciar sesión → “¿Olvidaste tu contraseña?”.",
+    "expiredBody": "Los enlaces sirven una vez y por poco tiempo. Envíate uno nuevo.",
     "deviceTitle": "Abre este enlace en tu iPhone",
     "deviceBody": "Este enlace es para la app ASCND. Ábrelo en el iPhone desde el que lo pediste y la app te dejará elegir una contraseña nueva.",
     "noLinkTitle": "¿Olvidaste tu contraseña?",
@@ -232,8 +266,18 @@
     "errSame": "Esa ya es tu contraseña. Elige otra.",
     "errRate": "Demasiados intentos. Espera un momento e inténtalo de nuevo.",
     "errOffline": "Sin conexión. Revisa tu internet e inténtalo de nuevo.",
-    "errGeneric": "Algo salió mal y tu contraseña no cambió. Inténtalo de nuevo o pide un enlace nuevo en la app.",
-    "signedInNote": "¿Con la sesión iniciada? También puedes cambiar tu contraseña en la app: Ajustes → Cambiar contraseña."
+    "errGeneric": "Algo salió mal y tu contraseña no cambió. Inténtalo de nuevo o pide un enlace nuevo.",
+    "askTitle": "Cambia tu contraseña",
+    "askBody": "Escribe tu email de ASCND. Te enviaremos un enlace para elegir una contraseña nueva.",
+    "emailLabel": "Email",
+    "askSubmit": "Enviar el enlace",
+    "sending": "Enviando…",
+    "emailInvalid": "Escribe un email válido.",
+    "sentTitle": "Revisa tu correo",
+    "sentBody": "Si ese email tiene una cuenta de ASCND, el enlace va en camino. Ábrelo en este dispositivo para elegir una contraseña nueva.",
+    "sentNote": "¿Nada tras unos minutos? Mira en spam o envíalo de nuevo.",
+    "again": "Enviar de nuevo",
+    "errSend": "No se pudo enviar el enlace. Inténtalo de nuevo en un momento."
   },
   "home": {
     "title": [
@@ -341,5 +385,30 @@
     "title": "Koa no encuentra esta página.",
     "lead": "Puede que la dirección haya cambiado.",
     "button": "Volver al inicio"
+  },
+  "licenses": {
+    "title": "Licencias de código abierto",
+    "lead": "ASCND está hecha con estas bibliotecas, datos y sonidos. La licencia de cada uno aparece completa, como piden sus autores."
+  },
+  "ai": {
+    "title": "Datos e IA",
+    "lead": "Qué envían las funciones de IA, quién lo recibe y cómo desactivarlas.",
+    "sentTitle": "Qué envía cada función",
+    "sentBody": "Los datos pasan por el servidor de ASCND a la IA de Google (Gemini), y solo cuando usas esa función.",
+    "neverTitle": "Nunca se envía",
+    "never": [
+      "Tu nombre y tu correo",
+      "Nada antes de que aceptes",
+      "Fotos de tu cuerpo que no elegiste medir"
+    ],
+    "offTitle": "Activar o desactivar",
+    "off": [
+      "Abre ASCND y ve a Ajustes.",
+      "En Privacidad, cambia “Funciones de IA”."
+    ],
+    "offNote": "Al desactivarlo, la app deja de enviar al momento. Los resultados que ya tienes siguen en tu cuenta, y puedes registrar a mano o escanear códigos.",
+    "yoursTitle": "Siguen siendo tus datos",
+    "yours": "Descárgalo todo en Ajustes → Privacidad → Descargar tus datos. Para borrarlo todo, elimina tu cuenta.",
+    "link": "Leer Datos e IA en la política"
   }
 }

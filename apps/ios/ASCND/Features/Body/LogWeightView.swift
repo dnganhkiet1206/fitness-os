@@ -52,7 +52,7 @@ struct LogWeightView: View {
   }
 
   var body: some View {
-    NavigationStack {
+    PageStack {
       VStack(spacing: 0) {
         Spacer(minLength: DS.Spacing.sm)
         if logger?.loaded == true {
@@ -84,11 +84,7 @@ struct LogWeightView: View {
       .ascndPage()
       .navigationTitle(Text(verbatim: logger?.correcting.map { $0.dayMonth(weekday: true) } ?? String(localized: "weight.title")))
       .navigationBarTitleDisplayMode(.inline)
-      .toolbar {
-        ToolbarItem(placement: .cancellationAction) {
-          Button(String(localized: "common.cancel")) { dismiss() }
-        }
-      }
+      .cardClose(String(localized: "common.cancel")) { dismiss() }
     }
     .loadTask {
       guard logger == nil else { return }

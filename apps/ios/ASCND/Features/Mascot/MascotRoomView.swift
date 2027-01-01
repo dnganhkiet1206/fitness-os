@@ -555,9 +555,16 @@ struct MascotRoomView: View {
 
   /// Bảng nhiệm vụ: Koa nhờ gì, hôm nay còn gì, chạm một việc là mở đúng chỗ làm việc ấy.
   private var questSheet: some View {
-    NavigationStack {
+    PageStack {
       questList
         .navigationTitle(Text("mr.quests"))
+        // ghi xong rồi về: xét lại ngay để Koa sửa luôn, không đợi mở lại bảng (Kiệt 28/12)
+        .card(item: $fixing, onDismiss: {
+          panelDetent = .fraction(Self.panelShare)
+          Task { await settleRoom(); await room.load() }
+        }) { DeepLinkScreen(screen: $0.screen) }
+        // Màn ghi cần cả chiều cao: bảng kéo lên hết rồi trang mới trượt sang, xong thì thấp lại như cũ.
+        .onChange(of: fixing != nil) { _, open in if open { panelDetent = .large } }
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
           ToolbarItem(placement: .cancellationAction) {
@@ -571,8 +578,6 @@ struct MascotRoomView: View {
       await shop?.load()
       await settleRoom()
     }
-    // ghi xong rồi đóng: xét lại ngay để Koa sửa luôn, không đợi mở lại bảng (Kiệt 28/12)
-    .sheet(item: $fixing, onDismiss: { Task { await settleRoom(); await room.load() } }) { DeepLinkScreen(screen: $0.screen) }
   }
 
   private var questList: some View {

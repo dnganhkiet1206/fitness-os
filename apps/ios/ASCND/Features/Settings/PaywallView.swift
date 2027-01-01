@@ -15,7 +15,6 @@ import SwiftUI
 /// - Khôi phục giao dịch luôn có cho người đã mua.
 struct PaywallView: View {
   @State private var controller: PurchaseController
-  var legalLang: AppPreferences.Lang?
   @Environment(\.dynamicTypeSize) private var typeSize
   @Environment(\.openURL) private var openURL
   @State private var selected: PurchaseTier = .plus
@@ -32,9 +31,8 @@ struct PaywallView: View {
   /// Tên thương hiệu, không dịch.
   private static let brand = "ASCND"
 
-  init(controller: PurchaseController, legalLang: AppPreferences.Lang? = nil, initial: PurchaseTier = .plus) {
+  init(controller: PurchaseController, initial: PurchaseTier = .plus) {
     _controller = State(initialValue: controller)
-    self.legalLang = legalLang
     _selected = State(initialValue: initial == .max ? .max : .plus)
   }
 
@@ -597,13 +595,9 @@ struct PaywallView: View {
     }
     .multilineTextAlignment(.leading)
     .accessibilityIdentifier("paywall.manage")
-    if let legalLang {
-      NavigationLink {
-        LegalView(lang: legalLang)
-      } label: {
-        Text("paywall.legal")
-      }
-      .accessibilityIdentifier("paywall.legal")
+    if let url = SiteLink.terms.url {
+      Link("paywall.legal", destination: url)
+        .accessibilityIdentifier("paywall.legal")
     }
   }
 
@@ -707,11 +701,9 @@ extension PurchaseTier {
 struct PlanSettingsRow: View {
   @State private var controller: PurchaseController
   @State private var access = PlanAccess.shared
-  var legalLang: AppPreferences.Lang?
 
-  init(controller: PurchaseController, legalLang: AppPreferences.Lang? = nil) {
+  init(controller: PurchaseController) {
     _controller = State(initialValue: controller)
-    self.legalLang = legalLang
   }
 
   var body: some View {
@@ -719,7 +711,7 @@ struct PlanSettingsRow: View {
     MemberCard(tier: controller.tier, access: access)
       .background {
         NavigationLink {
-          PaywallView(controller: controller, legalLang: legalLang)
+          PaywallView(controller: controller)
         } label: {
           EmptyView()
         }

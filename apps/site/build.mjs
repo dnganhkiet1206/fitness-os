@@ -2,7 +2,7 @@
 // Trang hỗ trợ tĩnh của ASCND (#527, 23/10) — không phụ thuộc gói nào: `node apps/site/build.mjs`.
 //
 // Nguồn:
-// - văn bản pháp lý: apps/ios/ASCND/Resources/legal-content.json (cùng bản app hiện trong
+// - văn bản pháp lý: apps/ios/ASCND/Resources/legal-content.json (app chỉ dẫn sang đây, trước hiện trong
 //   Cài đặt → Chính sách & Pháp lý), để web và app không bao giờ lệch nhau;
 // - Supabase (host + key publishable): apps/ios/Config/Backend.xcconfig;
 // - chữ riêng của site: content/{en,vi,es}.json; tên miền, email: site.config.json.
@@ -30,6 +30,10 @@ const logoPath = need(core('Koa/RoomLook.swift').match(/static let logo = "([^"]
 const logo = `<svg class="logo" viewBox="-46 -40 92 80" aria-hidden="true"><path d="${logoPath}" /></svg>`;
 const supabase = { url: `https://${xc('ASCND_SUPABASE_HOST')}`, key: xc('ASCND_SUPABASE_KEY') };
 
+const resource = (f) => JSON.parse(readFileSync(join(repo, 'apps/ios/ASCND/Resources', f), 'utf8'));
+const notices = resource('third-party-notices.json');
+const strings = resource('Localizable.xcstrings').strings;
+
 const langs = ['en', 'vi', 'es'];
 const content = Object.fromEntries(langs.map((l) => [l, JSON.parse(readFileSync(join(here, 'content', `${l}.json`), 'utf8'))]));
 const prefix = (l) => (l === 'en' ? '' : `/${l}`);
@@ -40,6 +44,8 @@ const pages = [
   { id: 'help', path: '/help/', nav: true },
   { id: 'privacy', path: '/privacy/', nav: true },
   { id: 'terms', path: '/terms/', nav: true },
+  { id: 'ai', path: '/ai-data/', nav: true },
+  { id: 'licenses', path: '/licenses/', nav: true },
   { id: 'account', path: '/delete-account/', nav: true },
   { id: 'about', path: '/about/', nav: true },
   { id: 'reset', path: '/reset-password/', nav: false },
@@ -96,6 +102,7 @@ const icons = {
   check: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5" /></svg>',
   minus: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12h12" /></svg>',
   phone: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="2.5" width="10" height="19" rx="2.5" /><path d="M10.5 18.5h3" /></svg>',
+  next: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7" /></svg>',
   mail: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5.5" width="17" height="13" rx="3" /><path d="m4.5 7 7.5 6 7.5-6" /></svg>',
 };
 const icon = (k) => (typeof icons[k] === 'function' ? icons[k]() : icons[k]);
@@ -113,10 +120,6 @@ const lazy = 'alt="" loading="lazy"';
 const size = (p) => { const b = readFileSync(join(here, 'src', p)); return [b.readUInt16LE(26) & 0x3fff, b.readUInt16LE(28) & 0x3fff]; };
 const screen = (l, n, alt, [w, h] = size(`img/app/${l}-${n}.webp`)) => `<img src="${asset(`img/app/${l}-${n}.webp`)}" width="${w}" height="${h}" alt="${esc(alt)}" loading="lazy" decoding="async">`;
 const count = (n) => readdirSync(join(here, 'src/img/film', n)).filter((f) => /^\d+\.webp$/.test(f)).length;
-
-// Văn bản pháp lý trên web là đúng bản trong app (legal-content.json) — nói rõ cho người đọc.
-const sameAsApp = (t) =>
-  `<p class="source"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M10.5 18.5h3"/></svg>${esc(t.common.sameAsApp)}</p>`;
 
 // ---- Nội dung từng trang ----
 
@@ -200,16 +203,21 @@ const render = {
       </section>`;
   },
 
-  help(t) {
+  help(t, l) {
     const h = t.help;
     return `
       <header class="page-head"><h1>${esc(h.title)}</h1><p class="lead">${esc(h.lead)}</p></header>
+      <section class="quick" aria-labelledby="quick"><h2 id="quick">${esc(h.quickTitle)}</h2>
+        <ul>${h.quick.map(([id, x]) => `<li><a href="${href(l, id)}"><span>${esc(x)}</span>${icon('next')}</a></li>`).join('')}</ul></section>
       <section aria-labelledby="faq"><h2 id="faq">${esc(h.faqTitle)}</h2>
         <div class="faq">${h.faq.map((f) => `<details><summary>${esc(f.q)}</summary><p>${esc(f.a)}</p></details>`).join('')}</div>
       </section>
       <section aria-labelledby="guides"><h2 id="guides">${esc(h.guidesTitle)}</h2>
         <div class="guides">${h.guides.map((g) => `<div><h3>${esc(g.title)}</h3>${g.steps.map((s) => `<p>${esc(s)}</p>`).join('')}</div>`).join('')}</div>
       </section>
+      <section class="panel" id="report" aria-labelledby="report-title"><h2 id="report-title">${esc(h.reportTitle)}</h2>
+        <p>${esc(h.reportBody)}</p>
+        <ol class="steps">${h.reportSteps.map((x) => `<li>${esc(x)}</li>`).join('')}</ol></section>
       <section class="contact" id="contact" aria-labelledby="contact-title"><h2 id="contact-title">${esc(h.contactTitle)}</h2><p>${esc(h.contactBody)}</p>${mailButton(t, 'ASCND', h.contactButton)}</section>`;
   },
 
@@ -222,7 +230,7 @@ const render = {
     ];
     const operator = esc(p.operator).replace('{operator}', operatorHTML(t)).replace('{email}', emailHTML(t));
     return `
-      <header class="page-head"><h1>${esc(p.title)}</h1><p class="lead">${esc(p.lead)}</p><p class="meta">${operator}</p>${sameAsApp(t)}</header>
+      <header class="page-head"><h1>${esc(p.title)}</h1><p class="lead">${esc(p.lead)}</p><p class="meta">${operator}</p></header>
       <section class="glance" aria-labelledby="glance"><h2 id="glance">${esc(p.glanceTitle)}</h2>
         <div class="table-wrap"><table><thead><tr>${p.glanceHead.map((x) => `<th scope="col">${esc(x)}</th>`).join('')}</tr></thead>
         <tbody>${p.glance.map((r) => `<tr><th scope="row">${esc(r[0])}</th><td>${esc(r[1])}</td><td>${esc(r[2])}</td></tr>`).join('')}</tbody></table></div>
@@ -240,8 +248,38 @@ const render = {
       { id: 'health', idPrefix: 'h', title: p.healthPart, blocks: L.health.blocks },
     ];
     return `
-      <header class="page-head"><h1>${esc(p.title)}</h1><p class="lead">${esc(p.lead)}</p>${sameAsApp(t)}</header>
+      <header class="page-head"><h1>${esc(p.title)}</h1><p class="lead">${esc(p.lead)}</p></header>
       ${legalBody(parts, t)}`;
+  },
+
+  // Dữ liệu AI: danh sách "mỗi tính năng gửi gì" đọc từ chính chữ của màn xin phép trong app, nên web không kể khác app.
+  ai(t, l) {
+    const a = t.ai;
+    const s = (k) => esc(strings[`aiconsent.${k}`].localizations[l].stringUnit.value);
+    return `
+      <header class="page-head"><h1>${esc(a.title)}</h1><p class="lead">${esc(a.lead)}</p></header>
+      <section aria-labelledby="sent"><h2 id="sent">${esc(a.sentTitle)}</h2><p class="prose">${esc(a.sentBody)}</p>
+        <dl class="lines lines--after">${['food', 'suggest', 'review', 'photo'].map((k) => `<div><dt>${s(k)}</dt><dd>${s(`${k}.data`)}</dd></div>`).join('')}</dl></section>
+      <section aria-labelledby="never"><h2 id="never">${esc(a.neverTitle)}</h2>
+        <ul class="ticks ticks--muted">${a.never.map((x) => `<li>${icon('minus')}<span>${esc(x)}</span></li>`).join('')}</ul></section>
+      <section class="panel" aria-labelledby="off"><h2 id="off">${esc(a.offTitle)}</h2>
+        <ol class="steps">${a.off.map((x) => `<li>${esc(x)}</li>`).join('')}</ol><p class="note">${esc(a.offNote)}</p></section>
+      <section aria-labelledby="yours"><h2 id="yours">${esc(a.yoursTitle)}</h2><p class="prose">${esc(a.yours)}</p>
+        <a class="more" href="${href(l, 'privacy')}#data-ai">${esc(a.link)}</a></section>`;
+  },
+
+  // Giấy phép: cùng tệp app đóng gói (third-party-notices.json) và cùng chữ với màn cũ trong app (Localizable.xcstrings),
+  // nên thêm một thư viện là web tự có. Văn bản giấy phép giữ tiếng Anh: bản gốc mới có giá trị pháp lý.
+  licenses(t, l) {
+    const s = (k) => esc(strings[k].localizations[l].stringUnit.value);
+    const site = (x) => `<a href="${esc(x.url)}" rel="noreferrer">${esc(x.url.replace(/^https?:\/\/|\/$/g, ''))}</a>`;
+    const full = (x) => `<details><summary><span>${esc(x.name)} <small>${esc(x.license)}</small></span></summary><p class="note">${site(x)}</p><pre lang="en" tabindex="0">${esc(x.text)}</pre></details>`;
+    const part = (id, body) => `<section class="licences" aria-labelledby="${id}"><h2 id="${id}">${s(`licenses.section.${id}`)}</h2>${body}</section>`;
+    return `
+      <header class="page-head"><h1>${esc(t.licenses.title)}</h1><p class="lead">${esc(t.licenses.lead)}</p></header>
+      ${part('libraries', `<div class="faq">${notices.libraries.map(full).join('')}</div>`)}
+      ${part('copied', `<div class="faq">${notices.copied.map(full).join('')}</div>`)}
+      ${part('credits', `<dl class="lines">${notices.credits.map((x) => `<div><dt>${esc(x.name)}</dt><dd>${s(x.usage)}<br>${esc(x.license)} · ${site(x)}</dd></div>`).join('')}</dl>`)}`;
   },
 
   account(t) {
@@ -252,7 +290,7 @@ const render = {
         <ol class="steps">${a.inAppSteps.map((s) => `<li>${esc(s)}</li>`).join('')}</ol>
         <p class="note">${esc(a.inAppNote)}</p>
       </section>
-      <div class="split">
+      <div class="pair">
         <section aria-labelledby="removed"><h2 id="removed">${esc(a.removedTitle)}</h2>
           <ul class="ticks">${a.removed.map((s) => `<li>${icon('check')}<span>${esc(s)}</span></li>`).join('')}</ul></section>
         <section aria-labelledby="kept"><h2 id="kept">${esc(a.keptTitle)}</h2>
@@ -291,7 +329,7 @@ const render = {
         <section data-state="checking" hidden><h1>${esc(r.title)}</h1><p class="lead" role="status">${esc(r.checking)}</p></section>
         <section data-state="form" hidden>
           <h1>${esc(r.title)}</h1><p class="lead">${esc(r.lead)}</p>
-          <form class="form" novalidate>
+          <form class="form" data-password-form novalidate>
             <label class="field"><span>${esc(r.newLabel)}</span>
               <span class="field__row"><input name="password" type="password" autocomplete="new-password" minlength="6" required aria-describedby="rule">
               <button type="button" class="field__toggle" data-toggle data-show="${esc(r.show)}" data-hide="${esc(r.hide)}">${esc(r.show)}</button></span></label>
@@ -302,14 +340,24 @@ const render = {
             <button class="button button--block" type="submit" data-submit data-saving="${esc(r.saving)}">${esc(r.submit)}</button>
           </form>
           <a class="button button--ghost button--block" data-open-app="form" href="${config.appScheme}:///">${esc(t.common.openApp)}</a>
-          <p class="note">${esc(r.signedInNote)}</p>
         </section>
         <section data-state="done" hidden><div class="badge badge--ok">${icon('check')}</div><h1>${esc(r.doneTitle)}</h1><p class="lead">${esc(r.doneBody)}</p>${openApp('done')}</section>
-        <section data-state="expired" hidden><h1>${esc(r.expiredTitle)}</h1><p class="lead">${esc(r.expiredBody)}</p>${openApp('expired')}</section>
+        <section data-state="expired" hidden><h1>${esc(r.expiredTitle)}</h1><p class="lead">${esc(r.expiredBody)}</p><button class="button" type="button" data-ask>${esc(r.askSubmit)}</button></section>
         <section data-state="device" hidden><h1>${esc(r.deviceTitle)}</h1><p class="lead">${esc(r.deviceBody)}</p>${openApp('device')}</section>
+        <section data-state="ask" hidden>
+          <h1>${esc(r.askTitle)}</h1><p class="lead">${esc(r.askBody)}</p>
+          <form class="form" data-ask-form novalidate>
+            <label class="field"><span>${esc(r.emailLabel)}</span>
+              <span class="field__row"><input name="email" type="email" autocomplete="email" autocapitalize="off" spellcheck="false" required></span></label>
+            <p class="error" data-error role="alert" hidden></p>
+            <button class="button button--block" type="submit" data-submit data-saving="${esc(r.sending)}">${esc(r.askSubmit)}</button>
+          </form>
+        </section>
+        <section data-state="sent" hidden><div class="badge badge--ok">${icon('mail')}</div><h1>${esc(r.sentTitle)}</h1><p class="lead">${esc(r.sentBody)}</p><p class="note">${esc(r.sentNote)}</p><button class="button button--ghost" type="button" data-ask>${esc(r.again)}</button></section>
         <section data-state="nolink"><h1>${esc(r.noLinkTitle)}</h1><p class="lead">${esc(r.noLinkBody)}</p>${openApp('nolink')}</section>
         <script type="application/json" data-strings>${JSON.stringify({
           tooShort: r.tooShort, mismatch: r.mismatch, weak: r.errWeak, same: r.errSame, rate: r.errRate, offline: r.errOffline, generic: r.errGeneric,
+          email: r.emailInvalid, send: r.errSend,
         }).replace(/</g, '\\u003c')}</script>
       </div>`;
   },
@@ -345,8 +393,7 @@ function layout(l, page, body) {
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>${esc(title)}</title>
 <meta name="description" content="${esc(desc)}">
-<meta name="color-scheme" content="light">
-<meta name="theme-color" content="${page.id === 'home' ? '#000000' : '#f4f4f2'}">
+${page.id === 'home' ? '<meta name="color-scheme" content="dark">\n<meta name="theme-color" content="#000000">' : '<meta name="color-scheme" content="dark light">\n<meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">\n<meta name="theme-color" content="#f7f4ee" media="(prefers-color-scheme: light)">'}
 <meta name="referrer" content="${isReset ? 'no-referrer' : 'strict-origin-when-cross-origin'}">
 ${index ? '' : '<meta name="robots" content="noindex">'}
 ${lost ? '' : `<link rel="canonical" href="${url}">${langs.map((x) => `<link rel="alternate" hreflang="${x}" href="${siteUrl}${prefix(x)}${page.path}">`).join('')}<link rel="alternate" hreflang="x-default" href="${siteUrl}${page.path}">`}

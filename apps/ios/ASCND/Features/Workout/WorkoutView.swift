@@ -267,7 +267,7 @@ public struct WorkoutView: View {
   }
 
   private var workoutStack: some View {
-    NavigationStack {
+    PageStack {
       Group {
         switch controller.phase {
         case .loading:
@@ -425,7 +425,8 @@ public struct WorkoutView: View {
       // Một thanh "Xong" trên bàn phím cho cả màn — gắn trên từng ô reps thì
       // mỗi hàng góp một nút.
       .toolbar {
-        if let onClose {
+        // Là một trang của thẻ kế hoạch tuần thì đã có mũi tên về.
+        if let onClose, !asPage {
           ToolbarItem(placement: .topBarLeading) {
             Button(action: onClose) {
               if isPreview {
@@ -593,6 +594,8 @@ public struct WorkoutView: View {
   private var today: LocalDate { flow?.today.today ?? LocalDate(SystemWallClock().nowMillis(), in: .current) }
 
   /// Ngày chưa tới mà chưa ghi: chỉ xem trước.
+  @Environment(\.opensAsPage) private var asPage
+
   private var isPreview: Bool {
     controller.isFuture && !controller.isLogged && !controller.plan.rows.isEmpty
   }

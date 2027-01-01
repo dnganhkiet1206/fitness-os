@@ -60,7 +60,7 @@ struct ReadinessCardView: View {
       }
     }
     .padding(DS.Spacing.md)
-    .sheet(isPresented: $helpOpen) { ReadinessExplainerSheet() }
+    .card(isPresented: $helpOpen) { ReadinessExplainerSheet() }
   }
 
   static let ring: CGFloat = 108

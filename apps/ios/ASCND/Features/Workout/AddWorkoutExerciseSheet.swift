@@ -62,7 +62,7 @@ struct AddWorkoutExerciseSheet: View {
   private static let rests = [60, 90, 120, 180]
 
   var body: some View {
-    NavigationStack {
+    PageStack {
       Group {
         if let picked {
           setup(picked)
@@ -73,28 +73,18 @@ struct AddWorkoutExerciseSheet: View {
       .navigationTitle(picked == nil ? String(localized: "ws.add.title") : String(localized: "ws.add.setupTitle"))
       .ascndPage()
       .navigationBarTitleDisplayMode(.inline)
-      .toolbar {
-        ToolbarItem(placement: .topBarLeading) {
-          if picked != nil {
-            Button {
-              withAnimation(DSMotion.animation(DSMotion.standard, reduceMotion: reduceMotion)) { picked = nil }
-            } label: {
-              Image(systemName: "chevron.left").barIcon()
-            }
-            .accessibilityLabel(Text("ws.add.back"))
-          } else {
-            Button(String(localized: "ws.add.cancel")) { dismiss() }
-          }
+      .cardClose(String(localized: picked != nil ? "ws.add.back" : "ws.add.cancel"), arrow: picked != nil) {
+        guard picked != nil else { return dismiss() }
+        withAnimation(DSMotion.animation(DSMotion.standard, reduceMotion: reduceMotion)) { picked = nil }
+      }
+      .card(isPresented: $editingEquipment) {
+        if let equipmentBook {
+          EquipmentProfileSheet(book: equipmentBook) { editingEquipment = false }
         }
       }
     }
     .loadTask {
       if let library, !library.loaded { await library.load() }
-    }
-    .sheet(isPresented: $editingEquipment) {
-      if let equipmentBook {
-        EquipmentProfileSheet(book: equipmentBook) { editingEquipment = false }
-      }
     }
     .alert(
       suggestion.map { String(localized: "ws.add.didYouMean \($0.candidate.name)") } ?? "",

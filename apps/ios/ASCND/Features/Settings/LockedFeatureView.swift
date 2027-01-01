@@ -17,7 +17,7 @@ struct LockedFeatureView: View {
   @State private var paywall: PurchaseController?
 
   var body: some View {
-    NavigationStack {
+    PageStack {
       ScrollView {
         VStack(alignment: .leading, spacing: DS.Spacing.md) {
           KoaSpotScene(spot: spot, line: line)
@@ -42,28 +42,18 @@ struct LockedFeatureView: View {
       .defaultScrollAnchor(.center, for: .alignment)
       .scrollBounceBehavior(.basedOnSize)
       .safeAreaInset(edge: .bottom, spacing: 0) { buttons }
-      .toolbar {
-        ToolbarItem(placement: .topBarLeading) {
-          Button(String(localized: "common.close")) { dismiss() }
-        }
-      }
+      .cardClose(String(localized: "common.close")) { dismiss() }
       .navigationBarTitleDisplayMode(.inline)
       .ascndPage()
-    }
-    .fittedPageSheet()
-    .sheet(isPresented: Binding(get: { paywall != nil }, set: { if !$0 { paywall = nil } })) {
-      if let paywall {
-        NavigationStack {
-          PaywallView(controller: paywall, legalLang: services?.preferences.lang, initial: feature.requiredTier)
-            .toolbar {
-              ToolbarItem(placement: .topBarLeading) {
-                Button(String(localized: "common.close")) { self.paywall = nil }
-              }
-            }
+      .card(isPresented: Binding(get: { paywall != nil }, set: { if !$0 { paywall = nil } })) {
+        PageStack {
+          if let paywall {
+            PaywallView(controller: paywall, initial: feature.requiredTier)
+          }
         }
-        .pageSheet()
       }
     }
+    .fittedPageSheet()
     .accessibilityIdentifier("locked.\(feature.rawValue)")
   }
 

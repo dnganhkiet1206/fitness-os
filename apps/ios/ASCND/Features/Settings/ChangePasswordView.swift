@@ -3,7 +3,7 @@ import ASCNDDesignSystem
 import SwiftUI
 
 /// Đổi mật khẩu (#527 Phase 8) — `app/change-password.tsx` @ fac9ac2, trên
-/// `PasswordChangeController` (#441). Mở từ Cài đặt (`settings.tsx:658`).
+/// `PasswordChangeController` (#441). Chỉ mở từ link đặt lại mật khẩu trong email; Cài đặt dẫn sang web (Kiệt 01/01).
 ///
 /// Như RN: hai ô bảo mật (mới, nhập lại), lỗi "tối thiểu 6" khi đã gõ mà chưa
 /// đủ, lỗi "không khớp" khi ô nhập lại có chữ mà khác, nút tắt khi chưa lưu
@@ -15,17 +15,14 @@ import SwiftUI
 /// ternary `vi ? … : …` (RN ra tiếng Anh cho `es`).
 struct ChangePasswordView: View {
   @State private var controller: PasswordChangeController
-  /// Báo cho Cài đặt rằng đã đổi — app chưa có toast (RN `toast.success`).
-  var onChanged: () -> Void
 
   @Environment(\.dismiss) private var dismiss
   @FocusState private var focus: Field?
 
   enum Field: Hashable { case new, confirm }
 
-  init(controller: PasswordChangeController, onChanged: @escaping () -> Void = {}) {
+  init(controller: PasswordChangeController) {
     _controller = State(initialValue: controller)
-    self.onChanged = onChanged
   }
 
   var body: some View {
@@ -76,7 +73,6 @@ struct ChangePasswordView: View {
     focus = nil
     guard await controller.submit() else { return }
     AccessibilityNotification.Announcement(String(localized: "settings.passwordChanged")).post()
-    onChanged()
     dismiss()
   }
 

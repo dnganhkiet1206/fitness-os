@@ -43,21 +43,11 @@ final class FeedbackCenter {
     if let form, form.presentingViewController != nil { return }
     guard let top = ConfirmAlert.topMost() else { return }
     let shot = screenshot ? Self.captureScreen() : nil
-    let sender = services.makeFeedbackSender(userId: userId)
-    let screen = override ?? self.screen
     let lang = services.preferences.lang.rawValue
-    let device = Self.device(lang: lang)
-    let sync = services.sync
     let fit = FeedbackSheetFit()
-    let sheet = FeedbackSheet(
-      screenshot: shot, device: device, metric: metric,
-      send: { kind, text, image in
-        await sender.send(
-          kind: kind, message: text, screen: screen, metric: kind == .metric ? metric : nil, screenshot: image,
-          online: sync.online, device: device)
-      },
-      close: { [weak self] sent in self?.close(sent: sent, lang: lang) },
-      onHeight: { fit.update($0) }
+    let sheet = makeForm(
+      services: services, userId: userId, screen: override ?? self.screen, screenshot: shot, metric: metric,
+      close: { [weak self] sent in self?.close(sent: sent, lang: lang) }, onHeight: { fit.update($0) }
     )
     .environment(\.locale, Locale(identifier: lang))
     .tint(DS.Color.foreground.swiftUI)
@@ -79,6 +69,37 @@ final class FeedbackCenter {
     fit.host = host
     form = host
     top.present(host, animated: true)
+  }
+
+  /// The form as a page of the Settings card, where a second sheet would stack on the first.
+  ///
+  /// Trang góp ý trong Cài đặt: cùng form, trượt trong thẻ đang mở (Kiệt 01/01/2027: một thẻ duy nhất).
+  func page(services: AppServices, screen: String, close: @escaping @MainActor () -> Void) -> FeedbackSheet? {
+    guard let userId = services.session.session?.userId else { return nil }
+    let lang = services.preferences.lang.rawValue
+    return makeForm(
+      services: services, userId: userId, screen: screen, screenshot: nil, metric: nil, asPage: true,
+      close: { [weak self] sent in
+        close()
+        if sent { self?.showSentToast(lang: lang) }
+      })
+  }
+
+  private func makeForm(
+    services: AppServices, userId: String, screen: String?, screenshot: Data?, metric: Feedback.Metric?, asPage: Bool = false,
+    close: @escaping @MainActor (Bool) -> Void, onHeight: @escaping @MainActor (CGFloat) -> Void = { _ in }
+  ) -> FeedbackSheet {
+    let sender = services.makeFeedbackSender(userId: userId)
+    let device = Self.device(lang: services.preferences.lang.rawValue)
+    let sync = services.sync
+    return FeedbackSheet(
+      screenshot: screenshot, device: device, metric: metric, asPage: asPage,
+      send: { kind, text, image in
+        await sender.send(
+          kind: kind, message: text, screen: screen, metric: kind == .metric ? metric : nil, screenshot: image,
+          online: sync.online, device: device)
+      },
+      close: close, onHeight: onHeight)
   }
 
   private func close(sent: Bool, lang: String) {
@@ -218,6 +239,8 @@ struct FeedbackSheet: View {
   let device: Feedback.Device
   /// Chỉ số người dùng báo sai ("Số này sai?"); chỉ gửi khi loại vẫn là "Số sai".
   let metric: Feedback.Metric?
+  /// Trang trong Cài đặt: đầu trang của hệ thống, và không lặp lại công tắc lắc máy đã có ở Cài đặt.
+  let asPage: Bool
   let send: @MainActor (Feedback.Kind, String, Data?) async -> FeedbackSender.Outcome
   let close: @MainActor (Bool) -> Void
   /// Chiều cao nội dung đã đo, để sheet mở đúng chiều cao đó.
@@ -232,7 +255,7 @@ struct FeedbackSheet: View {
   @AppStorage(FeedbackCenter.shakeOffKey) private var shakeOff = false
 
   init(
-    screenshot: Data?, device: Feedback.Device, metric: Feedback.Metric? = nil,
+    screenshot: Data?, device: Feedback.Device, metric: Feedback.Metric? = nil, asPage: Bool = false,
     send: @escaping @MainActor (Feedback.Kind, String, Data?) async -> FeedbackSender.Outcome,
     close: @escaping @MainActor (Bool) -> Void,
     onHeight: @escaping @MainActor (CGFloat) -> Void = { _ in }
@@ -241,6 +264,7 @@ struct FeedbackSheet: View {
     _thumbnail = State(initialValue: screenshot.flatMap { UIImage(data: $0) })
     self.device = device
     self.metric = metric
+    self.asPage = asPage
     self.send = send
     self.close = close
     self.onHeight = onHeight
@@ -256,11 +280,27 @@ struct FeedbackSheet: View {
   }
 
   var body: some View {
+    if asPage {
+      form
+        .ascndPage()
+        .navigationTitle(String(localized: "feedback.title"))
+        .navigationBarTitleDisplayMode(.inline)
+        .cardClose(String(localized: "common.cancel"), dirty: dirty, id: "feedback.close") {
+          UnsavedInput.close(dirty: dirty) { close(false) }
+        }
+    } else {
+      form
+    }
+  }
+
+  private var dirty: Bool { !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
+
+  private var form: some View {
     ScrollView {
       VStack(spacing: 14) {
-        header
+        if !asPage { header }
         card
-        shakeRow
+        if !asPage { shakeRow }
         if failed {
           Text(String(localized: "feedback.failed"))
             .font(.footnote)
@@ -279,7 +319,7 @@ struct FeedbackSheet: View {
     }
     .scrollBounceBehavior(.basedOnSize)
     // Đang viết dở thì vuốt nhầm không mất chữ; nút Huỷ vẫn đóng.
-    .keepsUnsaved(!text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+    .keepsUnsaved(dirty)
     .onAppear { focused = true }
   }
 

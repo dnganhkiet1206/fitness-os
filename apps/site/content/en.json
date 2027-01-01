@@ -5,6 +5,8 @@
     "help": "Help",
     "privacy": "Privacy",
     "terms": "Terms",
+    "ai": "Data and AI",
+    "licenses": "Licences",
     "account": "Delete account",
     "about": "About",
     "reset": "Reset password",
@@ -20,13 +22,12 @@
     "openApp": "Open in the ASCND app",
     "language": "Language",
     "contents": "On this page",
-    "home": "ASCND Help",
-    "sameAsApp": "Same text as in the app: Settings → Policies & Legal",
+    "home": "Help and support · ASCND",
     "trademarks": "Apple, iPhone, iPad, App Store and Apple Health are trademarks of Apple Inc."
   },
   "help": {
-    "title": "How can we help?",
-    "lead": "Short answers about ASCND, Koa and your account. Can't find it? Write to us.",
+    "title": "Help and support",
+    "lead": "Short answers about ASCND and your account, and how to tell us when something is wrong.",
     "contactTitle": "Contact us",
     "contactBody": "We answer in English, Vietnamese and Spanish, usually within 3 working days. Please send from the email address on your account if it's about your account.",
     "contactButton": "Email support",
@@ -62,7 +63,7 @@
       },
       {
         "q": "How do I change my password?",
-        "a": "In the app: Settings → Change password. You need to be signed in."
+        "a": "Settings → Change password opens this site. Enter your email and we'll send you a link."
       },
       {
         "q": "How do I delete my account?",
@@ -82,12 +83,45 @@
       },
       {
         "q": "Where does my data go when I use AI?",
-        "a": "The first time you use an AI feature, the app asks. If you agree, the photos you choose, your goals and your food, sleep and training logs go through ASCND's server to Google's AI (Gemini). Your name and email are not sent. Turn it off anytime: Settings → AI data."
+        "a": "The first time you use an AI feature, the app asks. If you agree, the photos you choose, your goals and your food, sleep and training logs go through ASCND's server to Google's AI (Gemini). Your name and email are not sent. Turn it off anytime: Settings → Privacy → AI features."
       },
       {
         "q": "Which languages does the app support?",
         "a": "English, Vietnamese and Spanish. The app follows your iPhone's language. To change it only for ASCND: iPhone Settings → ASCND → Language."
       }
+    ],
+    "quickTitle": "Go straight to",
+    "quick": [
+      [
+        "reset",
+        "Forgot or change password"
+      ],
+      [
+        "account",
+        "Delete your account"
+      ],
+      [
+        "ai",
+        "Data and AI"
+      ],
+      [
+        "privacy",
+        "Privacy policy"
+      ],
+      [
+        "terms",
+        "Terms of use"
+      ],
+      [
+        "licenses",
+        "Open-source licences"
+      ]
+    ],
+    "reportTitle": "Report a problem",
+    "reportBody": "The quickest way is from inside the app, because it adds your version and device for you.",
+    "reportSteps": [
+      "On the screen with the problem, shake your iPhone twice. Or open Settings → Send feedback.",
+      "Write a few words about what happened, then tap Send."
     ]
   },
   "privacy": {
@@ -167,7 +201,7 @@
       "Meals, water, sleep, workouts, weight and body measurements",
       "Progress photos",
       "Community posts, comments and messages",
-      "Koa Coach conversations and what Koa remembers",
+      "Past Koa Coach conversations and notes taken from them",
       "Gains, coins, rewards and items"
     ],
     "keptTitle": "What is not deleted",
@@ -221,9 +255,9 @@
     "tooShort": "Use at least 6 characters.",
     "mismatch": "The passwords don't match.",
     "doneTitle": "Password updated",
-    "doneBody": "Open ASCND and sign in with your new password.",
+    "doneBody": "Open ASCND. If it asks you to sign in, use your new password.",
     "expiredTitle": "This link has expired",
-    "expiredBody": "Reset links work once and only for a short time. Request a new one in the app: Sign in → “Forgot password?”.",
+    "expiredBody": "Reset links work once and only for a short time. Send yourself a new one.",
     "deviceTitle": "Open this link on your iPhone",
     "deviceBody": "This link was made for the ASCND app. Open it on the iPhone where you asked for it and the app will let you choose a new password.",
     "noLinkTitle": "Forgot your password?",
@@ -232,8 +266,18 @@
     "errSame": "That's already your password. Choose a different one.",
     "errRate": "Too many attempts. Wait a moment and try again.",
     "errOffline": "No connection. Check your internet and try again.",
-    "errGeneric": "Something went wrong and your password was not changed. Try again, or request a new link in the app.",
-    "signedInNote": "Signed in? You can also change your password in the app: Settings → Change password."
+    "errGeneric": "Something went wrong and your password was not changed. Try again, or ask for a new link.",
+    "askTitle": "Change your password",
+    "askBody": "Enter your ASCND email. We'll send a link that lets you choose a new password.",
+    "emailLabel": "Email",
+    "askSubmit": "Send the link",
+    "sending": "Sending…",
+    "emailInvalid": "Enter a valid email.",
+    "sentTitle": "Check your inbox",
+    "sentBody": "If that email has an ASCND account, a link is on its way. Open it on this device to choose a new password.",
+    "sentNote": "Nothing after a few minutes? Check spam, or send it again.",
+    "again": "Send again",
+    "errSend": "The link couldn't be sent. Try again in a moment."
   },
   "home": {
     "title": [
@@ -341,5 +385,30 @@
     "title": "Koa can't find this page.",
     "lead": "The address may have changed.",
     "button": "Back to home"
+  },
+  "licenses": {
+    "title": "Open-source licences",
+    "lead": "ASCND is built with these libraries, data and sounds. Each one's licence is shown in full, as its authors ask."
+  },
+  "ai": {
+    "title": "Data and AI",
+    "lead": "What the AI features send, who receives it, and how to turn them off.",
+    "sentTitle": "What each feature sends",
+    "sentBody": "Data goes through ASCND's server to Google's AI (Gemini), and only when you use that feature.",
+    "neverTitle": "Never sent",
+    "never": [
+      "Your name and email",
+      "Anything before you agree",
+      "Body photos you did not choose to estimate"
+    ],
+    "offTitle": "Turn it on or off",
+    "off": [
+      "Open ASCND and go to Settings.",
+      "Under Privacy, switch “AI features”."
+    ],
+    "offNote": "When off, the app stops sending right away. Existing results stay in your account, and you can still log by hand or scan barcodes.",
+    "yoursTitle": "It is still your data",
+    "yours": "Download everything in Settings → Privacy → Download your data. To delete all of it, delete your account.",
+    "link": "Read Data and AI in the policy"
   }
 }

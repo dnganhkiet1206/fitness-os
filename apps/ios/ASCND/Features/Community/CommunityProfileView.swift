@@ -140,10 +140,8 @@ struct CommunityProfileView: View {
           Text("community.profile.rules")
             .font(DS.TextStyle.footnote)
             .foregroundStyle(DS.Color.mutedForeground.swiftUI)
-          NavigationLink {
-            LegalView(lang: services.preferences.lang)
-          } label: {
-            Text("community.profile.ruleslink").font(DS.TextStyle.footnote.weight(.semibold))
+          if let url = SiteLink.terms.url {
+            Link("community.profile.ruleslink", destination: url).font(DS.TextStyle.footnote.weight(.semibold))
           }
         }
         DSButton(String(localized: "community.profile.save")) { Task { await submit() } }

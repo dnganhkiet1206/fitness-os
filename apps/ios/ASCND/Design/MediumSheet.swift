@@ -19,6 +19,7 @@ struct MediumSheet: ViewModifier {
   func body(content: Content) -> some View {
     ScrollView {
       content
+        .environment(\.inCard, false)
         // Làm tròn lên cả điểm (12/12, mượt như app Claude): chữ xuống dòng, ô nhập có con
         // trỏ… làm chiều cao đo lệch vài phần điểm mỗi lần dựng — trước đây mỗi lần như thế
         // lại đặt detent mới, sheet rung nhẹ khi gõ. Lần đo đầu đặt ngay (sheet đang mở lên
@@ -84,9 +85,7 @@ extension View {
   /// `mediumSheet()`. Cả app chỉ có hai kiểu này (23/12: "các sheet đã cùng chất liệu chưa").
   /// Thanh nắm trên đầu chỉ có ở tấm kéo được nhiều cỡ (bảng Koa, tấm chi tiết); tấm một cỡ thì có nút Đóng / Huỷ.
   func pageSheet(_ heights: Set<PresentationDetent> = [.large]) -> some View {
-    presentationDetents(heights)
-      .fullSheet()
-      .presentationBackground(DS.Color.background.swiftUI)
+    modifier(PageSheet(heights: heights))
   }
 
   /// A page sheet that is only as tall as what it holds, up to the full page: for reading and choosing. Forms that open
@@ -136,38 +135,70 @@ private struct OneSheetHeight: ViewModifier {
   }
 }
 
+private struct PageSheet: ViewModifier {
+  let heights: Set<PresentationDetent>
+  @Environment(\.opensAsPage) private var asPage
+
+  func body(content: Content) -> some View {
+    if asPage {
+      content
+    } else {
+      content
+        .presentationDetents(heights)
+        .fullSheet()
+        .presentationBackground(DS.Color.background.swiftUI)
+    }
+  }
+}
+
 private struct KnownHeightSheet: ViewModifier {
+  @Environment(\.opensAsPage) private var asPage
+  @State private var growth = CardGrowth()
   @ScaledMetric private var height: CGFloat
   @Environment(\.dynamicTypeSize) private var typeSize
 
   init(height: CGFloat) { _height = ScaledMetric(wrappedValue: height, relativeTo: .body) }
 
   func body(content: Content) -> some View {
-    content
-      .oneSheetHeight(typeSize.isAccessibilitySize ? .large : .height(height.rounded()))
-      .fullSheet()
-      .presentationBackground(DS.Color.background.swiftUI)
+    if asPage {
+      content
+    } else {
+      content
+        .environment(\.cardGrowth, growth)
+        .oneSheetHeight(typeSize.isAccessibilitySize || growth.depth > 0 ? .large : .height(height.rounded()))
+        .fullSheet()
+        .presentationBackground(DS.Color.background.swiftUI)
+    }
   }
 }
 
 private struct FittedPageSheet: ViewModifier {
+  /// Là một trang của tấm đang mở (`OneCard`) thì tấm ấy giữ cỡ, trang không tự đặt.
+  @Environment(\.opensAsPage) private var asPage
+  /// Có trang con: tấm cao hết cỡ, và không đo theo trang con ấy.
+  @State private var growth = CardGrowth()
   @State private var need: CGFloat = 0
   /// Vùng gạch Home: đã nằm trong lề dưới của trang cuộn, mà hệ thống còn cộng thêm một lần vào cỡ của tấm.
   @State private var strip: CGFloat = 0
   @Environment(\.dynamicTypeSize) private var typeSize
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-  func body(content: Content) -> some View {
+  @ViewBuilder func body(content: Content) -> some View {
+    if asPage { content } else { fitted(content) }
+  }
+
+  private func fitted(_ content: Content) -> some View {
     content
+      .environment(\.cardGrowth, growth)
       .onGeometryChange(for: CGFloat.self) { $0.safeAreaInsets.bottom } action: { strip = $0 }
       // Cao của nội dung cộng thanh tiêu đề và thanh nút.
       .onScrollGeometryChange(for: CGFloat.self) { g in
         (g.contentSize.height + g.contentInsets.top + g.contentInsets.bottom).rounded(.up)
       } action: { _, new in
-        guard abs(new - need) >= 1 else { return }
+        guard growth.depth == 0, abs(new - need) >= 1 else { return }
         withAnimation(need == 0 ? nil : DSMotion.animation(DSMotion.modal, reduceMotion: reduceMotion)) { need = new }
       }
-      .oneSheetHeight(need > 0 && !typeSize.isAccessibilitySize ? .height(need - strip) : .large)
+      .oneSheetHeight(need > 0 && growth.depth == 0 && !typeSize.isAccessibilitySize ? .height(need - strip) : .large)
       .fullSheet()
       .presentationBackground(DS.Color.background.swiftUI)
   }

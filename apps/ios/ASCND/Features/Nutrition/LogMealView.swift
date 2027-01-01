@@ -144,7 +144,7 @@ struct LogMealView: View {
   }
 
   var body: some View {
-    NavigationStack {
+    PageStack {
       Group {
         if let logger {
           content(logger)
@@ -155,13 +155,11 @@ struct LogMealView: View {
       .ascndPage()
       .navigationTitle(String(localized: "logMeal.title"))
       .navigationBarTitleDisplayMode(.inline)
+      // đã lưu rồi thì không còn gì để huỷ: nút "Huỷ" ở đó khiến người dùng tưởng bỏ được bữa vừa ghi (23/12)
+      .cardClose(savedText == nil ? String(localized: "common.cancel") : nil, dirty: dirty) {
+        UnsavedInput.close(dirty: dirty) { dismiss() }
+      }
       .toolbar {
-        // đã lưu rồi thì không còn gì để huỷ: nút "Huỷ" ở đó khiến người dùng tưởng bỏ được bữa vừa ghi (23/12)
-        if savedText == nil {
-          ToolbarItem(placement: .cancellationAction) {
-            Button(String(localized: "common.cancel")) { UnsavedInput.close(dirty: dirty) { dismiss() } }
-          }
-        }
         // Ghi bù (Kiệt 20/12): ngày đã qua thì tiêu đề nói rõ đang ghi cho ngày nào.
         if let past = pastDay {
           ToolbarItem(placement: .principal) {
@@ -174,6 +172,39 @@ struct LogMealView: View {
             .accessibilityElement(children: .combine)
             .accessibilityAddTraits(.isHeader)
           }
+        }
+      }
+      .fullScreenCover(isPresented: $scanning) {
+        ScanBarcodeView { food in
+          guard let logger else { return }
+          let outcome = logger.addReversible(food.mealFood(id: UUID().uuidString.lowercased()))
+          guard outcome != .refused else { return }
+          withAnimation(DSMotion.animation(DSMotion.standard, reduceMotion: reduceMotion)) {
+            barcodeUndo = BarcodeUndo(name: food.foodName, outcome: outcome)
+          }
+          // VoiceOver: đọc to món vừa thêm + còn Hoàn tác, và giữ toast
+          // lâu hơn để kịp vuốt tới nút.
+          AccessibilityNotification.Announcement(
+            String(localized: "scan.added \(food.foodName)") + ". " + String(localized: "scan.undo")
+          ).post()
+          barcodeUndoTask?.cancel()
+          barcodeUndoTask = Task {
+            try? await Task.sleep(for: .seconds(voiceOver ? 12 : 6))
+            guard !Task.isCancelled else { return }
+            withAnimation(DSMotion.animation(DSMotion.standard, reduceMotion: reduceMotion)) {
+              barcodeUndo = nil
+            }
+          }
+        }
+      }
+      .card(isPresented: $customOpen) {
+        if let logger { customSheet(logger) }
+      }
+      .fullScreenCover(isPresented: $photographing) {
+        ScanFoodView { foods in
+          for f in foods { logger?.add(f) }
+          // Chụp xong "Thêm vào bữa" là lưu luôn (Kiệt 11/12), cùng các món đã có trong khay.
+          if let logger, !foods.isEmpty { Task { await save(logger) } }
         }
       }
     }
@@ -213,39 +244,6 @@ struct LogMealView: View {
       logger?.close()
     }
     .keepsUnsaved(dirty)
-    .fullScreenCover(isPresented: $scanning) {
-      ScanBarcodeView { food in
-        guard let logger else { return }
-        let outcome = logger.addReversible(food.mealFood(id: UUID().uuidString.lowercased()))
-        guard outcome != .refused else { return }
-        withAnimation(DSMotion.animation(DSMotion.standard, reduceMotion: reduceMotion)) {
-          barcodeUndo = BarcodeUndo(name: food.foodName, outcome: outcome)
-        }
-        // VoiceOver: đọc to món vừa thêm + còn Hoàn tác, và giữ toast
-        // lâu hơn để kịp vuốt tới nút.
-        AccessibilityNotification.Announcement(
-          String(localized: "scan.added \(food.foodName)") + ". " + String(localized: "scan.undo")
-        ).post()
-        barcodeUndoTask?.cancel()
-        barcodeUndoTask = Task {
-          try? await Task.sleep(for: .seconds(voiceOver ? 12 : 6))
-          guard !Task.isCancelled else { return }
-          withAnimation(DSMotion.animation(DSMotion.standard, reduceMotion: reduceMotion)) {
-            barcodeUndo = nil
-          }
-        }
-      }
-    }
-    .sheet(isPresented: $customOpen) {
-      if let logger { customSheet(logger) }
-    }
-    .fullScreenCover(isPresented: $photographing) {
-      ScanFoodView { foods in
-        for f in foods { logger?.add(f) }
-        // Chụp xong "Thêm vào bữa" là lưu luôn (Kiệt 11/12), cùng các món đã có trong khay.
-        if let logger, !foods.isEmpty { Task { await save(logger) } }
-      }
-    }
     .alert(error ?? "", isPresented: Binding(get: { error != nil }, set: { if !$0 { error = nil } })) {
       Button(String(localized: "common.ok"), role: .cancel) {}
     }
@@ -1076,7 +1074,7 @@ struct LogMealView: View {
   func customSheet(_ logger: MealLogger) -> some View {
     let bad = MealLog.customBad(kcal: cKcal, protein: cProtein, carbs: cCarbs, fat: cFat)
     let ready = MealLog.customItem(id: "_", name: cName, kcal: cKcal, protein: cProtein, carbs: cCarbs, fat: cFat) != nil
-    return NavigationStack {
+    return PageStack {
       ScrollView {
         VStack(alignment: .leading, spacing: DS.Spacing.md) {
           VStack(alignment: .leading, spacing: DS.Spacing.sm) {
@@ -1148,13 +1146,9 @@ struct LogMealView: View {
       .ascndPage()
       .navigationTitle(Text(String(localized: "logMeal.custom")))
       .navigationBarTitleDisplayMode(.inline)
-      .toolbar {
-        ToolbarItem(placement: .cancellationAction) {
-          Button(String(localized: "common.cancel")) {
-            resetEstimate()
-            customOpen = false
-          }
-        }
+      .cardClose(String(localized: "common.cancel")) {
+        resetEstimate()
+        customOpen = false
       }
       .formBar(error: cSaveError ?? (bad ? String(localized: "logMeal.custom.outOfRange") : nil)) {
         DSButton(String(localized: "logMeal.custom.add")) { addCustom(logger) }

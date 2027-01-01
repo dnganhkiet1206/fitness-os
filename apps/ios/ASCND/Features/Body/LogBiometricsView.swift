@@ -46,7 +46,7 @@ struct LogBiometricsView: View {
   }
 
   var body: some View {
-    NavigationStack {
+    PageStack {
       ScrollView {
         VStack(alignment: .leading, spacing: DS.Spacing.md) {
           note("bioLog.baselineNote")
@@ -81,11 +81,7 @@ struct LogBiometricsView: View {
       }
       .navigationTitle(Text("bioLog.title"))
       .navigationBarTitleDisplayMode(.inline)
-      .toolbar {
-        ToolbarItem(placement: .cancellationAction) {
-          Button(String(localized: "common.cancel")) { UnsavedInput.close(dirty: dirty) { dismiss() } }
-        }
-      }
+      .cardClose(String(localized: "common.cancel"), dirty: dirty) { UnsavedInput.close(dirty: dirty) { dismiss() } }
       .alert(
         String(localized: "sleepLog.override.title"),
         isPresented: Binding(get: { confirming > 0 }, set: { if !$0 { confirming = 0 } })

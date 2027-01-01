@@ -6,9 +6,11 @@ Site tĩnh cho những gì App Store và luồng tài khoản cần (#527, 23/10
 |---|---|---|
 | Chính sách quyền riêng tư | `/privacy/` · `/vi/privacy/` · `/es/privacy/` | App Store Connect bắt buộc (`TESTFLIGHT-CHECKLIST.md` bước 3–4) |
 | Điều khoản sử dụng | `/terms/` … | Đi cùng chính sách; gồm miễn trừ sức khoẻ |
+| Dữ liệu và AI | `/ai-data/` … | Cài đặt → nút thông tin; chữ "mỗi tính năng gửi gì" lấy từ `aiconsent.*` của app |
+| Giấy phép mã nguồn mở | `/licenses/` … | Cài đặt → nút thông tin → Giấy phép (MIT / BSD / Apache đòi kèm nguyên văn) |
 | Landing (trang gốc) | `/` · `/vi/` · `/es/` | Giới thiệu thương hiệu: một rep squat trong studio tối, app trên iPhone, Koa gánh tạ |
-| Trợ giúp | `/help/` … | Support URL của App Store |
-| Đặt lại mật khẩu | `/reset-password/` … | Link "Quên mật khẩu?" dùng được cả khi không mở trên iPhone có app |
+| Trợ giúp và hỗ trợ | `/help/` … | Support URL của App Store |
+| Đổi / đặt lại mật khẩu | `/reset-password/` … | Cài đặt → Đổi mật khẩu mở trang này: nhập email, nhận link, chọn mật khẩu mới |
 | Xoá tài khoản | `/delete-account/` … | Apple yêu cầu lối xoá tài khoản xem được từ ngoài app |
 | Giới thiệu | `/about/` … | Ngắn |
 
@@ -21,8 +23,9 @@ node apps/site/tools/check.mjs                        # link, ảnh, CSP, ba th�
 ```
 
 Nguồn dữ liệu — **một nguồn duy nhất cho mỗi thứ**:
-- Văn bản pháp lý: `apps/ios/ASCND/Resources/legal-content.json` (đúng bản app hiện ở Cài đặt → Chính sách & Pháp lý). Sửa luật ở RN `legal-content.ts` rồi chạy `apps/ios/tools/legal-content/gen.mjs`; web tự theo.
+- Văn bản pháp lý: `apps/ios/ASCND/Resources/legal-content.json` (app không hiện bản riêng nữa, chỉ dẫn sang web). Sửa luật ở RN `legal-content.ts` rồi chạy `apps/ios/tools/legal-content/gen.mjs`; web tự theo.
 - Supabase host + key publishable: `apps/ios/Config/Backend.xcconfig`.
+- Giấy phép: `apps/ios/ASCND/Resources/third-party-notices.json` và chữ `licenses.*` trong `Localizable.xcstrings`.
 - Logo: đọc từ mã nguồn `ASCNDCore` lúc dựng (`RoomLook.logo`).
 - Chữ riêng của site: `content/{en,vi,es}.json`. Tên miền, email hỗ trợ, tên đơn vị vận hành: `site.config.json`.
 
@@ -30,16 +33,18 @@ Nguồn dữ liệu — **một nguồn duy nhất cho mỗi thứ**:
 
 Đường dẫn trong trang đều tính từ `siteUrl`, nên đổi miền (vd. `ascnd.pages.dev` → `help.ascnd.app`, hay GitHub Pages `…github.io/fitness-os`) chỉ cần:
 1. `siteUrl` trong `site.config.json`;
-2. `ASCND_SITE_HOST` trong `apps/ios/Config/Backend.xcconfig` (app dùng cho link Trợ giúp / Quyền riêng tư / Điều khoản và redirect đặt lại mật khẩu);
+2. `ASCND_SITE_HOST` trong `apps/ios/Config/Backend.xcconfig` (mọi trang chính sách, giấy phép, trợ giúp và đổi mật khẩu của app chỉ có trên web, nên không được để trống);
 3. danh sách Redirect URLs của Supabase Auth (mục dưới).
 
-## Hosting miễn phí (Kiệt chọn, Kiệt tạo tài khoản)
+## Đang chạy ở đâu
+
+**GitHub Pages**, từ 01/01/2027 (Kiệt duyệt): `https://dnganhkiet1206.github.io/fitness-os/`. Đăng bản mới: `sh apps/site/tools/deploy.sh` (dựng, kiểm, đẩy `dist` lên nhánh `gh-pages`); mỗi lần đăng vẫn cần Kiệt duyệt. Pages không đọc `_headers`; CSP nằm sẵn trong thẻ meta. Các nơi khác nếu muốn chuyển:
 
 | Lựa chọn | Địa chỉ | Cần gì | Ghi chú |
 |---|---|---|---|
-| **Cloudflare Pages** (đề xuất) | `ascnd.pages.dev` | Tài khoản Cloudflare, nối repo; build `node apps/site/build.mjs`, output `apps/site/dist` | Không cần sửa `.github/workflows`; gắn tên miền riêng sau rất dễ |
+| Cloudflare Pages | `ascnd.pages.dev` | Tài khoản Cloudflare, nối repo; build `node apps/site/build.mjs`, output `apps/site/dist` | Không cần sửa `.github/workflows`; gắn tên miền riêng sau rất dễ |
 | Vercel | `ascnd.vercel.app` | Tài khoản Vercel, như trên | Tương tự |
-| GitHub Pages | `dnganhkiet1206.github.io/fitness-os` | Repo public (đang public); một workflow deploy | Phải sửa `.github/workflows/**` → cần Kiệt duyệt; địa chỉ có đường con `/fitness-os` (build đã hỗ trợ) |
+| GitHub Pages | `dnganhkiet1206.github.io/fitness-os` | Repo public (đang public); `tools/deploy.sh` | **Đang dùng**; địa chỉ có đường con `/fitness-os` |
 
 ## Đặt lại mật khẩu: cần đổi cấu hình Supabase (production, cần Kiệt duyệt)
 
@@ -53,7 +58,7 @@ App xin link bằng PKCE: mã xác minh nằm **trong app trên iPhone**, nên w
    (thay cho `{{ .ConfirmationURL }}`). Trang web chỉ gọi `POST /auth/v1/verify` khi người dùng bấm Lưu, nên máy quét link trong hộp thư không làm cháy link.
 3. App: `SupabaseAuthAPI.recoveryRedirect` → `https://<site>/reset-password/`; "Mở trong app ASCND" trao `ascnd:///auth?type=recovery&token_hash=…`, app đổi bằng `verifyOTP(tokenHash:type:.recovery)` (làm trong PR nối app).
 
-Chưa đổi mẫu email thì link vẫn mang `?code=` → trang hiện "Mở link này trên iPhone" + nút mở app (đúng như hôm nay).
+Link xin từ **web** không cần đổi mẫu email, chỉ cần bước 1. Link xin từ **app**, chưa đổi mẫu email thì vẫn mang `?code=` → trang hiện "Mở link này trên iPhone" + nút mở app (đúng như hôm nay).
 
 | Link mang | Trang làm gì |
 |---|---|
@@ -61,7 +66,7 @@ Chưa đổi mẫu email thì link vẫn mang `?code=` → trang hiện "Mở li
 | `#access_token` (implicit) | Form, dùng token thẳng |
 | `code` (PKCE) | "Mở link này trên iPhone" + nút `ascnd:///auth?type=recovery&code=…` |
 | `error_code=otp_expired` … | "Link đã hết hạn" + cách xin link mới |
-| không có gì | Hướng dẫn "Quên mật khẩu?" trong app (cũng là bản không JS) |
+| không có gì | Form nhập email → `POST /auth/v1/recover` (không PKCE) → email mang `#access_token` về chính trang này. Không JS thì hiện hướng dẫn "Quên mật khẩu?" trong app |
 
 Trang này thêm: `Referrer-Policy: no-referrer`, `noindex`, `no-store`; token bị gỡ khỏi thanh địa chỉ ngay khi đọc (giữ trong `sessionStorage` của tab để đổi ngôn ngữ không mất link).
 
@@ -87,6 +92,10 @@ Trang này thêm: `Referrer-Policy: no-referrer`, `noindex`, `no-store`; token b
 - [ ] Kiệt duyệt văn bản pháp lý (đây **không** phải tư vấn pháp lý). Luật áp dụng hiện ghi Delaware, Mỹ — kế thừa từ RN, cần Kiệt xác nhận.
 - [ ] `supportEmail` và `operatorName` trong `site.config.json` (đang trống → trang hiện ô "chưa đặt").
 - [ ] `draft: false`.
+
+## Một ngôn ngữ thiết kế
+
+Trang chủ luôn là phòng tập tối: nền đen, chữ phấn, đèn cam hắt từ trên. Trang chỉ có chữ cùng bố cục, cùng chữ Mona Sans đậm, và theo chế độ sáng / tối của máy (Kiệt 01/01/2027). Hai bộ màu nằm ở đầu `src/style.css`; đừng ghi màu cứng ở trang chữ.
 
 ## Trang chủ chuyển động thế nào
 

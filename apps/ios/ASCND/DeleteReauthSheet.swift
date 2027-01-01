@@ -11,10 +11,11 @@ import SwiftUI
 /// cho tài khoản email, Apple cho Apple, Google cho Google. Xong thì gọi
 /// `onConfirmed` — kèm mã ủy quyền Apple nếu có, để server thu hồi quyền
 /// Sign in with Apple (App Store 5.1.1(v)).
+///
+/// Là một trang của thẻ Cài đặt (01/01), không còn là tấm UIKit chồng lên.
 struct DeleteReauthSheet: View {
   let session: SessionStore
-  /// Đóng tấm (nút Huỷ). Truyền vào, không dùng `\.dismiss`: tấm được trình bày bằng
-  /// UIKit (`present(services:onConfirmed:)`).
+  /// Về Cài đặt (nút Huỷ).
   let close: @MainActor () -> Void
   let onConfirmed: @MainActor (_ appleAuthorizationCode: String?) -> Void
 
@@ -28,7 +29,7 @@ struct DeleteReauthSheet: View {
   private var email: String? { session.session?.email }
 
   var body: some View {
-    NavigationStack {
+    PageStack {
       PaperForm {
         Section {
           Text(String(localized: "settings.delete.reauth.message"))
@@ -51,56 +52,9 @@ struct DeleteReauthSheet: View {
       .navigationTitle(String(localized: "settings.delete.reauth.title"))
       .ascndPage()
       .navigationBarTitleDisplayMode(.inline)
-      .toolbar {
-        ToolbarItem(placement: .cancellationAction) {
-          Button(String(localized: "settings.cancel")) { close() }
-            .disabled(busy)
-            .accessibilityIdentifier("settings.delete.reauth.cancel")
-        }
-      }
+      .cardClose(String(localized: "settings.cancel"), disabled: busy, id: "settings.delete.reauth.cancel") { close() }
       .interactiveDismissDisabled(busy)
     }
-  }
-
-  /// Trình bày tấm bằng UIKit, trên cùng màn đang hiện, sau khi hộp "Xoá vĩnh viễn?" đã
-  /// đóng hẳn.
-  ///
-  /// Không qua `.sheet` của `SettingsView`: trang Cài đặt bị dựng lại mỗi khi nó trình bày
-  /// một thứ gì (đo trên simulator 28/11 — state của nó về mặc định ngay sau khi hộp hiện),
-  /// nên một `.sheet` / `.alert` gắn ở đó mở lên rồi bị gỡ, không thấy gì. Tấm UIKit không
-  /// thuộc cây view ấy. Xong thì đóng tấm TRƯỚC rồi mới gọi `onConfirmed`.
-  @MainActor
-  static func present(services: AppServices, onConfirmed: @escaping @MainActor (String?) -> Void, tries: Int = 0) {
-    // Hộp UIKit vừa bấm vẫn đang đóng: `present` lúc này bị UIKit bỏ qua lặng lẽ.
-    let top = ConfirmAlert.topMost()
-    let busy = tries == 0 || top?.presentedViewController != nil || top?.transitionCoordinator != nil
-      || top is UIAlertController
-    if busy, tries < 20 {
-      DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
-        MainActor.assumeIsolated { present(services: services, onConfirmed: onConfirmed, tries: tries + 1) }
-      }
-      return
-    }
-    guard let top else { return }
-    weak var hostRef: UIViewController?
-    let sheet = DeleteReauthSheet(
-      session: services.session,
-      close: { hostRef?.dismiss(animated: true) },
-      onConfirmed: { code in
-        if let host = hostRef {
-          host.dismiss(animated: true) { MainActor.assumeIsolated { onConfirmed(code) } }
-        } else {
-          onConfirmed(code)
-        }
-      })
-    let host = UIHostingController(rootView: sheet.environment(services))
-    hostRef = host
-    if let sheetController = host.sheetPresentationController {
-      sheetController.detents = [.medium(), .large()]
-      sheetController.prefersGrabberVisible = true
-    }
-    host.preferredContentSize = SheetSize.half
-    top.present(host, animated: true)
   }
 
   // MARK: - Mật khẩu

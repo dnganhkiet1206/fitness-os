@@ -51,6 +51,8 @@ struct WeekPlanView: View {
   /// Bảng tập đang mở (theo ngày) và ngày đang mở dở — kết quả về muộn của
   /// ngày đã bỏ chọn không bao giờ hiện thành bảng của ngày khác.
   @State private var openDay: DayBoard?
+  /// Ngày chưa tới: chỉ xem trước, nên là một trang của thẻ kế hoạch. Ngày tập thật thì mở riêng (`openDay`).
+  @State private var peekDay: DayBoard?
   @State private var pickAfterClose: DayTarget?
   @State private var opening: LocalDate?
   /// Koa đang dựng cả tuần: giữ thẻ tới khi xong (lệnh đầu tiên ghi vào là kế hoạch đã hết trống).
@@ -97,16 +99,21 @@ struct WeekPlanView: View {
       services?.workoutOnScreen = open
       if !open { services?.linkOverWorkout = nil }
     }
-    .sheet(item: $picking) { target in
+    .card(item: $picking) { target in
       WorkoutPickerSheet(flow: flow, day: target.day, weekOffset: offset)
     }
+    .card(item: $peekDay, onDismiss: pickNext) { board in
+      WorkoutView(
+        controller: board.controller, onFinish: {}, onClose: { peekDay = nil },
+        onChangeWorkout: {
+          pickAfterClose = DayTarget(day: board.weekday)
+          peekDay = nil
+        }
+      )
+      .environment(flow)
+    }
     .sheet(item: $openDay, onDismiss: {
-      // "Đổi buổi khác" của bảng ngày chưa tới: bảng chọn mở SAU khi sheet
-      // này đã đóng hẳn — hai sheet không chồng lên nhau được.
-      if let target = pickAfterClose {
-        pickAfterClose = nil
-        picking = target
-      }
+      pickNext()
     }) { board in
       WorkoutView(
         controller: board.controller,
@@ -455,7 +462,15 @@ struct WeekPlanView: View {
     opening = d
     defer { if opening == d { opening = nil } }
     guard let controller = await flow.daySession(on: d), dates[day] == d else { return }
-    openDay = DayBoard(date: d, controller: controller)
+    let board = DayBoard(date: d, controller: controller)
+    if controller.isFuture, !controller.isLogged, !controller.plan.rows.isEmpty { peekDay = board } else { openDay = board }
+  }
+
+  /// "Đổi buổi khác": bảng chọn mở SAU khi bảng ngày đã đi hẳn, hai màn không đổi chỗ cùng lúc được.
+  private func pickNext() {
+    guard let target = pickAfterClose else { return }
+    pickAfterClose = nil
+    picking = target
   }
 
   /// Ngày chưa lên lịch: 3 buổi dùng gần nhất, một chạm là gán (#215).
@@ -548,7 +563,7 @@ struct WeekPlanSheet: View {
   @Environment(\.dismiss) private var dismiss
 
   var body: some View {
-    NavigationStack {
+    PageStack {
       WeekPlanView(flow: flow)
         .toolbar {
           ToolbarItem(placement: .confirmationAction) { Button(String(localized: "workout.done")) { dismiss() } }

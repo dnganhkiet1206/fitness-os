@@ -55,7 +55,7 @@ struct WeeklyReviewView: View {
     }
     .navigationTitle(String(localized: "wr.title"))
     .navigationBarTitleDisplayMode(.large)
-    .sheet(isPresented: $lockedWeeklyAI) { LockedFeatureView(feature: .weeklyAISummary) }
+    .card(isPresented: $lockedWeeklyAI) { LockedFeatureView(feature: .weeklyAISummary) }
     .ascndPage()
     .loadTask { if case .loading = book.phase { await book.load() } }
     // nhiệm vụ khám phá "xem Tổng kết tuần" (#527 phần 4)

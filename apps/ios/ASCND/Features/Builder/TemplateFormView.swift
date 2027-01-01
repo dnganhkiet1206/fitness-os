@@ -64,7 +64,7 @@ struct TemplateFormView: View {
   @State private var editingEquipment = false
 
   var body: some View {
-    NavigationStack {
+    PageStack {
       Group {
         if step == 1 { pickStep } else { reviewStep }
       }
@@ -90,19 +90,14 @@ struct TemplateFormView: View {
         }
       }
       .navigationBarTitleDisplayMode(.inline)
+      // Dựng mới: chọn bài → xem lại. Sửa: xem lại trước, chọn bài là trang con của nó.
+      .cardClose(
+        String(localized: step == firstStep ? "common.cancel" : original == nil ? "wb.step.pick" : "wb.step.review"),
+        dirty: dirty, arrow: step != firstStep
+      ) {
+        if step == firstStep { UnsavedInput.close(dirty: dirty) { dismiss() } } else { step = firstStep }
+      }
       .toolbar {
-        ToolbarItem(placement: .cancellationAction) {
-          // Dựng mới: chọn bài → xem lại. Sửa: xem lại trước, chọn bài là trang con của nó.
-          if step == (original == nil ? 1 : 2) {
-            Button(String(localized: "common.cancel")) { UnsavedInput.close(dirty: dirty) { dismiss() } }
-          } else {
-            Button {
-              step = original == nil ? 1 : 2
-            } label: {
-              Label(String(localized: original == nil ? "wb.step.pick" : "wb.step.review"), systemImage: "chevron.left")
-            }
-          }
-        }
         ToolbarItem(placement: .principal) {
           VStack(spacing: 0) {
             Text(title).font(DS.TextStyle.headline)
@@ -113,19 +108,19 @@ struct TemplateFormView: View {
           .accessibilityElement(children: .combine)
         }
       }
-      .sheet(isPresented: $editingEquipment) {
+      .card(isPresented: $editingEquipment) {
         if let library = flow.library {
           EquipmentProfileSheet(book: EquipmentProfileShared.book(for: library.userId)) {
             editingEquipment = false
           }
         }
       }
-      .sheet(item: Binding(get: { editing.map(EditTarget.init) }, set: { editing = $0?.index })) { target in
+      .card(item: Binding(get: { editing.map(EditTarget.init) }, set: { editing = $0?.index })) { target in
         setSheet(target.index)
       }
       // Thẳng vào form (22/12): trước đi qua Thư viện, nên Huỷ hay Lưu đều rơi vào Thư viện, phải tự lùi rồi tự
       // tìm bài vừa tạo để chọn.
-      .sheet(isPresented: $creating) {
+      .card(isPresented: $creating) {
         if let library = flow.library {
           AddExerciseSheet(library: library, form: $newExercise, close: { creating = false }, useExisting: pick, created: { e in
             createdIds.insert(e.id)
@@ -150,6 +145,8 @@ struct TemplateFormView: View {
   }
 
   private var title: String { String(localized: original == nil ? "wb.title" : "wb.edit.title") }
+
+  private var firstStep: Int { original == nil ? 1 : 2 }
 
   private var dirty: Bool {
     original.map { draft != TemplateDraft(editing: $0) } ?? !draft.items.isEmpty
@@ -558,7 +555,7 @@ struct TemplateFormView: View {
   @ViewBuilder private func setSheet(_ index: Int) -> some View {
     if draft.items.indices.contains(index) {
       let e = draft.items[index]
-      NavigationStack {
+      PageStack {
         ScrollView {
           VStack(alignment: .leading, spacing: DS.Spacing.md) {
             VStack(spacing: 0) {
@@ -630,10 +627,8 @@ struct TemplateFormView: View {
             }
             .accessibilityElement(children: .combine)
           }
-          ToolbarItem(placement: .confirmationAction) {
-            Button(String(localized: "wb.done")) { editing = nil }
-          }
         }
+        .cardClose(String(localized: "wb.done"), placement: .confirmationAction) { editing = nil }
       }
       .fittedPageSheet()
     }

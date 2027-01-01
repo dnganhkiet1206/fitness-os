@@ -19,6 +19,7 @@ struct MealPlansView: View {
   let book: MealPlansBook
   @State private var creating = false
   @State private var opened: MealPlanRoute?
+  @State private var created: MealPlanRoute?
 
   var body: some View {
     ScrollView {
@@ -38,13 +39,16 @@ struct MealPlansView: View {
     }
     .refreshable { await book.load() }
     .loadTask { await book.load() }
-    .sheet(isPresented: $creating) {
+    .card(isPresented: $creating, onDismiss: {
+      // Mở kế hoạch vừa tạo khi trang tạo đã trượt đi hẳn: hai trang đổi chỗ cùng lúc thì ngăn xếp bỏ mất một.
+      opened = created
+      created = nil
+    }) {
       PlanWizardView(plans: book) { id in
-        opened = MealPlanRoute(userId: book.userId, planId: id, plan: book.plans.first { $0.id == id })
+        created = MealPlanRoute(userId: book.userId, planId: id, plan: book.plans.first { $0.id == id })
       }
     }
     .pushes($opened) { route in MealPlanScreen(route: route) }
-    .navigationDestination(for: MealPlanRoute.self) { route in MealPlanScreen(route: route) }
   }
 
   @ViewBuilder private var content: some View {
@@ -64,7 +68,7 @@ struct MealPlansView: View {
       VStack(spacing: 0) {
         ForEach(Array(plans.enumerated()), id: \.element.id) { i, p in
           if i > 0 { RowDivider() }
-          NavigationLink(value: MealPlanRoute(userId: book.userId, planId: p.id, plan: p)) {
+          Button { opened = MealPlanRoute(userId: book.userId, planId: p.id, plan: p) } label: {
             PlanRowView(plan: p, fill: book.fillKnown ? book.fill[p.id] ?? [:] : nil)
           }
           .buttonStyle(TodayPressStyle(scale: 0.98))
@@ -214,7 +218,7 @@ struct MealPlanView: View {
     .loadTask { await book.load() }
     // `[addMeal]`: đọc bữa ngay trong thân màn. Chỉ đọc bên trong tấm thì lần mở đầu nhận giá trị cũ, bấm "+" ở Bữa trưa
     // mà tấm chọn sẵn Bữa sáng (23/12).
-    .sheet(isPresented: $adding) { [addMeal] in
+    .card(isPresented: $adding) { [addMeal] in
       AddPlanFoodSheet(
         book: book, slots: MealPlans.rows(mealsPerDay: plan?.mealsPerDay, items: book.items), startDay: day,
         startMeal: addMeal)
@@ -512,7 +516,7 @@ private struct AddPlanFoodSheet: View {
   private let tint = MascotRoomView.signalColor(.meal)
 
   var body: some View {
-    NavigationStack {
+    PageStack {
       ScrollView {
         VStack(alignment: .leading, spacing: DS.Spacing.md) {
           SearchPill(prompt: String(localized: "logMeal.search"), text: $query, tint: tint)
@@ -541,11 +545,7 @@ private struct AddPlanFoodSheet: View {
       .ascndPage()
       .navigationTitle(String(localized: "plans.addFood"))
       .navigationBarTitleDisplayMode(.inline)
-      .toolbar {
-        ToolbarItem(placement: .confirmationAction) {
-          Button(String(localized: "plans.done")) { dismiss() }
-        }
-      }
+      .cardClose(String(localized: "plans.done"), placement: .confirmationAction) { dismiss() }
       .loadTask {
         day = startDay
         meal = startMeal.flatMap { slots.contains($0) ? $0 : nil } ?? slots.first ?? "breakfast"

@@ -216,10 +216,10 @@ struct ExercisesView: View {
       .loadTask {
         if !library.loaded { await library.load() }
       }
-      .sheet(isPresented: $editingEquipment) {
+      .card(isPresented: $editingEquipment) {
         EquipmentProfileSheet(book: equipmentBook) { editingEquipment = false }
       }
-      .sheet(isPresented: $adding) {
+      .card(isPresented: $adding) {
         AddExerciseSheet(
           library: library, form: $form, close: { adding = false }, useExisting: reveal, created: reveal)
       }
@@ -236,7 +236,7 @@ struct ExercisesView: View {
       .alert(String(localized: "workout.finishError.generic"), isPresented: $deleteFailed) {
         Button(String(localized: "workout.ok")) {}
       }
-      .sheet(item: $page) { e in
+      .card(item: $page) { e in
         if let guides {
           ExerciseGuideView(guides: guides, library: library, exerciseId: e.id, name: e.name, insights: insights)
         }
@@ -599,7 +599,7 @@ struct AddExerciseSheet: View {
   /// cắt "Chân trước", bốn dòng chú thích) → các khối gọn trên giấy: nhãn nhỏ, chip XUỐNG DÒNG thấy hết,
   /// chip đang chọn tô màu Tập luyện; dụng cụ là chip chọn nhanh (năm khoá `Equipment`) + "Khác…" tự gõ.
   var body: some View {
-    NavigationStack {
+    PageStack {
       ScrollView {
         VStack(alignment: .leading, spacing: DS.Spacing.lg) {
           block("ex.name") {
@@ -670,11 +670,7 @@ struct AddExerciseSheet: View {
       .navigationTitle(Text("ex.add.title"))
       .ascndPage()
       .navigationBarTitleDisplayMode(.inline)
-      .toolbar {
-        ToolbarItem(placement: .cancellationAction) {
-          Button(String(localized: "common.cancel")) { close() }
-        }
-      }
+      .cardClose(String(localized: "common.cancel")) { close() }
       .safeAreaInset(edge: .bottom) {
         DSButton(primaryTitle, style: .primary) {
           // Đã có bài này (Kiệt 10/12): dùng bài có sẵn, không lưu bài thứ hai.

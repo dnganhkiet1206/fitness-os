@@ -195,7 +195,9 @@ try {
        } catch (e) { return 'threw:' + (e.field || e.message); }
        return a.ok ? 'plan:' + a.plan.tdee_target_kcal : 'incomplete:' + a.missing.join('+');
      };
-     const DOB = '2000-01-01';
+     /* luôn đúng 26 tuổi: ngày sinh ghi cứng '2000-01-01' tròn 27 vào 01/01/2027
+       và cổng đỏ ở mọi PR dù không ai đổi công thức */
+    const DOB = (new Date().getFullYear() - 26) + '-01-01';
      o.stComplete   = state('170', '70', DOB);
      o.stPartialH   = state('', '70', DOB);
      o.stPartialW   = state('170', '', DOB);

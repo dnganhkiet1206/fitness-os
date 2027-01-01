@@ -60,7 +60,7 @@ struct OnboardingStepsView: View {
   @Environment(AppServices.self) private var services
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
   @State private var forward = true
-  @State private var legalOpen = false
+  @Environment(\.openURL) private var openURL
   @State private var failure: OnboardingFailureCopy?
   @State private var connecting = false
   /// Màn Về bạn: chạm Chiều cao / Cân nặng mở thước trong một tấm.
@@ -114,9 +114,6 @@ struct OnboardingStepsView: View {
     }
     .sheet(isPresented: $dobOpen) {
       DobSheet(flow: flow)
-    }
-    .sheet(isPresented: $legalOpen) {
-      LegalSheet(lang: services.preferences.lang)
     }
   }
 
@@ -226,9 +223,9 @@ struct OnboardingStepsView: View {
       }
       if step == .ready {
         // Dòng pháp lý MỞ ĐƯỢC tài liệu: một lời đồng ý cho văn bản không mở
-        // nổi không phải lời đồng ý (`LegalSheet` của RN).
+        // nổi không phải lời đồng ý. Văn bản nằm trên web (Kiệt 01/01).
         Button {
-          legalOpen = true
+          if let url = SiteLink.terms.url { openURL(url) }
         } label: {
           Text(String(localized: "onboarding.ready.legal"))
             .font(DS.TextStyle.caption)

@@ -5,6 +5,8 @@
     "help": "Trợ giúp",
     "privacy": "Quyền riêng tư",
     "terms": "Điều khoản",
+    "ai": "Dữ liệu và AI",
+    "licenses": "Giấy phép",
     "account": "Xoá tài khoản",
     "about": "Giới thiệu",
     "reset": "Đặt lại mật khẩu",
@@ -20,13 +22,12 @@
     "openApp": "Mở trong app ASCND",
     "language": "Ngôn ngữ",
     "contents": "Trong trang này",
-    "home": "Trợ giúp ASCND",
-    "sameAsApp": "Cùng nội dung trong app: Cài đặt → Chính sách & Pháp lý",
+    "home": "Trợ giúp và hỗ trợ · ASCND",
     "trademarks": "Apple, iPhone, iPad, App Store và Apple Health là nhãn hiệu của Apple Inc."
   },
   "help": {
-    "title": "Bạn cần giúp gì?",
-    "lead": "Trả lời ngắn về ASCND, Koa và tài khoản của bạn. Không thấy câu trả lời? Viết cho chúng tôi.",
+    "title": "Trợ giúp và hỗ trợ",
+    "lead": "Câu trả lời ngắn về ASCND và tài khoản của bạn, và cách báo cho chúng tôi khi có gì không ổn.",
     "contactTitle": "Liên hệ",
     "contactBody": "Chúng tôi trả lời bằng tiếng Việt, tiếng Anh và tiếng Tây Ban Nha, thường trong 3 ngày làm việc. Nếu hỏi về tài khoản, hãy gửi từ email bạn dùng để đăng ký.",
     "contactButton": "Gửi email hỗ trợ",
@@ -62,7 +63,7 @@
       },
       {
         "q": "Đổi mật khẩu thế nào?",
-        "a": "Trong app: Cài đặt → Đổi mật khẩu. Bạn cần đang đăng nhập."
+        "a": "Cài đặt → Đổi mật khẩu sẽ mở trang web này. Nhập email, bạn sẽ nhận được link để đổi."
       },
       {
         "q": "Xoá tài khoản thế nào?",
@@ -82,12 +83,45 @@
       },
       {
         "q": "Dữ liệu của tôi đi đâu khi dùng AI?",
-        "a": "Lần đầu bạn dùng một tính năng AI, app hỏi trước. Nếu đồng ý, ảnh bạn chọn, mục tiêu và nhật ký ăn, ngủ, tập được gửi qua máy chủ của ASCND tới AI của Google (Gemini). Tên và email không được gửi. Tắt bất cứ lúc nào: Cài đặt → Dữ liệu AI."
+        "a": "Lần đầu bạn dùng một tính năng AI, app hỏi trước. Nếu đồng ý, ảnh bạn chọn, mục tiêu và nhật ký ăn, ngủ, tập được gửi qua máy chủ của ASCND tới AI của Google (Gemini). Tên và email không được gửi. Tắt bất cứ lúc nào: Cài đặt → Riêng tư → Tính năng AI."
       },
       {
         "q": "App có những ngôn ngữ nào?",
         "a": "Tiếng Anh, tiếng Việt và tiếng Tây Ban Nha. App theo ngôn ngữ của iPhone. Muốn đổi riêng cho ASCND: Cài đặt iPhone → ASCND → Ngôn ngữ."
       }
+    ],
+    "quickTitle": "Đi thẳng tới",
+    "quick": [
+      [
+        "reset",
+        "Quên hoặc đổi mật khẩu"
+      ],
+      [
+        "account",
+        "Xoá tài khoản"
+      ],
+      [
+        "ai",
+        "Dữ liệu và AI"
+      ],
+      [
+        "privacy",
+        "Chính sách quyền riêng tư"
+      ],
+      [
+        "terms",
+        "Điều khoản sử dụng"
+      ],
+      [
+        "licenses",
+        "Giấy phép mã nguồn mở"
+      ]
+    ],
+    "reportTitle": "Báo lỗi hoặc góp ý",
+    "reportBody": "Cách nhanh nhất là gửi ngay trong app, vì app đính kèm phiên bản và kiểu máy giúp bạn.",
+    "reportSteps": [
+      "Ở màn bị lỗi, lắc iPhone hai lần. Hoặc vào Cài đặt → Gửi góp ý.",
+      "Viết vài câu về điều đã xảy ra rồi bấm Gửi."
     ]
   },
   "privacy": {
@@ -167,7 +201,7 @@
       "Bữa ăn, nước, giấc ngủ, buổi tập, cân nặng và số đo",
       "Ảnh tiến trình",
       "Bài đăng, bình luận và tin nhắn trong Cộng đồng",
-      "Hội thoại Koa Coach và những gì Koa nhớ",
+      "Hội thoại Koa Coach cũ và ghi chú rút ra từ đó",
       "Gains, xu, phần thưởng và vật phẩm"
     ],
     "keptTitle": "Những gì không bị xoá",
@@ -221,9 +255,9 @@
     "tooShort": "Dùng ít nhất 6 ký tự.",
     "mismatch": "Mật khẩu xác nhận không khớp.",
     "doneTitle": "Đã đổi mật khẩu",
-    "doneBody": "Mở ASCND và đăng nhập bằng mật khẩu mới.",
+    "doneBody": "Mở ASCND. Nếu app hỏi đăng nhập, dùng mật khẩu mới.",
     "expiredTitle": "Link đã hết hạn",
-    "expiredBody": "Link đặt lại chỉ dùng một lần và trong thời gian ngắn. Xin link mới trong app: Đăng nhập → “Quên mật khẩu?”.",
+    "expiredBody": "Link đặt lại chỉ dùng một lần và trong thời gian ngắn. Hãy gửi lại một link mới.",
     "deviceTitle": "Mở link này trên iPhone",
     "deviceBody": "Link này dành cho app ASCND. Mở nó trên chiếc iPhone bạn đã dùng để xin link, app sẽ cho bạn chọn mật khẩu mới.",
     "noLinkTitle": "Quên mật khẩu?",
@@ -232,8 +266,18 @@
     "errSame": "Đây là mật khẩu đang dùng. Hãy chọn mật khẩu khác.",
     "errRate": "Thử quá nhiều lần. Đợi một lát rồi thử lại.",
     "errOffline": "Không có mạng. Kiểm tra kết nối rồi thử lại.",
-    "errGeneric": "Có lỗi, mật khẩu chưa được đổi. Thử lại, hoặc xin link mới trong app.",
-    "signedInNote": "Đang đăng nhập? Bạn cũng có thể đổi mật khẩu trong app: Cài đặt → Đổi mật khẩu."
+    "errGeneric": "Có lỗi, mật khẩu chưa được đổi. Thử lại, hoặc xin link mới.",
+    "askTitle": "Đổi mật khẩu",
+    "askBody": "Nhập email tài khoản ASCND. Chúng tôi gửi bạn một link để chọn mật khẩu mới.",
+    "emailLabel": "Email",
+    "askSubmit": "Gửi link",
+    "sending": "Đang gửi…",
+    "emailInvalid": "Nhập một email hợp lệ.",
+    "sentTitle": "Kiểm tra hộp thư",
+    "sentBody": "Nếu email này có tài khoản ASCND, link đang trên đường tới. Mở link ngay trên máy này để chọn mật khẩu mới.",
+    "sentNote": "Vài phút chưa thấy? Xem mục thư rác, hoặc gửi lại.",
+    "again": "Gửi lại",
+    "errSend": "Chưa gửi được link. Đợi một lát rồi thử lại."
   },
   "home": {
     "title": [
@@ -341,5 +385,30 @@
     "title": "Koa tìm không thấy trang này.",
     "lead": "Có thể đường dẫn đã đổi.",
     "button": "Về trang chủ"
+  },
+  "licenses": {
+    "title": "Giấy phép mã nguồn mở",
+    "lead": "ASCND được làm với các thư viện, dữ liệu và âm thanh dưới đây. Giấy phép của từng thứ được ghi đầy đủ như tác giả yêu cầu."
+  },
+  "ai": {
+    "title": "Dữ liệu và AI",
+    "lead": "Tính năng AI gửi gì, gửi cho ai, và cách tắt.",
+    "sentTitle": "Mỗi tính năng gửi gì",
+    "sentBody": "Dữ liệu đi qua máy chủ của ASCND tới AI của Google (Gemini), và chỉ khi bạn dùng đúng tính năng đó.",
+    "neverTitle": "Không bao giờ gửi",
+    "never": [
+      "Tên và email của bạn",
+      "Bất cứ thứ gì khi bạn chưa đồng ý",
+      "Ảnh cơ thể bạn không chọn để đo"
+    ],
+    "offTitle": "Bật hoặc tắt",
+    "off": [
+      "Mở ASCND, vào Cài đặt.",
+      "Ở mục Riêng tư, gạt công tắc “Tính năng AI”."
+    ],
+    "offNote": "Tắt là app ngừng gửi ngay. Kết quả đã có vẫn giữ trong tài khoản, và bạn vẫn ghi món bằng tay hoặc quét mã vạch.",
+    "yoursTitle": "Dữ liệu vẫn là của bạn",
+    "yours": "Tải toàn bộ về máy ở Cài đặt → Riêng tư → Tải dữ liệu của bạn. Muốn xoá hết thì xoá tài khoản.",
+    "link": "Đọc phần Dữ liệu và AI trong chính sách"
   }
 }

@@ -1,9 +1,9 @@
 {
   "//": "Đổi tên miền: chỉ sửa siteUrl ở đây và ASCND_SITE_HOST trong apps/ios/Config/Backend.xcconfig. Supabase (host + key publishable) đọc thẳng từ Backend.xcconfig.",
-  "siteUrl": "https://ascnd.pages.dev",
+  "siteUrl": "https://dnganhkiet1206.github.io/fitness-os",
   "supportEmail": "",
   "operatorName": "",
   "appScheme": "ascnd",
   "draft": true,
-  "updated": "2026-12-27"
+  "updated": "2027-01-01"
 }

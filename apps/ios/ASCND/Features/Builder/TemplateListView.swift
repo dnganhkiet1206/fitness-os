@@ -43,10 +43,10 @@ struct TemplateListView: View {
       }
       // Trước mọi sheet / màn con (01/11): màn mở ra không thừa hưởng kéo để làm mới.
       .refreshable { await flow.refresh() }
-      .sheet(isPresented: $showsBuilder) {
+      .card(isPresented: $showsBuilder) {
         TemplateFormView(flow: flow)
       }
-      .sheet(item: $editing) { t in
+      .card(item: $editing) { t in
         TemplateFormView(flow: flow, editing: t)
       }
       .alert(

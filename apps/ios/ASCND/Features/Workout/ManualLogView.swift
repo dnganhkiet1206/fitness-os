@@ -44,7 +44,7 @@ struct ManualLogView: View {
   @State private var celebrating: [PersonalRecord] = []
 
   var body: some View {
-    NavigationStack {
+    PageStack {
       Group {
         if let log {
           form(log)
@@ -55,11 +55,9 @@ struct ManualLogView: View {
       .navigationTitle(Text("manualLog.title"))
       .ascndPage()
       .navigationBarTitleDisplayMode(.inline)
+      // "Đóng", không phải "Huỷ" (22/12): nháp được giữ, mở lại là còn. Muốn bỏ thì "Làm lại".
+      .cardClose(String(localized: "common.close")) { dismiss() }
       .toolbar {
-        // "Đóng", không phải "Huỷ" (22/12): nháp được giữ, mở lại là còn. Muốn bỏ thì "Làm lại".
-        ToolbarItem(placement: .cancellationAction) {
-          Button(String(localized: "common.close")) { dismiss() }
-        }
         if let log, log.hasInput {
           ToolbarItem(placement: .primaryAction) {
             Button(String(localized: "manualLog.clear")) {

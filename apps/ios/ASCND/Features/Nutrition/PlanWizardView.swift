@@ -45,7 +45,7 @@ struct PlanWizardView: View {
   private var meal: Color { MascotRoomView.signalColor(.meal) }
 
   var body: some View {
-    NavigationStack {
+    PageStack {
       ScrollView {
         VStack(alignment: .leading, spacing: DS.Spacing.md) {
           progress
@@ -63,16 +63,11 @@ struct PlanWizardView: View {
       .formBar { nextButton }
       .navigationTitle(Text(stepTitle))
       .navigationBarTitleDisplayMode(.inline)
-      .toolbar {
-        ToolbarItem(placement: .cancellationAction) {
-          if step == 3 {
-            Button { step = 2 } label: { Image(systemName: "chevron.left") }
-              .accessibilityLabel(Text(String(localized: "pw.back")))
-          } else {
-            Button(String(localized: step == 2 ? "common.close" : "common.cancel")) { close() }
-          }
-        }
-      }
+      // Bước 2 đã có kế hoạch: rời đi là mở kế hoạch ấy, nên mũi tên của hệ thống không thay được.
+      .cardClose(
+        String(localized: step == 3 ? "pw.back" : step == 2 ? "common.close" : "common.cancel"), dirty: step == 2,
+        disabled: creating, arrow: step == 3
+      ) { if step == 3 { step = 2 } else { close() } }
       .alert(message ?? "", isPresented: Binding(get: { message != nil }, set: { if !$0 { message = nil } })) {
         Button(String(localized: "plans.ok"), role: .cancel) {}
       }
