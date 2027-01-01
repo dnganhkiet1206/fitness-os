@@ -34,11 +34,13 @@ struct WorkoutHeroArt: View {
 extension View {
   /// Mặt thẻ "studio" (Kiệt 27/12: "kiểu thẻ cũng nên thay đổi cho sang hơn"): nền chuyển sắc như phông chụp ảnh,
   /// một nét sáng ở mép trên thay cho viền quanh thẻ.
-  func studioCard(radius: CGFloat = 32) -> some View { modifier(StudioCardSurface(radius: radius)) }
+  func studioCard(radius: CGFloat = 32, glow: Bool = true) -> some View { modifier(StudioCardSurface(radius: radius, glow: glow)) }
 }
 
 private struct StudioCardSurface: ViewModifier {
   let radius: CGFloat
+  /// Tắt khi thẻ đã có đèn riêng (màn đang tập: đèn rọi từ góc).
+  let glow: Bool
   @Environment(\.colorScheme) private var scheme
 
   func body(content: Content) -> some View {
@@ -56,6 +58,7 @@ private struct StudioCardSurface: ViewModifier {
           RadialGradient(
             colors: [dark ? Color(red: 0.36, green: 0.31, blue: 0.28).opacity(0.6) : .white, .clear],
             center: .init(x: 0.5, y: 0.48), startRadius: 0, endRadius: 210)
+            .opacity(glow ? 1 : 0)
         }
       }
       .clipShape(shape)

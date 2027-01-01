@@ -42,8 +42,11 @@ def brand(path):
   for o in list(bpy.context.scene.objects):
     if o.type!='MESH' or o.hide_render: continue
     if o.name.startswith('Barbell_Plate'):
-      # Mỗi mặt đĩa đúng một logo, ở nửa trên (Kiệt 27/12: "logo in 1 cái thôi").
-      for x in (1,-1):
+      # Một logo, ở nửa trên, chỉ trên mặt NGOÀI của đĩa (Kiệt 27/12: "logo in 1 cái thôi", "chỉ có ở mặt ngoài bánh tạ").
+      P=[q for q in bpy.context.scene.objects if q.type=='MESH' and q.name.startswith('Barbell_Plate')]
+      mid=lambda q:q.matrix_world@(sum((Vector(v) for v in q.bound_box),Vector())/8)
+      out=mid(o)-sum((mid(q) for q in P),Vector())/len(P); ax=o.matrix_world.to_3x3().col[0]
+      for x in ((1,) if ax.dot(out)>0 else (-1,)):
         # Khoảng trống giữa trụ (bán kính 0,102) và vòng cam (0,177): logo nằm gọn, không bị trụ che.
         l,n=hit(o,(0,0,.1395),(x,0,0))
         if l: cast(LG,o,l,(x,0,0),(0,0,1),.082,ST); print('PLATE',x,l,n)

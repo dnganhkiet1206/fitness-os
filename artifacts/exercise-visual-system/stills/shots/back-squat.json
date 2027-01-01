@@ -1,0 +1,1 @@
+{"w": 1000, "h": 1000, "taa": 40, "shots": [{"n": "squat-1-dark", "t": 0.3, "az": -35, "el": 10, "m": "dark", "plate": 50}, {"n": "squat-1-light", "t": 0.3, "az": -35, "el": 10, "m": "light"}, {"n": "squat-2-dark", "t": 0.3, "az": 28, "el": 8, "m": "dark", "plate": 50}, {"n": "squat-2-light", "t": 0.3, "az": 28, "el": 8, "m": "light"}]}

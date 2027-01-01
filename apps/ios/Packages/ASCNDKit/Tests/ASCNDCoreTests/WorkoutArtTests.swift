@@ -25,4 +25,20 @@ struct WorkoutArtTests {
     #expect(WorkoutArt.image(exercises: [("Plank", [.abs])], day: day).hasPrefix("workout-art-"))
     #expect(WorkoutArt.image(exercises: [], day: day).hasPrefix("workout-art-"))
   }
+
+  @Test func squatStaysOffTheTrainingCard() {
+    for d in 0..<30 {
+      #expect(!WorkoutArt.image(exercises: [("Squat", [.legs])], day: day.adding(days: d)).contains("squat"))
+      #expect(!WorkoutArt.image(exercises: [], day: day.adding(days: d)).contains("squat"))
+    }
+  }
+
+  @Test func everyExerciseGetsThePoseOfItsMuscle() {
+    #expect(WorkoutArt.poseImage(muscles: [.chest, .triceps]) == "workout-pose-chest")
+    #expect(WorkoutArt.poseImage(muscles: [.cardio, .legs]) == "workout-pose-legs")
+    #expect(WorkoutArt.poseImage(muscles: [.cardio]) == "workout-pose-plain")
+    #expect(WorkoutArt.poseImage(muscles: []) == "workout-pose-plain")
+    #expect(WorkoutArt.poseIsFullBody("workout-pose-calves"))
+    #expect(!WorkoutArt.poseIsFullBody("workout-pose-chest"))
+  }
 }

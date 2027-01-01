@@ -19,21 +19,25 @@ struct SessionProgressHeader: View {
   let current: String?
   /// Đồng hồ buổi (12/11): lúc tích set đầu tiên; `nil` = chưa bắt đầu hay đã chốt, không hiện.
   var startedAt: EpochMillis? = nil
+  /// Màn từng set (27/12): đồng hồ và số set đã lên dưới tên buổi, ở đây chỉ còn thanh.
+  var barsOnly = false
 
   private var done: Int { exercises.reduce(0) { $0 + $1.done } }
   private var total: Int { exercises.reduce(0) { $0 + $1.total } }
 
   var body: some View {
     VStack(alignment: .leading, spacing: DS.Spacing.sm) {
-      HStack(alignment: .firstTextBaseline) {
-        Text(verbatim: eyebrow)
-          .eyebrow(accent)
-        Spacer(minLength: DS.Spacing.sm)
-        if let startedAt { WorkoutClock(startedAt: startedAt) }
-        Text(String(localized: "ws.sets.progress \(done) \(total)"))
-          .font(DS.TextStyle.mono(.caption))
-          .foregroundStyle(DS.Color.mutedForeground.swiftUI)
-          .contentTransition(.numericText())
+      if !barsOnly {
+        HStack(alignment: .firstTextBaseline) {
+          Text(verbatim: eyebrow)
+            .eyebrow(accent)
+          Spacer(minLength: DS.Spacing.sm)
+          if let startedAt { WorkoutClock(startedAt: startedAt) }
+          Text(String(localized: "ws.sets.progress \(done) \(total)"))
+            .font(DS.TextStyle.mono(.caption))
+            .foregroundStyle(DS.Color.mutedForeground.swiftUI)
+            .contentTransition(.numericText())
+        }
       }
       // Một đoạn cho mỗi bài, dài theo số set — đọc ra "còn bao nhiêu" như
       // thanh của RN, mà vẫn biết đang ở bài nào.
@@ -305,11 +309,10 @@ struct ExerciseQueue: View {
       SectionHeading(String(localized: "ws.queue"))
       VStack(spacing: 0) {
         ForEach(Array(exercises.enumerated()), id: \.element.id) { i, ex in
-          if i > 0 { RowDivider(48) }
+          if i > 0 { RowDivider(44) }
           row(i, ex)
         }
       }
-      .todayCard()
     }
   }
 
@@ -322,13 +325,15 @@ struct ExerciseQueue: View {
       HStack(spacing: 12) {
         ZStack {
           // Bài đang tập: số trên nền đặc (23/12: trước là dấu ◀ cuối hàng, trông như mũi tên quay lại).
-          Circle().fill(ex.isComplete || isCurrent ? accent : accent.opacity(0.12))
+          // Màu nhấn chỉ cho bài đang tập (27/12): bài xong là dấu tích xám, bài chưa tới là số xám.
+          Circle().fill(isCurrent ? accent : .clear)
           if ex.isComplete {
-            Image(systemName: "checkmark").font(.caption.weight(.bold)).foregroundStyle(.white)
+            Image(systemName: "checkmark").font(.footnote.weight(.bold))
+              .foregroundStyle(isCurrent ? .white : DS.Color.mutedForeground.swiftUI)
           } else {
             Text(verbatim: "\(i + 1)")
               .font(DS.TextStyle.mono(.caption).weight(.semibold))
-              .foregroundStyle(isCurrent ? .white : accent)
+              .foregroundStyle(isCurrent ? .white : DS.Color.mutedForeground.swiftUI)
           }
         }
         .frame(width: 28, height: 28)
@@ -336,7 +341,8 @@ struct ExerciseQueue: View {
         Text(verbatim: ex.name)
           .font(DS.TextStyle.body.weight(isCurrent ? .semibold : .regular))
           .foregroundStyle(ex.isComplete ? DS.Color.mutedForeground.swiftUI : DS.Color.foreground.swiftUI)
-          .lineLimit(1)
+          .lineLimit(2)
+          .multilineTextAlignment(.leading)
         Spacer(minLength: DS.Spacing.sm)
         Text(verbatim: "\(ex.done)/\(ex.total)")
           .font(DS.TextStyle.mono(.footnote))
@@ -348,7 +354,7 @@ struct ExerciseQueue: View {
             .accessibilityHidden(true)
         }
       }
-      .padding(.horizontal, DS.Spacing.md)
+      .padding(.horizontal, 4)
       .frame(minHeight: 52)
       .contentShape(Rectangle())
     }

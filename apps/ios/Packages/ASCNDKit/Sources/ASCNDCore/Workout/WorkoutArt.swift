@@ -5,7 +5,7 @@
 /// Hình 3D trên thẻ buổi tập hôm nay (Kiệt 27/12: "làm nhiều bài vào để không lặp lại").
 public enum WorkoutArt {
   public enum Motion: String, Sendable, CaseIterable {
-    case bench, row, curl, hammer, press, raise, deadlift
+    case bench, row, curl, hammer, press, raise, deadlift, squat
 
     /// Tên ảnh trong kho của app (mỗi ảnh có bản sáng và bản tối).
     public var images: [String] {
@@ -47,9 +47,25 @@ public enum WorkoutArt {
   public static func image(exercises: [(name: String, muscles: [MuscleGroup])], day: LocalDate) -> String {
     var motions = exercises.compactMap { motion(name: $0.name) }
     if motions.isEmpty { motions = exercises.flatMap { $0.muscles.flatMap(motions(for:)) } }
-    if motions.isEmpty { motions = Motion.allCases }
+    // Squat đã là hình chính của trang web nên không lên thẻ buổi tập (Kiệt 27/12).
+    if motions.isEmpty { motions = Motion.allCases.filter { $0 != .squat } }
     var seen = Set<Motion>()
     let images = motions.filter { seen.insert($0).inserted }.flatMap(\.images)
     return images[((day.daysSinceEpoch % images.count) + images.count) % images.count]
+  }
+
+  /// The athlete standing in a pose, with one muscle group lit: the picture on the active set card for every exercise.
+  /// The pose is no exercise at all, so it cannot be mistaken for the technique; the light says what the set trains.
+  ///
+  /// Người đứng tạo dáng (Kiệt 27/12: "3D tư thế không tập bài gì, chỉ pose rồi gán vào"; 30/12: "không cần làm riêng cho từng
+  /// thẻ, chỉ làm cho nhóm cơ"). Không rõ nhóm cơ: dáng không tô cơ.
+  public static func poseImage(muscles: [MuscleGroup]) -> String {
+    let group = muscles.first { $0 != .cardio }
+    return "workout-pose-\(group?.rawValue ?? "plain")"
+  }
+
+  /// Lower-body poses show the whole body; the others are cropped at the thighs and need a fade at the bottom.
+  public static func poseIsFullBody(_ image: String) -> Bool {
+    ["legs", "glutes", "calves"].contains { image == "workout-pose-\($0)" }
   }
 }
