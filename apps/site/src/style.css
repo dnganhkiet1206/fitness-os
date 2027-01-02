@@ -398,7 +398,7 @@ tbody th { font-weight: 650; min-width: 10rem; }
 .lost .lead { margin: 1rem 0 2rem; }
 
 @media (max-width: 1000px) {
-  .tour { grid-template-columns: minmax(0, 1fr) minmax(0, 21.5rem); column-gap: 1rem; } .tour h2 { font-size: clamp(2.1rem, 5.6vw, 3.4rem); } .rig { height: 41rem; }
+  .tour { grid-template: "text rig" auto "more rig" 1fr / minmax(0, 1fr) minmax(0, 21.5rem); column-gap: 1rem; } .tour__text { padding-top: 2.5rem; } .tour h2 { font-size: clamp(2.1rem, 5.6vw, 3.4rem); } .rig { height: 41rem; }
   .tour .rail { grid-template-columns: 1fr; gap: 0; margin-top: 1.5rem; } .tour .rail button { min-height: 2.75rem; padding: .5rem 0 .5rem .9rem; border-top: 0; border-left: 3px solid #333335; } .tour .rail [aria-current] { border-color: var(--ember); }
 }
 @media (max-width: 640px) {
