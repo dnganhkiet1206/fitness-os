@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="vi"><meta charset="utf-8"><title>Mock 2: tập cùng nhau</title>
+<style>
+*{box-sizing:border-box;margin:0}
+body{background:#1b1b1e;color:#ededed;font:15px/1.4 -apple-system,system-ui,sans-serif;padding:30px;width:1620px}
+.row{display:flex;gap:26px;justify-content:center}
+figure{width:370px}
+figcaption{font-size:15px;color:#c4c4c4;margin-bottom:12px;text-align:center}
+.s{height:790px;background:#070708;border-radius:44px;overflow:hidden;position:relative;padding:50px 16px 0}
+h2{font-size:21px;letter-spacing:-.3px}
+.card{background:#141417;border:1px solid #26262a;border-radius:24px;overflow:hidden;margin-bottom:14px}
+.p{padding:16px}.mut{color:#a0a0a0}.sm{font-size:13px}
+.f{display:flex;align-items:center;gap:12px}.g{flex:1;min-width:0}
+.av{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;font-weight:600;background:#2e2e34;flex:none}
+.live{box-shadow:0 0 0 2px #141417,0 0 0 4px #00c785}
+.b{height:50px;border-radius:25px;display:grid;place-items:center;font-weight:600;border:1px solid #3a3a40;flex:1}
+.b.m{background:#ede8df;color:#070708;border:0}
+.foot{position:absolute;left:16px;right:16px;bottom:28px}
+.num{font-variant-numeric:tabular-nums}
+.huge{font-size:58px;line-height:1;font-weight:700;letter-spacing:-2.5px}
+.bar{height:150px;position:relative;margin:20px 0 6px}
+.bar>*{position:absolute;top:50%;transform:translateY(-50%)}
+.rod{left:0;right:0;height:12px;background:#8d8d92;border-radius:2px}
+.col{left:88px;width:16px;height:34px;background:#c9c9ce;border-radius:3px}
+.pl{border-radius:6px;background:#34343a;border:1px solid #55555d;display:grid;place-items:center;font-weight:600;font-size:13px}
+.add{background:#e8792b;border-color:#e8792b;color:#160a02}
+.track{height:34px;position:relative}
+.track i{position:absolute;top:8px;height:18px;border-radius:5px;background:#3a3a41}
+.track i.me{background:#ede8df}.track i.now{background:#00c785}
+.sep{height:1px;background:#26262a}
+.gr{color:#00c785}
+svg{display:block}
+</style>
+<div class="row">
+
+<figure><figcaption>1. Chung một thanh đòn: tới lượt ai</figcaption>
+<div class="s">
+ <div class="f" style="margin:0 4px 14px"><div class="g"><h2>Bench Press</h2><div class="mut sm">Bạn và Minh, luân phiên</div></div><div class="av">B</div><div class="av live" style="margin-left:-4px">M</div></div>
+ <div class="card p">
+  <div class="gr" style="font-weight:600">Tới lượt Minh</div>
+  <div class="huge num" style="margin-top:8px">80 kg</div>
+  <div class="mut" style="margin-top:6px">Set 3 / 4, mục tiêu 6 rep</div>
+  <div class="bar"><div class="rod"></div><div class="col"></div>
+   <div class="pl" style="left:106px;width:38px;height:148px">20</div>
+   <div class="pl add" style="left:146px;width:30px;height:112px">10</div>
+  </div>
+  <div style="font-weight:600;font-size:17px">Lắp thêm 10 kg mỗi bên</div>
+  <div class="mut sm">Từ 60 kg của bạn lên 80 kg của Minh</div>
+ </div>
+ <div class="card p f"><div class="av">B</div><div class="g"><div style="font-weight:600">Bạn nghỉ</div><div class="mut sm">Set tới: 60 kg × 8</div></div><div class="num" style="font-size:24px;font-weight:700">1:12</div></div>
+ <div class="foot"><div class="b m" style="height:56px;border-radius:28px">Minh xong set</div></div>
+</div></figure>
+
+<figure><figcaption>2. Tập xa: thấy bạn mình đang tập gì</figcaption>
+<div class="s">
+ <div class="card">
+  <div style="height:190px;background:linear-gradient(#14141700 55%,#141417),url(bench.png) center 42%/cover"></div>
+  <div class="p" style="padding-top:4px">
+   <div class="f"><div class="av live">M</div><div class="g"><h2>Minh đang tập ngực</h2><div class="mut sm">Bench Press, set 3 / 4</div></div></div>
+   <div style="margin-top:16px" class="sm mut">Nhịp buổi tập của hai bạn</div>
+   <div class="f" style="gap:8px"><span class="sm" style="width:38px">Minh</span><div class="track g"><i style="left:0;width:12%"></i><i style="left:19%;width:12%"></i><i style="left:38%;width:12%"></i><i style="left:57%;width:12%"></i><i class="now" style="left:76%;width:10%"></i></div></div>
+   <div class="f" style="gap:8px"><span class="sm" style="width:38px">Bạn</span><div class="track g"><i class="me" style="left:28%;width:12%"></i><i class="me" style="left:48%;width:12%"></i><i class="me" style="left:67%;width:12%"></i></div></div>
+   <div class="b m" style="margin-top:12px">Gửi cổ vũ</div>
+   <div class="mut sm" style="text-align:center;margin-top:10px">Minh nhận được lúc nghỉ, không bị ngắt giữa set</div>
+  </div></div>
+ <div class="card p"><div style="font-weight:600">Tuần này của hai bạn</div>
+  <div class="f" style="margin-top:12px"><span class="sm" style="width:38px">Bạn</span><div class="g" style="height:8px;border-radius:4px;background:linear-gradient(90deg,#ede8df 66%,#2e2e34 0)"></div><span class="num sm">2 / 3 buổi</span></div>
+  <div class="f" style="margin-top:10px"><span class="sm" style="width:38px">Minh</span><div class="g" style="height:8px;border-radius:4px;background:linear-gradient(90deg,#00c785 50%,#2e2e34 0)"></div><span class="num sm">2 / 4 buổi</span></div>
+ </div>
+</div></figure>
+
+<figure><figcaption>3. Lệch giờ: tập cùng buổi hôm qua của Minh</figcaption>
+<div class="s">
+ <div class="f" style="margin:0 4px 14px"><div class="g"><h2>Ngực và tay sau</h2><div class="mut sm">Cùng buổi hôm qua của Minh</div></div><div class="av" style="opacity:.75">M</div></div>
+ <div class="card p">
+  <div class="mut">Phút 14 của buổi</div>
+  <div class="num" style="position:relative;height:214px;margin-top:12px">
+   <svg width="306" height="214" viewBox="0 0 306 214" role="img" aria-label="Hai đường set của bạn và Minh">
+    <path d="M12 200V172H58V140H112V108H166V76H220V44H290" fill="none" stroke="#5a5a62" stroke-width="5" stroke-linejoin="round"/>
+    <path d="M12 200V180H72V148H122V116H176" fill="none" stroke="#ede8df" stroke-width="7" stroke-linejoin="round" stroke-linecap="round"/>
+    <circle cx="176" cy="116" r="10" fill="#ede8df"/><circle cx="176" cy="76" r="8" fill="#141417" stroke="#8a8a92" stroke-width="3"/>
+    <text x="194" y="122" fill="#ededed" font-size="15" font-weight="600">Bạn, set 3</text>
+    <text x="84" y="60" fill="#a8a8ae" font-size="14">Minh, set 4</text>
+   </svg></div>
+  <div style="font-weight:600;font-size:17px">Minh hơn bạn 1 set ở phút này</div>
+  <div class="mut sm">Chỉ so nhịp tập, không so mức tạ</div>
+ </div>
+ <div class="card p f"><div class="av">M</div><div class="g"><div>“Set cuối nặng đấy, cố lên”</div><div class="mut sm">Minh để lại ở Bench Press</div></div></div>
+ <div class="foot"><div class="b m" style="height:56px;border-radius:28px">Xong set 3</div></div>
+</div></figure>
+
+<figure><figcaption>4. Xong buổi: bạn mình nhận phần của họ</figcaption>
+<div class="s">
+ <div style="text-align:center;margin:6px 0 18px"><h2 style="font-size:26px">Hai bạn xong buổi</h2><div class="mut">48 phút, 24 set</div></div>
+ <div class="card"><div class="f" style="gap:0;align-items:stretch">
+  <div class="g p"><div class="mut sm">Bạn</div><div class="num" style="font-size:30px;font-weight:700">12 set</div><div class="sm">Bench Press nặng hơn tuần trước 2,5 kg</div></div>
+  <div style="width:1px;background:#26262a"></div>
+  <div class="g p"><div class="mut sm">Minh</div><div class="num" style="font-size:30px;font-weight:700">12 set</div><div class="sm">Buổi đầu trên ASCND</div></div></div></div>
+ <div class="card p" style="text-align:center">
+  <div id="q" style="width:186px;height:186px;margin:4px auto 14px;background:#fff;border-radius:16px;padding:14px"></div>
+  <div style="font-weight:600;font-size:17px">Minh quét để giữ 12 set này</div>
+  <div class="mut sm" style="margin-top:4px">Quét xong, hai bạn thành bạn tập.<br>Không quét thì phần của Minh được xoá.</div>
+ </div>
+ <div class="foot"><div class="b">Để sau</div></div>
+</div></figure>
+</div>
+<script>
+// Hình minh hoạ mã QR, không quét được.
+const n=21,r=158/n;let s=`<svg width="158" height="158">`,x=7;
+const eye=(a,b)=>[[0,0],[14,0],[0,14]].some(([u,v])=>a>=u-1&&a<u+8&&b>=v-1&&b<v+8);
+for(let a=0;a<n;a++)for(let b=0;b<n;b++){x=(x*73+41)%997;if(!eye(a,b)&&x%2)s+=`<rect x="${a*r}" y="${b*r}" width="${r+.3}" height="${r+.3}"/>`}
+for(const[u,v]of[[0,0],[14,0],[0,14]])s+=`<rect x="${(u+.5)*r}" y="${(v+.5)*r}" width="${6*r}" height="${6*r}" fill="none" stroke="#000" stroke-width="${r}"/><rect x="${(u+2)*r}" y="${(v+2)*r}" width="${3*r}" height="${3*r}"/>`;
+q.innerHTML=s+'</svg>';
+</script>
