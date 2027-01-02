@@ -814,7 +814,7 @@ public struct WorkoutView: View {
       .fixedSize(horizontal: false, vertical: true)
 
       // Bạn tập vừa dùng thanh đòn: cần tháo / lắp gì để về mức của mình.
-      if let change = duoPlatesForMe(row, text: weight.wrappedValue) { plateLine(change) }
+      if !platesBesideFigure, let change = duoPlatesForMe(row, text: weight.wrappedValue) { plateLine(change) }
 
       VStack(spacing: 0) {
         // Ô trống mà set trước hôm nay có tạ: một chạm để lấy lại mức ấy. Không điền ngầm — ô trống là bodyweight,
@@ -905,7 +905,7 @@ public struct WorkoutView: View {
     .padding(shape)
     .background(alignment: .top) {
       let figure = focusFigure(row, group: group)
-      if !typeSize.isAccessibilitySize { AmbientLight(reach: figure.height, warmth: figure.progress) }
+      AmbientLight(reach: figure.height, warmth: figure.progress)
     }
     .studioCard(glow: false)
     .task(id: row.key) { remindNotes(row, group: key) }
@@ -975,10 +975,14 @@ public struct WorkoutView: View {
     return BarLoad.change(from: bar, to: want, unit: unit)
   }
 
+  /// Cột trái cạnh nhân vật đủ chỗ cho dòng tháo lắp; máy thấp hay chữ trợ năng thì nằm dưới các con số.
+  private var platesBesideFigure: Bool { pageHeight >= 700 && !typeSize.isAccessibilitySize }
+
   private func plateLine(_ change: BarLoad.Change) -> some View {
     Label {
       Text(verbatim: change.text(unit))
         .contentTransition(.numericText())
+        .minimumScaleFactor(0.8)
     } icon: {
       Image(systemName: change.isEmpty ? "checkmark" : "arrow.left.arrow.right")
         .foregroundStyle(WorkoutsHomeView.accent)
@@ -1000,8 +1004,9 @@ public struct WorkoutView: View {
     let repsText = (duoTexts.key == row.key ? duoTexts.reps : nil) ?? load.reps
     let barbell = usesBarbell(row)
     let change = barbell ? amount(kgText).flatMap { BarLoad.change(from: platesOfMine(row), to: $0, unit: unit) } : nil
-    return VStack(alignment: .leading, spacing: DS.Spacing.md) {
-      VStack(alignment: .leading, spacing: 4) {
+    // Cùng nhân vật, cùng cỡ, cùng đèn với thẻ của mình.
+    let figure = focusFigure(row, group: (key: key, name: row.exerciseName, rows: rowsOfExercise(row)))
+    let title = VStack(alignment: .leading, spacing: 4) {
         Text(duo.name.isEmpty ? String(localized: "duo.turn.partner") : String(localized: "duo.turn \(duo.name)"))
           .font(DS.TextStyle.largeTitle)
           .foregroundStyle(DS.Color.foreground.swiftUI)
@@ -1011,6 +1016,12 @@ public struct WorkoutView: View {
         Text(verbatim: "\(row.exerciseName) · " + (n.warmup ? String(localized: "ws.warmup") : "Set \(n.n)/\(n.of)"))
           .font(DS.TextStyle.footnote)
           .foregroundStyle(DS.Color.mutedForeground.swiftUI)
+      }
+    return VStack(alignment: .leading, spacing: DS.Spacing.md) {
+      if change == nil {
+        title.focusHero(figure, stacked: typeSize.isAccessibilitySize)
+      } else {
+        title
       }
       if let change {
         VStack(alignment: .leading, spacing: DS.Spacing.sm) {
@@ -1025,9 +1036,6 @@ public struct WorkoutView: View {
             }
           }
         }
-      } else if !typeSize.isAccessibilitySize {
-        let art = WorkoutArt.poseImage(muscles: focusMuscles(row))
-        WorkoutHeroArt(image: art, height: pageHeight < 700 ? 130 : 180)
       }
       HStack(alignment: .top, spacing: DS.Spacing.lg) {
         FocusNumber(
@@ -1060,7 +1068,7 @@ public struct WorkoutView: View {
       }
     }
     .padding(DS.Spacing.card)
-    .background(alignment: .top) { if !typeSize.isAccessibilitySize { AmbientLight(reach: 240, warmth: 0.5) } }
+    .background(alignment: .top) { AmbientLight(reach: figure.height, warmth: figure.progress) }
     .studioCard(glow: false)
   }
 
@@ -1139,6 +1147,10 @@ public struct WorkoutView: View {
           .font(DS.TextStyle.footnote)
           .foregroundStyle(DS.Color.mutedForeground.swiftUI)
         Spacer(minLength: DS.Spacing.sm)
+        if platesBesideFigure, let change = duoPlatesForMe(row, text: weightBinding(for: row).wrappedValue) {
+          plateLine(change)
+          Spacer(minLength: DS.Spacing.sm)
+        }
         techniqueButton(row, group: group, known: thumb != nil)
       }
       .loadTask(id: group.key) {
@@ -1164,8 +1176,8 @@ public struct WorkoutView: View {
   ) -> FocusArtView {
     let art = WorkoutArt.poseImage(muscles: focusMuscles(row))
     // Máy thấp thì hình nhỏ lại: nút "Xong set" luôn nằm trong màn.
-    // Tập hai người: nhường chỗ cho thanh "ai đang tập" và dòng tháo lắp tạ.
-    let height: CGFloat = pageHeight < 700 ? (duoOn ? 110 : 168) : pageHeight < 800 ? (duoOn ? 140 : 214) : (duoOn ? 176 : 262)
+    // Tập hai người: chỉ máy thấp mới nhường chỗ cho thanh "ai đang tập".
+    let height: CGFloat = pageHeight < 700 ? (duoOn ? 128 : 168) : pageHeight < 800 ? 214 : 262
     let done = group.rows.filter { controller.progress.done[$0.key] == true }.count
     return FocusArtView(image: art, height: height, progress: Double(done) / Double(max(1, group.rows.count)))
   }
