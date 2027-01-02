@@ -1023,7 +1023,7 @@ public struct WorkoutView: View {
       HStack(spacing: DS.Spacing.sm) {
         Text(verbatim: partnerName)
           .foregroundStyle(DS.Color.mutedForeground.swiftUI)
-        Text(verbatim: "\(NumberInput.display(unit.seed(load.kg), decimalSeparator: decimalSeparator)) \(unit.label) × \(load.reps)")
+        Text(verbatim: partnerLoadText(load))
           .fontWeight(.semibold)
           .foregroundStyle(DS.Color.foreground.swiftUI)
         Spacer(minLength: 0)
@@ -1333,6 +1333,14 @@ public struct WorkoutView: View {
       .accessibilityLabel(Text(String(localized: "eg.open.a11y \(group.name)")))
       .accessibilityIdentifier("workout.demo3d")
     }
+  }
+
+  /// "80 kg × 5"; bài không tạ chỉ ghi "10 reps" (bài giữ thì "45s").
+  private func partnerLoadText(_ load: DuoWorkout.Load) -> String {
+    guard load.kg <= 0 else {
+      return "\(NumberInput.display(unit.seed(load.kg), decimalSeparator: decimalSeparator)) \(unit.label) × \(load.reps)"
+    }
+    return Int(load.reps).map { String(localized: "xi.reps.other \($0)") } ?? load.reps
   }
 
   private func stripItems(_ rows: [PlannedSet], current: String) -> [SetStrip.Item] {
