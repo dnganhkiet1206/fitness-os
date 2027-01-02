@@ -182,12 +182,6 @@ const render = {
         <p class="lead">${esc(h.koa.body)}</p>
       </section>
 
-      <section class="speak" aria-labelledby="speak">
-        <h2 id="speak">${esc(h.speak.title)}</h2>
-        <p class="lead">${esc(h.speak.body)}</p>
-        <div class="speak__row">${langs.map((x) => `<a class="say" href="${href(x, 'home')}" hreflang="${x}" lang="${x}" data-lang="${x}"${x === l ? ' aria-current="true"' : ''}><b>${esc(strings['today.start'].localizations[x].stringUnit.value)}</b><span>${esc(content[x].name)}</span></a>`).join('')}</div>
-      </section>
-
       <section class="trust" aria-labelledby="trust">
         <h2 id="trust">${esc(h.trust.title)}</h2>
         <dl class="lines">${h.trust.items.map(([a, b]) => `<div><dt>${esc(a)}</dt><dd>${esc(b)}</dd></div>`).join('')}</dl>

@@ -126,7 +126,7 @@ Trang chủ nói về tập luyện, tiến bộ và Koa (Kiệt 27/12/2026). T�
 | Kế hoạch hôm nay, ghi set, nghỉ, tiến bộ | ~~Bữa ăn, giấc ngủ, nước, cân nặng~~ | Vào bản dùng thử từ 01/01/2027 |
 | Gợi ý tăng tạ, nghỉ không mất tiến bộ, ghi khi mất mạng | Chụp món, đo mỡ, tóm tắt tuần bằng AI | Có giới hạn theo gói; Apple 2.3.2 đòi ghi rõ phần phải mua, mà gói chưa chốt |
 | Koa gánh tạ | Xu, nhiệm vụ, cửa hàng, phòng Koa | Nhìn giống game |
-| Ba thứ tiếng, quyền riêng tư | Apple Watch, Live Activity, push | Chưa kiểm trên máy thật |
+| Quyền riêng tư (chọn ngôn ngữ ở đầu trang) | Apple Watch, Live Activity, push | Chưa kiểm trên máy thật |
 | | Trình xem 3D, Koa Coach, Cộng đồng | Chỉ có ở bản Debug, hoặc đang ẩn |
 
 ## Ảnh
