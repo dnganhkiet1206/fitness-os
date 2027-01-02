@@ -215,6 +215,7 @@ struct ExercisesView: View {
       }
       .loadTask {
         if !library.loaded { await library.load() }
+        await ExercisePoster.prewarm(library.exercises.map(\.name))
       }
       .card(isPresented: $editingEquipment) {
         EquipmentProfileSheet(book: equipmentBook) { editingEquipment = false }
