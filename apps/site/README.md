@@ -109,7 +109,7 @@ Trang chủ luôn là phòng tập tối: nền đen, chữ phấn, đèn cam h�
 
 - Trang chủ có một chiếc điện thoại 3D **không thương hiệu** (Kiệt 01/01/2027: đừng dựng iPhone): không khoét màn, không giờ, không pin, lưng trơn có logo ASCND và một ống kính nhỏ nằm phẳng.
 - Thân máy vẽ bằng WebGL thuần, không thư viện. Màn hình là **HTML thật** đặt đúng mặt kính bằng `matrix3d`, canvas nằm trên và không nhận chuột, nên mọi nút bấm được và chữ vẫn nét. Máy đứng yên thẳng mặt thì phép biến đổi chỉ còn dời chỗ.
-- Cuộn tới thì máy xoay từ lưng ra mặt trước; chuột ở đâu máy nghiêng theo đó; rê vào màn thì quay thẳng để bấm; kéo ngang để xoay cả vòng. Giảm chuyển động: máy đứng yên. Không có WebGL: khung phẳng bằng CSS, app vẫn bấm được.
+- Cuộn tới thì máy xoay từ lưng ra mặt trước; chuột ở đâu máy nghiêng theo đó; rê vào màn thì quay thẳng để bấm; kéo ngang để xoay cả vòng. Đã bấm một nút hay một mục thì máy đứng thẳng và yên, không tự xoay nữa. Giảm chuyển động: máy đứng yên. Không có WebGL: khung phẳng bằng CSS, app vẫn bấm được.
 - App trong máy **nói tiếng Anh ở cả ba trang** (Kiệt 01/01/2027); lời dẫn bên cạnh theo ngôn ngữ trang. Không dùng Koa mặt buồn ngủ.
 - Tám màn: Hôm nay, Tập luyện, đang tập, nghỉ, xong buổi, Dinh dưỡng (kèm nước), Giấc ngủ, Tiến bộ (kèm cân nặng). Một trạng thái chung: ghi gì thì trang Tiến bộ đổi theo. Ước tính 1RM theo Epley và điểm ngủ theo `SleepSurvey` như app.
 - Chữ lấy từ `Localizable.xcstrings`: viết `t('khoá')` trong `demo.js` là `build.mjs` tự gom, thiếu khoá thì dựng lỗi. Tên món ăn là ví dụ, nằm trong `FOODS`.

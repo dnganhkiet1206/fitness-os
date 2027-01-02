@@ -160,15 +160,9 @@
   // Kéo xong thả tay không được tính là bấm nút.
   rig.addEventListener('click', function (e) { if (quiet) { e.preventDefault(); e.stopPropagation(); quiet = false; } }, true);
   rig.addEventListener('dragstart', function (e) { e.preventDefault(); });
-  // Bấm nút nào máy lún nhẹ về phía đó.
-  face.addEventListener('click', function (e) {
-    used = true; over = true;
-    if (still || !e.detail) return;
-    var r = rig.getBoundingClientRect();
-    vy += (e.clientX - r.left - w / 2) / sw * 42; vp += (e.clientY - r.top - h / 2) / sh * 30;
-  });
-  // Đổi chương ở lời dẫn: máy xoay trọn một vòng rồi dừng ở màn mới.
-  addEventListener('ascnd:chapter', function () { used = true; idle = 0; if (!still) yaw -= 360; });
+  // Đã bấm trong app hay ở lời dẫn thì máy đứng thẳng và yên, chỉ xoay khi người dùng kéo (Kiệt 01/01/2027: bấm mục mà máy xoay thì khó chịu).
+  face.addEventListener('click', function () { used = true; });
+  addEventListener('ascnd:chapter', function () { used = true; });
 
   var live = false, last = 0;
   function frame(now) {
@@ -180,7 +174,7 @@
       if (now < idle) { var fr = Math.exp(-dt * 2.2); yaw += vy * dt; vy *= fr; vp = 0; }
       else {
         var r = rig.getBoundingClientRect(), p = still ? 1 : clamp((innerHeight * 1.02 - r.top) / (innerHeight * 0.7), 0, 1);
-        var flat = still || over || (used && !mouse) || face.contains(document.activeElement) && !mouse;
+        var flat = still || over || used || face.contains(document.activeElement);
         var ty = -210 * (1 - p * p * (3 - 2 * p)) + (flat ? 0 : mouse ? 13 * mx - 9 : -11 + Math.sin(now / 1900) * 5), tp = flat ? 0 : mouse ? 7 * my : Math.sin(now / 2500) * 2;
         if (idle) { yaw -= 360 * Math.round((yaw - ty) / 360); idle = 0; }
         vy += ((ty - yaw) * 62 - vy * 14.5) * dt; vp += ((tp - pitch) * 62 - vp * 14.5) * dt;
