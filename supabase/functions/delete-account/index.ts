@@ -200,6 +200,20 @@ serve(async (req) => {
       }
     }
 
+    /*
+      Re-signup guard (20270102120000). Keeps a one-way hash of each sign-in
+      identity for 30 days, so the same Apple ID or email signing up again gets
+      no second welcome bonus and no fresh day of free AI calls. Like the Apple
+      revoke, it must never fail a deletion: an error is logged and the
+      deletion goes on.
+    */
+    try {
+      const { error: tombErr } = await admin.rpc("record_deleted_identity", { p_user: userId });
+      if (tombErr) console.error("record_deleted_identity failed", tombErr.message);
+    } catch (e) {
+      console.error("record_deleted_identity: skipped after an error", e);
+    }
+
     /* Everything else goes with the auth row, through the cascades. */
     const { error: delErr } = await admin.auth.admin.deleteUser(userId);
     if (delErr) {
