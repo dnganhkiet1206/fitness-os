@@ -51,6 +51,27 @@ extension View {
     }
   }
 
+  /// The same background for a bar pinned to the TOP of a scrolling page (search field, filter chips): the page colour
+  /// with a short fade below it, so rows scrolling underneath never show through the controls.
+  ///
+  /// Nền cho thanh ghim trên đầu trang cuộn (ô tìm, chip lọc): màu trang, mép dưới tan dần, để hàng cuộn bên dưới
+  /// không hiện xuyên qua (Kiệt 02/01: ô tìm và chip đè lên danh sách).
+  func ascndTopBar() -> some View {
+    background {
+      VStack(spacing: 0) {
+        DS.Color.background.swiftUI
+        LinearGradient(
+          colors: [DS.Color.background.swiftUI, DS.Color.background.swiftUI.opacity(0)], startPoint: .top,
+          endPoint: .bottom
+        )
+        .frame(height: 16)
+      }
+      .padding(.bottom, -16)
+      .ignoresSafeArea(edges: .top)
+      .allowsHitTesting(false)
+    }
+  }
+
   /// The save button of a form, pinned to the bottom of the sheet with an optional line above it saying why it cannot
   /// save. Pinned means it is always within reach, also above the keyboard.
   ///

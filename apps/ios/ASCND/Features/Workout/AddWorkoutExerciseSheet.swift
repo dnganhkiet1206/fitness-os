@@ -85,6 +85,7 @@ struct AddWorkoutExerciseSheet: View {
     }
     .loadTask {
       if let library, !library.loaded { await library.load() }
+      if let library { await ExercisePoster.prewarm(library.exercises.map(\.name)) }
     }
     .alert(
       suggestion.map { String(localized: "ws.add.didYouMean \($0.candidate.name)") } ?? "",
