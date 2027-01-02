@@ -91,7 +91,7 @@ const sql = readdirSync(path.join(REPO, 'supabase', 'migrations'))
     problems.push(`${VERIFY}: token của giao dịch không được so với người gọi đã xác thực`);
   }
   /* No token at all must be a refusal, not a pass. */
-  if (!/if \(!token \|\|/.test(code)) {
+  if (!/if \(!token( \|\||\))/.test(code) || !/if \(!currentToken( \|\||\))/.test(code)) {
     problems.push(
       `${VERIFY}: giao dịch không có appAccountToken phải bị từ chối — ` +
         'không có cách nào biết nó của ai, và "không biết" không phải là "của bạn"',

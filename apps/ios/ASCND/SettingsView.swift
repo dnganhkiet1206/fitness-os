@@ -114,7 +114,8 @@ public struct SettingsView: View {
         let flow = deletion
         ConfirmAlert.present(
           title: String(localized: "settings.delete.title"),
-          message: String(localized: "settings.delete.message"),
+          // Apple 5.1.1(v): báo rằng xoá tài khoản không huỷ gói App Store (02/01/2027).
+          message: String(localized: "settings.delete.message") + "\n\n" + String(localized: "settings.delete.subscription"),
           confirm: String(localized: "settings.delete.confirm"),
           cancel: String(localized: "settings.cancel"),
           // Xác nhận xong thì sang trang đăng nhập lại (SEC-06) rồi mới xoá.

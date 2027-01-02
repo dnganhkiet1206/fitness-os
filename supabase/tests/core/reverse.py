@@ -196,8 +196,10 @@ LOCK = '20260815120000_economy_balance_lock'
 # Định nghĩa CUỐI của buy_mascot_item từ 20/11 (KOA-T18).
 SA = '20261120120000_shop_atomic_wear'
 KQ = '20261029130000_koa_quests_v2'
-# Định nghĩa CUỐI của claim_quest_reward từ 19/11 (KOA-T01).
-KD = '20261119120000_claim_duplicate_marker'
+# Định nghĩa CUỐI của claim_quest_reward: 19/11 (KOA-T01), rồi 02/01/2027 (trần 24 giờ + tạo lại tài khoản).
+KD = '20270102120000_reward_window_and_reentry'
+# Chuyển gói sau khi xoá tài khoản (02/01/2027).
+AD = '20270102130000_apple_chain_adoption'
 KC = '20261029140000_koa_room_clean'
 CASES += [
     # Định nghĩa CUỐI của claim_quest_reward nằm ở claim_duplicate_marker (19/11): phá ở bản
@@ -210,6 +212,15 @@ CASES += [
     ('Q3 khám phá bị trần ngày chặn', KD, "  IF p_ref_key NOT LIKE 'x:%' THEN", '  IF true THEN', None, 'Q3'),
     ('D1 nhận trùng lại trả đủ giá', KD, "  IF EXISTS (SELECT 1 FROM public.mascot_transactions WHERE user_id = v_uid AND ref_key = p_ref_key) THEN\n    RETURN 0;", "  IF EXISTS (SELECT 1 FROM public.mascot_transactions WHERE user_id = v_uid AND ref_key = p_ref_key) THEN\n    RETURN v_amount;", None, 'D1'),
     ('D2 khoá đã nhận vẫn bị trần ngày từ chối', KD, "  IF EXISTS (SELECT 1 FROM public.mascot_transactions WHERE user_id = v_uid AND ref_key = p_ref_key) THEN\n    RETURN 0;\n  END IF;", "", None, 'D2'),
+    ('R1 trần reset lúc nửa đêm UTC', KD, "       AND created_at > now() - interval '24 hours';", "       AND created_at >= date_trunc('day', now());", None, 'R1'),
+    ('R2 tài khoản tạo lại nhận quà chào mừng lần hai', KD, "  IF p_ref_key = 'welcome' AND EXISTS", "  IF false AND EXISTS", None, 'R2'),
+    ('R2 lượt AI không mang sang', KD, "      IF v_row.ai_day = (now() AT TIME ZONE 'UTC')::date THEN", "      IF false THEN", None, 'R2'),
+    ('R4 dấu băm quá 30 ngày vẫn chặn', KD, "       AND deleted_at >= now() - interval '30 days';", ";", None, 'R4'),
+    ('A1 email được gắn vào sổ giao dịch', AD, "WHERE i.user_id = p_user AND i.provider = 'apple') s;", "WHERE i.user_id = p_user) s;", None, 'A1'),
+    # Chuỗi còn chủ không bao giờ mang dấu băm (chỉ gắn lúc xoá, bỏ khi chuyển): lớp kiểm dấu băm vẫn chặn.
+    ('A4 bỏ kiểm chủ còn sống', AD, "  IF ledger.user_id IS NOT NULL THEN RETURN 'refused'; END IF;\n", "", None, None),
+    ('A2 Apple ID khác lấy được gói', AD, "     OR NOT (ledger.deleted_owner_hashes && public.apple_identity_hashes(p_user_id)) THEN", "     OR false THEN", None, 'A2'),
+    ('A5 mã là tài khoản còn sống mà vẫn chuyển', AD, "  IF EXISTS (SELECT 1 FROM auth.users WHERE id = p_token) THEN", "  IF false THEN", None, 'A5'),
     ('E5 earn_mascot_coins tin số tiền client', RAA, 'BEGIN\n  RETURN public.claim_quest_reward(p_ref_key, p_reason);\nEND;',
      "BEGIN\n  INSERT INTO public.mascot_transactions (user_id, amount, reason, ref_key) VALUES (auth.uid(), p_amount, p_reason, p_ref_key) ON CONFLICT DO NOTHING;\n  RETURN p_amount;\nEND;", None, 'E5'),
     ('E8 mua bỏ chốt đủ xu', SA, '  IF v_balance < v_price THEN\n    RAISE EXCEPTION \'insufficient coins\';', '  IF false THEN\n    RAISE EXCEPTION \'insufficient coins\';', 1, 'E8'),

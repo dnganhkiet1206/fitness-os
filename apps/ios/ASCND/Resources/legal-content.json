@@ -11,7 +11,7 @@
    "blocks": [
     {
      "title": "Hiệu lực",
-     "body": "Cập nhật lần cuối: 01/01/2027."
+     "body": "Cập nhật lần cuối: 02/01/2027."
     },
     {
      "title": "1. Chấp nhận Điều khoản",
@@ -107,7 +107,7 @@
    "blocks": [
     {
      "title": "Tóm tắt",
-     "body": "Cập nhật lần cuối: 01/01/2027. Chúng tôi thu thập dữ liệu để vận hành ASCND, KHÔNG bán dữ liệu, KHÔNG dùng dữ liệu sức khoẻ cho quảng cáo, và bạn có thể xoá tài khoản cùng toàn bộ dữ liệu ngay trong ứng dụng."
+     "body": "Cập nhật lần cuối: 02/01/2027. Chúng tôi thu thập dữ liệu để vận hành ASCND, KHÔNG bán dữ liệu, KHÔNG dùng dữ liệu sức khoẻ cho quảng cáo, và bạn có thể xoá tài khoản cùng toàn bộ dữ liệu ngay trong ứng dụng."
     },
     {
      "title": "1. Dữ liệu bạn cung cấp",
@@ -169,6 +169,7 @@
       "Dữ liệu được giữ trong thời gian tài khoản còn hoạt động.",
       "Xoá tài khoản (Cài đặt → Xoá tài khoản) xoá tài khoản, toàn bộ nhật ký, ảnh tiến trình, bài đăng, bình luận, trò chuyện AI cũ và ghi chú đi kèm khỏi hệ thống đang hoạt động.",
       "Bản sao lưu tự động của hạ tầng có thể còn tối đa 30 ngày trước khi bị ghi đè.",
+      "Để chống lạm dụng quà chào mừng và lượt AI miễn phí, khi xoá tài khoản chúng tôi giữ 30 ngày một dấu băm một chiều của thông tin đăng nhập (Apple ID hoặc email) cùng số lượt AI đã dùng trong ngày. Dấu băm không cho biết bạn là ai; nó chỉ để nhận ra khi cùng thông tin đó đăng ký lại, khi ấy tài khoản mới không nhận lại quà chào mừng và lượt AI của ngày hôm đó không được làm mới. Sau 30 ngày dấu băm bị xoá. Nếu bạn có gói trả phí qua App Store, dấu băm Apple ID còn được gắn vào sổ giao dịch của gói đó để bạn khôi phục được gói khi đăng ký lại bằng cùng Apple ID; nó bị bỏ khi gói được khôi phục.",
       "Báo cáo sự cố và thống kê sử dụng được giữ theo thời hạn lưu của Sentry / PostHog rồi tự xoá."
      ]
     },
@@ -325,7 +326,7 @@
    "blocks": [
     {
      "title": "Effective date",
-     "body": "Last updated: January 1, 2027."
+     "body": "Last updated: January 2, 2027."
     },
     {
      "title": "1. Acceptance",
@@ -421,7 +422,7 @@
    "blocks": [
     {
      "title": "Summary",
-     "body": "Last updated: January 1, 2027. We collect data to run ASCND. We do NOT sell your data, we do NOT use health data for advertising, and you can delete your account and all of its data from inside the app."
+     "body": "Last updated: January 2, 2027. We collect data to run ASCND. We do NOT sell your data, we do NOT use health data for advertising, and you can delete your account and all of its data from inside the app."
     },
     {
      "title": "1. Data you provide",
@@ -483,6 +484,7 @@
       "We keep your data while your account is active.",
       "Deleting your account (Settings → Delete account) removes the account, all logs, progress photos, posts, comments, past AI conversations and their notes from our live systems.",
       "Automatic infrastructure backups may persist for up to 30 days before being overwritten.",
+      "To prevent abuse of the welcome gift and free AI uses, when you delete your account we keep, for 30 days, a one-way hash of your sign-in (Apple ID or email) together with that day’s AI usage count. The hash does not reveal who you are; it only lets us recognise a new sign-up with the same sign-in, in which case the new account does not get the welcome gift again and that day’s AI uses are not reset. After 30 days the hash is deleted. If you paid for a plan through the App Store, the hash of your Apple ID also stays on that plan’s transaction record so you can restore the plan when you sign up again with the same Apple ID; it is removed once the plan is restored.",
       "Pseudonymous crash reports and analytics are kept for Sentry’s / PostHog’s retention periods and then deleted."
      ]
     },
@@ -639,7 +641,7 @@
    "blocks": [
     {
      "title": "Fecha de vigencia",
-     "body": "Última actualización: 1 de enero de 2027."
+     "body": "Última actualización: 2 de enero de 2027."
     },
     {
      "title": "1. Aceptación",
@@ -735,7 +737,7 @@
    "blocks": [
     {
      "title": "Resumen",
-     "body": "Última actualización: 1 de enero de 2027. Recopilamos datos para que ASCND funcione. NO vendemos tus datos, NO usamos datos de salud para publicidad y puedes eliminar tu cuenta y todos sus datos desde la app."
+     "body": "Última actualización: 2 de enero de 2027. Recopilamos datos para que ASCND funcione. NO vendemos tus datos, NO usamos datos de salud para publicidad y puedes eliminar tu cuenta y todos sus datos desde la app."
     },
     {
      "title": "1. Datos que proporcionas",
@@ -797,6 +799,7 @@
       "Conservamos tus datos mientras tu cuenta esté activa.",
       "Eliminar tu cuenta (Ajustes → Eliminar cuenta) borra la cuenta, todos los registros, fotos de progreso, publicaciones, comentarios, conversaciones de IA antiguas y sus notas de nuestros sistemas activos.",
       "Las copias de seguridad automáticas de la infraestructura pueden conservarse hasta 30 días antes de sobrescribirse.",
+      "Para evitar el abuso del regalo de bienvenida y de los usos gratuitos de IA, al eliminar tu cuenta conservamos durante 30 días un hash unidireccional de tus datos de inicio de sesión (Apple ID o correo) junto con los usos de IA de ese día. El hash no revela quién eres; solo sirve para reconocer un nuevo registro con los mismos datos, en cuyo caso la cuenta nueva no recibe otra vez el regalo de bienvenida y los usos de IA de ese día no se reinician. Pasados 30 días el hash se elimina. Si pagaste un plan a través de App Store, el hash de tu Apple ID también queda en el registro de transacciones de ese plan para que puedas restaurarlo al registrarte de nuevo con el mismo Apple ID; se elimina cuando el plan se restaura.",
       "Los informes de errores y la analítica seudonimizados se conservan durante los plazos de Sentry / PostHog y luego se eliminan."
      ]
     },

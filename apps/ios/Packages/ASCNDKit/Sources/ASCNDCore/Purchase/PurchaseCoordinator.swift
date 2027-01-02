@@ -111,7 +111,8 @@ public struct PurchaseCoordinator: Sendable {
     }
   }
 
-  /// Khôi phục trên máy mới: đọc quyền lợi đang có, xác minh từng giao dịch
+  /// Khôi phục trên máy mới (hoặc sau khi xoá rồi tạo lại tài khoản bằng cùng
+  /// Apple ID): đọc quyền lợi đang có, xác minh từng giao dịch
   /// với server (server tự giải quyết tới trạng thái hiện tại của gói, nên
   /// giao dịch cũ cũng cho đáp án đúng), rồi đọc lại gói. Giao dịch nào
   /// server từ chối thì thử giao dịch sau — chỉ hỏng hết mới báo lỗi.
@@ -120,13 +121,22 @@ public struct PurchaseCoordinator: Sendable {
       return .failed(userId == nil ? .notSignedIn : .invalidAccount)
     }
     let entitlements = await client.currentEntitlements()
-    let ids = entitlements.compactMap { attempt -> String? in
-      // Same gate as purchase/updates: configured product, this account's
-      // token. Other accounts' transactions are not sent to the server
-      // under this session and are never finished here.
-      guard isVerifiable(attempt, token: token), case .verified(let id) = attempt.state else { return nil }
-      return id
+    // This account's transactions first. Then, on an explicit restore only,
+    // transactions that carry another token (20270102130000): the server moves
+    // such a chain only when that token's account was deleted and this caller
+    // signed in with the same Apple ID; any other owner is refused. A refused
+    // transaction is never finished here, so it stays for its owner.
+    // Giao dịch của tài khoản này trước; sau đó, chỉ khi người dùng bấm khôi
+    // phục, tới giao dịch mang mã khác (gói của tài khoản đã xoá, cùng Apple ID).
+    func ids(own: Bool) -> [String] {
+      entitlements.compactMap { attempt -> String? in
+        guard config.tier(for: attempt.productID) != nil, let other = attempt.appAccountToken,
+          (other == token) == own, case .verified(let id) = attempt.state
+        else { return nil }
+        return id
+      }
     }
+    let ids = ids(own: true) + ids(own: false)
     guard !ids.isEmpty else {
       let hasVerified = entitlements.contains { if case .verified = $0.state { return true }; return false }
       return .failed(hasVerified ? .entitlementUnconfirmed : .nothingToRestore)

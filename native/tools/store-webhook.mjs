@@ -160,6 +160,17 @@ try {
      const table = (name) => ({ upsert: async () => ({ error: { message: 'direct entitlement writes are forbidden' } }) });
      const rpc = async (name, v) => {
        if (name === 'claim_edge_rate_limit') return { data: true, error: null };
+       /* 20270102130000: only a DELETED token account's chain can move; this
+          shim has no deleted owners, so living owners are always refused. */
+       if (name === 'adopt_deleted_apple_chain') {
+         const k = [v.p_bundle_id, v.p_environment, v.p_original_transaction_id].join('|');
+         if (users.has(String(v.p_token).toLowerCase())) return { data: 'refused', error: null };
+         return { data: owners.get(k) === v.p_user_id ? 'owned' : 'refused', error: null };
+       }
+       if (name === 'apple_chain_owner') {
+         const k = [v.p_bundle_id, v.p_environment, v.p_original_transaction_id].join('|');
+         return { data: owners.get(k) ?? null, error: null };
+       }
        if (name !== 'apply_apple_entitlement') return { data: null, error: { message: 'unknown rpc' } };
        const key = [v.p_bundle_id, v.p_environment, v.p_original_transaction_id].join('|');
        if (!owners.has(key) && v.p_allow_claim) owners.set(key, v.p_user_id);
