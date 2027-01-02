@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mock: tập cùng nhau</title>
+<style>
+*{box-sizing:border-box;margin:0}
+body{background:#1b1b1e;color:#ededed;font:15px/1.4 -apple-system,system-ui,sans-serif;padding:36px;min-width:1290px}
+.row{display:flex;gap:36px;justify-content:center}
+figure{width:390px}
+figcaption{font-size:15px;color:#b8b8b8;margin-bottom:14px;text-align:center}
+.s{width:390px;height:800px;background:#070708;border-radius:44px;overflow:hidden;position:relative;padding:54px 16px 0}
+h1{font-size:30px;letter-spacing:-.5px;margin:0 4px 16px}
+h2{font-size:20px;letter-spacing:-.2px}
+.card{background:#141417;border:1px solid #26262a;border-radius:24px;overflow:hidden;margin-bottom:14px;position:relative}
+.p{padding:16px}
+.mut{color:#9a9a9a}.sm{font-size:13px}
+.av{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;font-weight:600;background:#2a2a2f;flex:none}
+.live{box-shadow:0 0 0 2px #070708,0 0 0 4px #00c785}
+.f{display:flex;align-items:center;gap:12px}.g{flex:1;min-width:0}
+.b{height:46px;border-radius:23px;display:grid;place-items:center;font-weight:600;flex:1;border:1px solid #3a3a40}
+.b.m{background:#ede8df;color:#070708;border:0}
+.art{height:205px;background-size:cover}
+.sets{display:flex;gap:6px;margin-top:12px}
+.sets i{height:5px;border-radius:3px;background:#333338;flex:1}.sets i.d{background:#ededed}.sets i.n{background:#00c785}
+.num{font-variant-numeric:tabular-nums}
+.two{display:grid;grid-template-columns:1fr 1fr}.two>div{padding:16px}.two>div+div{border-left:1px solid #26262a}
+.big{font-size:34px;font-weight:700;letter-spacing:-1px}
+.sep{height:1px;background:#26262a;margin:0 16px}
+.sw{width:50px;height:30px;border-radius:15px;background:#00a870;position:relative;flex:none}.sw:after{content:"";position:absolute;right:2px;top:2px;width:26px;height:26px;border-radius:50%;background:#fff}
+.sw.o{background:#3a3a40}.sw.o:after{right:22px}
+.foot{position:absolute;left:16px;right:16px;bottom:28px}
+.gr{color:#00c785}
+</style>
+<div class="row">
+
+<figure><figcaption>1. Performance: bạn tập đang tập</figcaption>
+<div class="s"><h1>Tập luyện</h1>
+ <div class="card">
+  <div class="art" style="background-image:linear-gradient(#14141700 55%,#141417),url(bench.png);background-position:center 42%"></div>
+  <div class="p" style="padding-top:2px">
+   <div class="f"><div class="av live">M</div><div class="g"><h2>Minh đang tập ngực</h2><div class="mut sm num">24 phút · bài 2 / 5</div></div></div>
+   <div style="margin-top:16px;font-weight:600">Bench Press <span class="mut num" style="font-weight:400">set 3 / 4</span></div>
+   <div class="sets"><i class="d"></i><i class="d"></i><i class="n"></i><i></i></div>
+   <div class="f" style="margin-top:16px"><div class="b">Cổ vũ</div><div class="b m">Tập cùng Minh</div></div>
+  </div>
+ </div>
+ <div class="card p f"><div class="av">L</div><div class="g"><div style="font-weight:600">Linh</div><div class="mut sm">Xong buổi lưng hôm qua · 5 bài</div></div><span class="mut">›</span></div>
+ <div class="card p f"><div class="av" style="font-weight:400;font-size:22px">+</div><div class="g"><div style="font-weight:600">Mời bạn tập</div><div class="mut sm">Gửi link cho người bạn quen</div></div><span class="mut">›</span></div>
+</div></figure>
+
+<figure><figcaption>2. Trong buổi: thấy nhau từng set</figcaption>
+<div class="s">
+ <div class="f" style="margin:0 4px 16px"><div class="g"><h2>Ngực và tay sau</h2><div class="mut sm num">Tập cùng Minh · 24:10</div></div><div class="b" style="flex:none;padding:0 18px;height:38px">Xong</div></div>
+ <div class="card"><div class="two">
+  <div><div class="f" style="gap:8px"><div class="av" style="width:28px;height:28px;font-size:13px">B</div><span style="font-weight:600">Bạn</span></div>
+   <div class="sm mut" style="margin-top:14px">Nghỉ</div><div class="big num">1:12</div>
+   <div class="sm" style="margin-top:6px">Bench Press</div><div class="sets"><i class="d"></i><i class="d"></i><i></i><i></i></div></div>
+  <div><div class="f" style="gap:8px"><div class="av live" style="width:28px;height:28px;font-size:13px">M</div><span style="font-weight:600">Minh</span></div>
+   <div class="sm gr" style="margin-top:14px">Đang tập</div><div class="big">Set 3</div>
+   <div class="sm" style="margin-top:6px">Bench Press</div><div class="sets"><i class="d"></i><i class="d"></i><i class="n"></i><i></i></div></div>
+ </div><div class="sep"></div><div class="p f" style="padding-top:12px;padding-bottom:12px"><div class="g sm">Minh vừa xong set 2, bạn cũng vậy</div><b class="sm">Cổ vũ</b></div></div>
+ <div class="card"><div class="p"><h2>Bench Press</h2>
+  <div class="num" style="margin-top:10px">
+   <div class="f" style="padding:9px 0"><span class="mut" style="width:22px">1</span><span class="g">60 kg × 8</span><span class="gr">✓</span></div>
+   <div class="f" style="padding:9px 0"><span class="mut" style="width:22px">2</span><span class="g">60 kg × 8</span><span class="gr">✓</span></div>
+   <div class="f" style="padding:9px 0"><span style="width:22px">3</span><b class="g">60 kg × 8</b><span class="mut">tiếp theo</span></div>
+   <div class="f" style="padding:9px 0"><span class="mut" style="width:22px">4</span><span class="g mut">60 kg × 8</span></div>
+  </div></div></div>
+ <div class="foot"><div class="b m" style="height:54px;border-radius:27px">Xong set 3</div></div>
+</div></figure>
+
+<figure><figcaption>3. Mời, và chọn người kia thấy gì</figcaption>
+<div class="s"><h1>Mời bạn tập</h1>
+ <div class="card"><div class="p"><h2>Gửi link cho một người</h2><div class="mut" style="margin:6px 0 16px">Link dùng một lần, hết hạn sau 24 giờ. Hai bên đều phải đồng ý thì mới thấy nhau.</div><div class="f"><div class="b m">Gửi link mời</div></div></div></div>
+ <div style="font-weight:600;margin:22px 4px 10px">Khi bạn tập, người kia thấy</div>
+ <div class="card">
+  <div class="p f"><div class="g">Bài đang tập và số set</div><div class="sw"></div></div><div class="sep"></div>
+  <div class="p f"><div class="g">Mức tạ và số rep<div class="mut sm">Tắt sẵn</div></div><div class="sw o"></div></div><div class="sep"></div>
+  <div class="p f"><div class="g">Báo khi bạn bắt đầu buổi</div><div class="sw"></div></div>
+ </div>
+ <div class="mut sm" style="margin:0 4px 18px">Vị trí, cân nặng, ảnh và bữa ăn không bao giờ được gửi cho bạn tập.</div>
+ <div class="card p f"><div class="g"><div style="font-weight:600">Tập riêng buổi này</div><div class="mut sm">Không ai thấy bạn đang tập</div></div><div class="sw o"></div></div>
+</div></figure>
+</div>

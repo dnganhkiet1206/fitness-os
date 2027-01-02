@@ -152,7 +152,7 @@
       // Dữ liệu mẫu dựng lại mỗi lần mở, nhưng mốc insight / cờ "đã tắt" nằm trong
       // UserDefaults và insight mẫu ngày nào cũng cùng giờ — mốc của lần chạy trước
       // (nước đã 16 oz) làm câu "chưa ghi nước" không ẩn sau lần uống (audit vòng 5).
-      for key in ["ascnd-insight-base.\(userId)", "ascnd-insight-dismissed.\(userId)"] {
+      for key in ["ascnd-insight-base.\(userId)", "ascnd-insight-dismissed.\(userId)", "ascnd.duo.\(userId)"] {
         UserDefaults.standard.removeObject(forKey: key)
       }
       let config = URLSessionConfiguration.ephemeral
