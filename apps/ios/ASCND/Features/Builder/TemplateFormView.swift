@@ -133,6 +133,7 @@ struct TemplateFormView: View {
     .loadTask {
       if templateId == nil { templateId = flow.plan?.newTemplateId() }
       if let library = flow.library, !library.loaded { await library.load() }
+      if let library = flow.library { await ExercisePoster.prewarm(library.exercises.map(\.name)) }
     }
     // Nút Lưu tắt khi đang lưu và dòng lỗi hiện ở cuối danh sách: VoiceOver
     // phải được nói, không thì focus kẹt trên nút đã tắt (#466).
@@ -202,13 +203,13 @@ struct TemplateFormView: View {
         search.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
           ? ExerciseFamiliarity.familiar(all, usage: usage) : all.filter { usage[PersonalRecords.exerciseKey($0.name)] != nil }
       }
-      guard let equipmentBook else { return (visible: scoped, candidates: scoped) }
+      guard let equipmentBook else { return (visible: Self.oneByName(scoped), candidates: scoped) }
       let hidden = Set(equipmentBook.profile.hidden(scoped, now: equipmentBook.now).map(\.id)).subtracting(createdIds)
       var visible = scoped.filter { !hidden.contains($0.id) }
       if search.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
         visible = equipmentBook.profile.preferredFirst(visible)
       }
-      return (visible: visible, candidates: scoped)
+      return (visible: Self.oneByName(visible), candidates: scoped)
     }
     let visible = picked.visible
     return ScrollView {
@@ -268,6 +269,7 @@ struct TemplateFormView: View {
         }
       }
       .padding(.vertical, DS.Spacing.sm)
+      .ascndTopBar()
     }
     .safeAreaInset(edge: .bottom, spacing: 0) {
       VStack(spacing: DS.Spacing.xs) {
@@ -284,6 +286,17 @@ struct TemplateFormView: View {
       .ascndBottomBar()
     }
     .dsHaptic(.selection, trigger: draft.items.count)
+  }
+
+  /// One row per exercise name (Kiệt 02/01: "Barbell Curl" twice — the shared one and the user's own with the same
+  /// name). The first in ranked order stays; favourites and exercises already trained rank first. Not keyed on the
+  /// picked set, so tapping a row never refilters the list.
+  ///
+  /// Mỗi tên một hàng: bài chung và bài tự tạo trùng tên chỉ hiện một, giữ bài đứng trước (yêu thích, đã tập lên đầu).
+  static func oneByName(_ list: [LibraryExercise]) -> [LibraryExercise] {
+    var seen = Set<String>()
+    seen.reserveCapacity(list.count)
+    return list.filter { seen.insert(TemplateDraft.nameKey($0.name)).inserted }
   }
 
   private var searchField: some View {

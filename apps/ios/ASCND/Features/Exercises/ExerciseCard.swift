@@ -151,6 +151,32 @@ enum ExercisePoster {
       return nil
     #endif
   }
+
+  /// Decodes and shrinks every poster of `names` off the main thread, so a row appearing while the list scrolls finds
+  /// its image ready instead of decoding a 960×540 JPEG in the middle of a frame (Kiệt 02/01: the picker still lagged).
+  ///
+  /// Giải mã và thu nhỏ trước mọi poster ngoài luồng chính: hàng hiện ra lúc cuộn đã có ảnh sẵn, không giải mã giữa khung hình.
+  static func prewarm(_ names: [String]) async {
+    #if DEBUG
+      var jobs: [(key: String, url: URL)] = []
+      var queued = Set<String>()
+      for name in names {
+        let key = PersonalRecords.exerciseKey(name)
+        guard cache[key] == nil, !missing.contains(key), queued.insert(key).inserted else { continue }
+        if let url = ExerciseDemo3D.posterURL(for: name) { jobs.append((key, url)) } else { missing.insert(key) }
+      }
+      guard !jobs.isEmpty else { return }
+      let ready = await Task.detached(priority: .userInitiated) {
+        jobs.compactMap { job -> (String, UIImage)? in
+          guard let full = UIImage(contentsOfFile: job.url.path),
+            let small = full.preparingThumbnail(of: CGSize(width: 400, height: 225))
+          else { return nil }
+          return (job.key, small)
+        }
+      }.value
+      for (key, img) in ready where cache[key] == nil { cache[key] = img }
+    #endif
+  }
 }
 
 /// Bộ lọc riêng của người dùng trên danh sách bài (Kiệt 15/11).
