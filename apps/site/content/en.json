@@ -315,17 +315,27 @@
           "One tap and the rest timer starts."
         ],
         [
+          "Food",
+          "Know what's left to eat.",
+          "Calories, protein and water for the day. Yesterday's meals go in with one tap."
+        ],
+        [
+          "Sleep",
+          "Last night counts too.",
+          "Two times and a couple of questions. That's your night logged."
+        ],
+        [
           "Progress",
           "See yourself get stronger.",
           "Every lift, against your first session in the last 90 days."
         ]
-      ],
-      "alts": [
-        "ASCND Today screen: Full Body A session and the start button",
-        "ASCND workout screen: Squat, 80 kg, 5 reps",
-        "ASCND rest screen: Koa breathing while the timer counts down",
-        "ASCND Progress screen: strength per lift compared with the first session"
       ]
+    },
+    "demo": {
+      "body": "No download, no account. The numbers are examples and nothing is saved.",
+      "open": "Try the app",
+      "badge": "Demo",
+      "again": "Start over"
     },
     "koa": {
       "title": "Koa lifts too.",
@@ -359,12 +369,7 @@
           "Download a copy of your data, or delete your account in the app."
         ]
       ],
-      "link": "Read the Privacy Policy",
-      "alt": "The in-app request: Turn on AI features? Agree or Not now"
-    },
-    "speak": {
-      "title": "It speaks your language.",
-      "body": "The whole app, from every button to what Koa says. Tap a phone to switch this page."
+      "link": "Read the Privacy Policy"
     },
     "facts": [
       [

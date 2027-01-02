@@ -8,7 +8,7 @@ Site tĩnh cho những gì App Store và luồng tài khoản cần (#527, 23/10
 | Điều khoản sử dụng | `/terms/` … | Đi cùng chính sách; gồm miễn trừ sức khoẻ |
 | Dữ liệu và AI | `/ai-data/` … | Cài đặt → nút thông tin; chữ "mỗi tính năng gửi gì" lấy từ `aiconsent.*` của app |
 | Giấy phép mã nguồn mở | `/licenses/` … | Cài đặt → nút thông tin → Giấy phép (MIT / BSD / Apache đòi kèm nguyên văn) |
-| Landing (trang gốc) | `/` · `/vi/` · `/es/` | Giới thiệu thương hiệu: một rep squat trong studio tối, app trên iPhone, Koa gánh tạ |
+| Landing (trang gốc) | `/` · `/vi/` · `/es/` | Giới thiệu thương hiệu: một rep squat trong studio tối, điện thoại 3D có app bấm được, Koa gánh tạ |
 | Trợ giúp và hỗ trợ | `/help/` … | Support URL của App Store |
 | Đổi / đặt lại mật khẩu | `/reset-password/` … | Cài đặt → Đổi mật khẩu mở trang này: nhập email, nhận link, chọn mật khẩu mới |
 | Xoá tài khoản | `/delete-account/` … | Apple yêu cầu lối xoá tài khoản xem được từ ngoài app |
@@ -100,27 +100,39 @@ Trang chủ luôn là phòng tập tối: nền đen, chữ phấn, đèn cam h�
 ## Trang chủ chuyển động thế nào
 
 - Mỗi cảnh là một chuỗi ảnh quay sẵn, vẽ lên canvas theo vị trí cuộn (`src/site.js`). Tải thưa trước rồi lấp dần, nên mạng chậm vẫn cuộn được.
-- Màn hình trên iPhone là ảnh chụp app thật, ghép vào đúng bốn góc của kính ở từng khung (`film/phone/quad.json`), nằm dưới lớp phản chiếu. Đổi ngôn ngữ chỉ đổi ảnh màn hình, không phải quay lại.
+- Phần giới thiệu app là một chiếc điện thoại 3D không thương hiệu, app trên máy bấm được.
 - Cuộn chuột mượt bằng [Lenis](https://github.com/darkroomengineering/lenis) 1.3.32 (MIT, `src/vendor/`, chép vào repo nên không tải gì từ ngoài). Màn cảm ứng cuộn như thường. Không dùng GSAP: giấy phép của nó không phải mã nguồn mở.
-- Đổi ngôn ngữ (nút trên đầu trang hay ba chiếc máy ở phần "Nói tiếng của bạn") thì ở nguyên chỗ đang đọc.
+- Đổi ngôn ngữ (nút trên đầu trang hay ba nút ở phần "Nói tiếng của bạn") thì ở nguyên chỗ đang đọc.
 - Bật Giảm chuyển động, hay không có JavaScript: trang hiện ảnh tĩnh, đủ nội dung.
+
+## Điện thoại 3D và bản dùng thử (`src/phone.js`, `src/demo.js`)
+
+- Trang chủ có một chiếc điện thoại 3D **không thương hiệu** (Kiệt 01/01/2027: đừng dựng iPhone): không khoét màn, không giờ, không pin, lưng trơn có logo ASCND và một ống kính nhỏ nằm phẳng.
+- Thân máy vẽ bằng WebGL thuần, không thư viện. Màn hình là **HTML thật** đặt đúng mặt kính bằng `matrix3d`, canvas nằm trên và không nhận chuột, nên mọi nút bấm được và chữ vẫn nét. Máy đứng yên thẳng mặt thì phép biến đổi chỉ còn dời chỗ.
+- Cuộn tới thì máy xoay từ lưng ra mặt trước; chuột ở đâu máy nghiêng theo đó; rê vào màn thì quay thẳng để bấm; kéo ngang để xoay cả vòng. Đã bấm một nút hay một mục thì máy đứng thẳng và yên, không tự xoay nữa. Giảm chuyển động: máy đứng yên. Không có WebGL: khung phẳng bằng CSS, app vẫn bấm được.
+- App trong máy **nói tiếng Anh ở cả ba trang** (Kiệt 01/01/2027); lời dẫn bên cạnh theo ngôn ngữ trang. Không dùng Koa mặt buồn ngủ.
+- Tám màn: Hôm nay, Tập luyện, đang tập, nghỉ, xong buổi, Dinh dưỡng (kèm nước), Giấc ngủ, Tiến bộ (kèm cân nặng). Một trạng thái chung: ghi gì thì trang Tiến bộ đổi theo. Ước tính 1RM theo Epley và điểm ngủ theo `SleepSurvey` như app.
+- Chữ lấy từ `Localizable.xcstrings`: viết `t('khoá')` trong `demo.js` là `build.mjs` tự gom, thiếu khoá thì dựng lỗi. Tên món ăn là ví dụ, nằm trong `FOODS`.
+- Hình ở `src/img/demo/`: `WorkoutArt`, `Medals`, `Day*Scene`, Koa từ `tools/export-koa.sh`.
+- Không lưu, không gửi gì. `tools/check.mjs` bấm ngẫu nhiên 7.200 lần mỗi thứ tiếng để bắt màn vỡ.
+- Đổi các màn này trong app thì xem lại tệp này: nó vẽ lại bằng tay, không tự theo.
 
 ## Cái gì lên trang, cái gì không
 
-Trang chủ chỉ nói về tập luyện, tiến bộ và Koa (Kiệt 27/12/2026: không đưa toàn bộ app lên).
+Trang chủ nói về tập luyện, tiến bộ và Koa (Kiệt 27/12/2026). Từ 01/01/2027 bản dùng thử có thêm ăn uống, nước, giấc ngủ và cân nặng (Kiệt: đưa thêm nhiều tính năng quan trọng vào demo).
 
 | Lên trang | Không lên trang | Vì sao |
 |---|---|---|
-| Kế hoạch hôm nay, ghi set, nghỉ, tiến bộ | Bữa ăn, giấc ngủ, nước, cân nặng | Phần hỗ trợ; để người dùng tự gặp trong app |
+| Kế hoạch hôm nay, ghi set, nghỉ, tiến bộ | ~~Bữa ăn, giấc ngủ, nước, cân nặng~~ | Vào bản dùng thử từ 01/01/2027 |
 | Gợi ý tăng tạ, nghỉ không mất tiến bộ, ghi khi mất mạng | Chụp món, đo mỡ, tóm tắt tuần bằng AI | Có giới hạn theo gói; Apple 2.3.2 đòi ghi rõ phần phải mua, mà gói chưa chốt |
 | Koa gánh tạ | Xu, nhiệm vụ, cửa hàng, phòng Koa | Nhìn giống game |
-| Ba thứ tiếng, quyền riêng tư | Apple Watch, Live Activity, push | Chưa kiểm trên máy thật |
+| Quyền riêng tư (chọn ngôn ngữ ở đầu trang) | Apple Watch, Live Activity, push | Chưa kiểm trên máy thật |
 | | Trình xem 3D, Koa Coach, Cộng đồng | Chỉ có ở bản Debug, hoặc đang ẩn |
 
 ## Ảnh
 
-- **Cảnh tập và iPhone** (`src/img/film/{wide,tall,turn,phone}/`): quay bằng Blender từ Motion Kit của ASCND; quay lại bằng `apps/site/tools/render-film.sh [wide|tall|turn|phone]`. Bản xem 3D trong app chỉ có ở bản Debug, nên lời trên trang **không** được hứa tính năng đó.
+- **Cảnh tập** (`src/img/film/{wide,tall,turn}/`): quay bằng Blender từ Motion Kit của ASCND; quay lại bằng `apps/site/tools/render-film.sh [wide|tall|turn]`. Bản xem 3D trong app chỉ có ở bản Debug, nên lời trên trang **không** được hứa tính năng đó.
 - **Koa** (`src/img/film/koa/`, `src/img/scene/koa-bedtime.webp`): xuất thẳng từ `ASCNDCore`, không vẽ lại; đổi Koa trong app thì chạy `apps/site/tools/export-koa.sh`.
-- **Màn hình app** (`src/img/app/{vi,en,es}-{plan,set,done,gains,consent}.webp`): chụp thật trên simulator bằng backend giả, giao diện tối; chụp lại bằng `apps/site/tools/capture-app-screens.sh <UDID>`. Nút "3D" (chỉ có ở bản Debug) được xoá khỏi ảnh.
+- **Tấm xin phép AI**: đã gỡ khỏi trang chủ (Kiệt 01/01/2027). Muốn đưa lại thì chụp bằng `apps/site/tools/capture-app-screens.sh <UDID>`.
 - **Ảnh khi chia sẻ link** (`src/img/og.jpg`, 1200 × 630): chụp phần mở đầu của trang tiếng Anh.
 - **Chữ:** Mona Sans (giấy phép OFL, `src/font/OFL.txt`), bản rút gọn có đủ dấu tiếng Việt, đặt ngay trên trang.

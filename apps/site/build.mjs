@@ -12,6 +12,7 @@
 import { readFileSync, writeFileSync, mkdirSync, rmSync, cpSync, readdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { createRequire } from 'node:module';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const repo = join(here, '..', '..');
@@ -35,6 +36,10 @@ const notices = resource('third-party-notices.json');
 const strings = resource('Localizable.xcstrings').strings;
 
 const langs = ['en', 'vi', 'es'];
+// Bản dùng thử (src/demo.js): gom mọi khoá chữ nó gọi rồi lấy đúng câu của app.
+const demo = createRequire(import.meta.url)('./src/demo.js');
+const demoKeys = [...new Set([...readFileSync(join(here, 'src/demo.js'), 'utf8').matchAll(/\bt\('([^']+)'/g)].map((m) => m[1]))];
+const demoText = (l) => Object.fromEntries(demoKeys.map((k) => [k, need(strings[k]?.localizations?.[l]?.stringUnit?.value, `chữ ${k} (${l})`)]));
 const content = Object.fromEntries(langs.map((l) => [l, JSON.parse(readFileSync(join(here, 'content', `${l}.json`), 'utf8'))]));
 const prefix = (l) => (l === 'en' ? '' : `/${l}`);
 
@@ -113,12 +118,9 @@ function mailButton(t, subject, label) {
 }
 
 // ---- Tranh ----
-// Koa xuất từ chính app bằng tools/export-koa.sh; cảnh tập quay từ Motion Kit bằng tools/render-film.sh; màn hình app chụp bằng tools/capture-app-screens.sh.
+// Koa xuất từ chính app bằng tools/export-koa.sh; cảnh tập quay từ Motion Kit bằng tools/render-film.sh; giao diện app trên trang chủ vẽ bằng src/demo.js.
 const art = (n, cls = '', attrs = 'alt=""') => `<img class="${cls}" src="${asset(`img/scene/${n}.webp`)}" ${attrs} decoding="async">`;
 const lazy = 'alt="" loading="lazy"';
-// Kích thước đọc từ chính tệp (WebP VP8), để chụp lại màn hình không phải sửa số ở đây.
-const size = (p) => { const b = readFileSync(join(here, 'src', p)); return [b.readUInt16LE(26) & 0x3fff, b.readUInt16LE(28) & 0x3fff]; };
-const screen = (l, n, alt, [w, h] = size(`img/app/${l}-${n}.webp`)) => `<img src="${asset(`img/app/${l}-${n}.webp`)}" width="${w}" height="${h}" alt="${esc(alt)}" loading="lazy" decoding="async">`;
 const count = (n) => readdirSync(join(here, 'src/img/film', n)).filter((f) => /^\d+\.webp$/.test(f)).length;
 
 // ---- Nội dung từng trang ----
@@ -130,8 +132,8 @@ const render = {
     const h = t.home;
     const halves = ([a, b]) => `<span class="half"><span>${esc(a)}</span></span> <span class="half half--end"><span>${esc(b)}</span></span>`;
     const lines = (x) => x.split(/(?<=\.) /).map((y) => `<span>${esc(y)}</span>`).join(' ');
-    const quad = JSON.parse(readFileSync(join(here, 'src/img/film/phone/quad.json'), 'utf8')).map((q) => q.join(' ')).join(',');
-    const story = ['plan', 'set', 'done', 'gains'];
+    const env = { lang: 'en', text: demoText('en'), barbell: 'Barbell', art: asset('img/demo/'), logo: logoPath };
+    const V = demo.kit(env), s = demo.fresh();
     const still = (attrs) => `<picture class="still"><source media="(max-aspect-ratio: 9/10)" srcset="${asset('img/film/tall/000.webp')}"><img src="${asset('img/film/wide/000.webp')}" width="1920" height="1080" alt="" ${attrs}></picture>`;
     return `
       <section class="film" data-film data-frames="${asset('img/film/')}" data-wide="${count('wide')}" data-tall="${count('tall')}">
@@ -142,19 +144,24 @@ const render = {
             <h1 class="split">${halves(h.title)}</h1>
             <p class="hero__lead">${esc(h.lead)}</p>
             <p class="hero__soon soon">${esc(h.soon)}</p>
+            <p class="hero__try"><a class="button try" href="#app">${esc(h.demo.open)}</a></p>
           </div>
           ${h.beats.map((b, k) => `<p class="beat beat--${k + 1}" data-beat><span>${esc(b)}</span></p>`).join('')}
         </div>
       </section>
 
-      <section class="now" aria-label="${esc(h.today.label)}" data-phone data-frames="${asset('img/film/phone/')}" data-count="${count('phone')}" data-quad="${quad}">
-        <div class="now__stage">
-          <div class="now__rig">
-            <div class="glass">${story.map((n, k) => `<img src="${asset(`img/app/${l}-${n}.webp`)}" width="800" height="1739" alt="${esc(h.today.alts[k])}" loading="lazy" decoding="async">`).join('')}</div>
-            <canvas aria-hidden="true"></canvas>
+      <section class="tour" id="app" data-demo aria-label="${esc(h.today.label)}">
+        <div class="tour__text">${h.today.steps.map(([, x, y], k) => `<div data-step${k ? '' : ' class="is-on"'}><h2>${lines(x)}</h2><p class="lead">${esc(y)}</p></div>`).join('')}</div>
+        <div class="rig" data-rig>
+          <div class="face" data-face role="group" aria-label="${esc(h.demo.badge)}">
+            <div class="ui app" lang="en" data-app data-screen="today" inert>${V.screen(s)}</div>
           </div>
-          <div class="now__texts">${h.today.steps.map(([, x, y]) => `<div class="now__text"><h2>${lines(x)}</h2><p class="lead">${esc(y)}</p></div>`).join('')}</div>
-          <div class="rail">${h.today.steps.map(([x]) => `<button type="button" aria-label="${esc(x)}"><i></i><span>${esc(x)}</span></button>`).join('')}</div>
+          <canvas aria-hidden="true"></canvas>
+        </div>
+        <div class="tour__more">
+          <nav class="rail" aria-label="${esc(h.demo.badge)}">${h.today.steps.map(([x], k) => `<button type="button" data-go="${['today', 'workout', 'rest', 'food', 'sleep', 'progress'][k]}"${k ? '' : ' aria-current="step"'}>${esc(x)}</button>`).join('')}</nav>
+          <p class="note">${esc(h.demo.body)}</p>
+          <p class="tour__foot"><button type="button" class="again" data-again>${esc(h.demo.again)}</button><span class="turn__hint" aria-hidden="true"><svg viewBox="0 0 48 16"><path d="M8 3 3 8l5 5M40 3l5 5-5 5M3 8h42" /></svg>${esc(h.move.hint)}</span></p>
         </div>
       </section>
 
@@ -175,20 +182,9 @@ const render = {
         <p class="lead">${esc(h.koa.body)}</p>
       </section>
 
-      <section class="speak" aria-labelledby="speak">
-        <h2 id="speak">${esc(h.speak.title)}</h2>
-        <p class="lead">${esc(h.speak.body)}</p>
-        <div class="speak__row">${[['en', 30], ['vi', 38], ['es', 60]].map(([x, n]) => `<a class="phone" href="${href(x, 'home')}" hreflang="${x}" lang="${x}" data-lang="${x}"${x === l ? ' aria-current="true"' : ''} data-warp="${JSON.parse(readFileSync(join(here, 'src/img/film/phone/quad.json'), 'utf8'))[n].join(' ')}">
-          <span class="phone__rig"><span class="glass"><img src="${asset(`img/app/${x}-plan.webp`)}" width="800" height="1739" ${lazy}></span><img class="phone__light" src="${asset(`img/film/phone/0${n}.webp`)}" ${lazy}></span>
-          <span class="phone__name">${esc(content[x].name)}</span></a>`).join('')}</div>
-      </section>
-
       <section class="trust" aria-labelledby="trust">
         <h2 id="trust">${esc(h.trust.title)}</h2>
-        <div class="trust__body">
-          <dl class="lines">${h.trust.items.map(([a, b]) => `<div><dt>${esc(a)}</dt><dd>${esc(b)}</dd></div>`).join('')}</dl>
-          <div class="sheet">${screen(l, 'consent', h.trust.alt)}</div>
-        </div>
+        <dl class="lines">${h.trust.items.map(([a, b]) => `<div><dt>${esc(a)}</dt><dd>${esc(b)}</dd></div>`).join('')}</dl>
         <p><a class="more" href="${href(l, 'privacy')}">${esc(h.trust.link)}</a></p>
       </section>
 
@@ -200,7 +196,9 @@ const render = {
           <p class="hero__lead">${esc(h.end.body)}</p>
           <p class="hero__soon soon">${esc(h.soon)}</p>
         </div>
-      </section>`;
+      </section>
+
+      <script type="application/json" id="demo-env">${JSON.stringify(env).replace(/</g, '\\u003c')}</script>`;
   },
 
   help(t, l) {
@@ -403,7 +401,7 @@ ${isReset || lost ? '' : `<meta property="og:type" content="website"><meta prope
 <link rel="preload" href="${asset('font/mona-sans.woff2')}" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="${asset('style.css')}">
 <script src="${asset('lang.js')}" data-base="${base}" data-lang="${l}"></script>
-${page.id === 'home' ? `<script src="${asset('vendor/lenis.js')}" defer></script>\n` : ''}<script src="${asset(isReset ? 'reset.js' : 'site.js')}" defer></script>
+${page.id === 'home' ? `<script src="${asset('vendor/lenis.js')}" defer></script>\n<script src="${asset('demo.js')}" defer></script>\n<script src="${asset('phone.js')}" defer></script>\n` : ''}<script src="${asset(isReset ? 'reset.js' : 'site.js')}" defer></script>
 </head>
 <body class="page-${page.id}">
 <a class="skip" href="#main">${esc(t.common.skip)}</a>

@@ -315,17 +315,27 @@
           "Chạm một lần, đồng hồ nghỉ tự chạy."
         ],
         [
+          "Ăn uống",
+          "Biết còn ăn được bao nhiêu.",
+          "Calo, đạm và nước của cả ngày. Ăn như hôm qua thì chạm một lần."
+        ],
+        [
+          "Ngủ",
+          "Đêm qua cũng được tính.",
+          "Giờ ngủ, giờ dậy và hai câu hỏi. Xong một đêm."
+        ],
+        [
           "Tiến bộ",
           "Thấy mình mạnh lên.",
           "Từng bài, so với buổi đầu trong 90 ngày qua."
         ]
-      ],
-      "alts": [
-        "Màn Hôm nay của ASCND: buổi Full Body A và nút bắt đầu",
-        "Màn đang tập của ASCND: Squat, 80 kg, 5 reps",
-        "Màn nghỉ giữa set của ASCND: Koa đứng thở, đồng hồ đang đếm ngược",
-        "Màn Tiến bộ của ASCND: sức mạnh từng bài tập so với buổi đầu"
       ]
+    },
+    "demo": {
+      "body": "Không cần tải, không cần tài khoản. Số liệu là ví dụ và không được lưu.",
+      "open": "Dùng thử app",
+      "badge": "Bản dùng thử",
+      "again": "Làm lại từ đầu"
     },
     "koa": {
       "title": "Koa cũng tập.",
@@ -359,12 +369,7 @@
           "Tải bản sao dữ liệu, hoặc xoá tài khoản ngay trong app."
         ]
       ],
-      "link": "Đọc chính sách quyền riêng tư",
-      "alt": "Bảng xin phép trong app: Bật tính năng AI? Đồng ý hoặc Để sau"
-    },
-    "speak": {
-      "title": "Nói tiếng của bạn.",
-      "body": "Cả app, từ từng nút bấm tới lời của Koa. Chạm một chiếc máy để đổi ngôn ngữ trang này."
+      "link": "Đọc chính sách quyền riêng tư"
     },
     "facts": [
       [

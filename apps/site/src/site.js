@@ -70,86 +70,9 @@
     lights.forEach(function (img, k) { if (img.ok) p.put(img, levels[k], zoom, true); });
   }
 
-  // Ma trận đưa một hình chữ nhật w × h vào bốn góc màn hình của khung đang vẽ.
-  function warp(q, w, h, size) {
-    var p = q.map(function (v) { return v * size; });
-    var x0 = p[0], y0 = p[1], x1 = p[2], y1 = p[3], x2 = p[4], y2 = p[5], x3 = p[6], y3 = p[7];
-    var ax = x1 - x2, bx = x3 - x2, cx = x0 - x1 + x2 - x3, ay = y1 - y2, by = y3 - y2, cy = y0 - y1 + y2 - y3;
-    var d = ax * by - bx * ay, g = (cx * by - bx * cy) / d, k = (ax * cy - cx * ay) / d;
-    return 'matrix3d(' + [(x1 - x0 + g * x1) / w, (y1 - y0 + g * y1) / w, 0, g / w, (x3 - x0 + k * x3) / h, (y3 - y0 + k * y3) / h, 0, k / h, 0, 0, 1, 0, x0, y0, 0, 1].join(',') + ')';
-  }
-
-  // iPhone: xoay từ cạnh ra mặt trước rồi đi qua từng màn của app. `u` là số chương: âm là đang xoay ra, 0…3 là bốn màn.
-  function phoneScene(el, tall) {
-    var LEAD = 0.6;
-    var count = +el.getAttribute('data-count'), set = reel(el.getAttribute('data-frames'), count);
-    var quads = el.getAttribute('data-quad').split(',').map(function (q) { return q.split(' ').map(Number); });
-    var rig = el.querySelector('.now__rig'), glass = el.querySelector('.glass'), shots = glass.querySelectorAll('img');
-    var texts = el.querySelectorAll('.now__text'), tabs = el.querySelectorAll('.rail button'), rail = el.querySelector('.rail');
-    var pen = painter(rig.querySelector('canvas')), cur = null, N = shots.length, asked = false;
-    // bắt đầu xoay từ lúc phần này vừa ló lên
-    var reach = function (r) { return r.height - innerHeight * 0.45; };
-    tabs.forEach(function (b, k) {
-      b.addEventListener('click', function () {
-        var r = el.getBoundingClientRect();
-        go(scrollY + r.top - innerHeight * 0.55 + (k + 0.45 + LEAD) / (N + LEAD) * reach(r));
-      });
-    });
-    return function (dt, turn) {
-      var r = el.getBoundingClientRect();
-      if (r.top > innerHeight * 2 || r.bottom < 0) return;
-      set.start();
-      if (!asked) { asked = true; shots.forEach(function (x) { x.loading = 'eager'; }); }
-      if (r.top > innerHeight) return;
-      var want = clamp((innerHeight * 0.55 - r.top) / reach(r), 0, 1);
-      if (cur === null) cur = want;
-      cur += (want - cur) * (1 - Math.exp(-dt * pace));
-      var u = cur * (N + LEAD) - LEAD;
-      // khung 38 là thẳng mặt; qua mỗi chương máy nghiêng nhẹ sang khung cuối rồi về
-      var sway = 0.5 - 0.5 * Math.cos(Math.PI * Math.max(0, u));
-      var n = Math.round(38 * ease((u + LEAD) / (LEAD + 0.1)) + (count - 1 - 38) * sway), img = set.at(n), size = rig.offsetWidth;
-      pen.fit(); pen.clear(); pen.put(img, 1, 1, false);
-      var got = img ? +img.src.slice(-8, -5) : n; // khung gần nhất đã tải: góc màn hình phải theo đúng khung đó
-      glass.style.transform = warp(quads[got], 400, 869.65, size);
-      glass.style.opacity = span(u, -0.42, -0.2) * (got > 6 ? 1 : 0);
-      shots.forEach(function (x, k) {
-        // Màn nghỉ hiện ngay tại chỗ sau cú chạm "Xong set"; các màn khác trượt lên.
-        var a = k ? span(u, k - 0.13, k + 0.07) : 1, b = k + 1 < N ? span(u, k + 0.87, k + 1.07) : 0, fade = k === 2;
-        x.style.visibility = a > 0 && b < 1 ? 'visible' : 'hidden';
-        x.style.opacity = fade ? a : 1 - (k === 1 ? 0 : 0.55 * b);
-        x.style.transform = 'translateY(' + (fade ? -28 * b : (1 - a) * 100 - (k === 1 ? 0 : 28 * b)) + '%)';
-      });
-      var side = tall.matches ? 0 : 1, tap = Math.exp(-Math.pow((u - 1.86) / 0.05, 2));
-      rig.style.transform = 'translate(-50%,-50%) translateX(' + (span(u, -0.35, 0.05) * 20 * side + turn * 0.6) + 'vw) scale(' + (1 - 0.025 * tap) + ')';
-      texts.forEach(function (x, k) {
-        var a = span(u, k - 0.02, k + 0.14), z = k + 1 < N ? span(u, k + 0.8, k + 0.92) : 0;
-        x.style.opacity = a * (1 - z);
-        x.style.visibility = a > 0 && z < 1 ? 'visible' : 'hidden';
-        x.style.transform = 'translateY(' + ((1 - a) * 2.5 - z * 2) + 'rem)';
-      });
-      rail.style.opacity = span(u, -0.2, 0.05);
-      tabs.forEach(function (x, k) {
-        var on = clamp(Math.floor(u + 0.05), 0, N - 1) === k;
-        x.firstChild.style.transform = 'scaleX(' + clamp(u + 0.05 - k, 0, 1) + ')';
-        if (on) x.setAttribute('aria-current', 'step'); else x.removeAttribute('aria-current');
-      });
-    };
-  }
-
-  // Máy đứng yên (phần ngôn ngữ): ghép ảnh màn hình vào khung máy đã quay.
-  var stills = document.querySelectorAll('[data-warp]');
-  var seat = function () {
-    stills.forEach(function (a) {
-      a.querySelector('.glass').style.transform = warp(a.getAttribute('data-warp').split(' ').map(Number), 400, 869.65, a.querySelector('.phone__rig').offsetWidth);
-      a.classList.add('is-seated');
-    });
-  };
-  if (stills.length) { seat(); addEventListener('resize', seat); }
-
   // Cuộn chuột mượt bằng Lenis (MIT). Màn cảm ứng và Giảm chuyển động thì cuộn như thường.
-  var glide = moves && window.Lenis && matchMedia('(hover: hover) and (pointer: fine)').matches ? new window.Lenis({ autoRaf: true, lerp: 0.13, anchors: true }) : null;
+  var glide = moves && window.Lenis && matchMedia('(hover: hover) and (pointer: fine)').matches ? new window.Lenis({ autoRaf: true, lerp: 0.13, anchors: true, allowNestedScroll: true }) : null;
   var pace = glide ? 20 : 9; // đã có Lenis làm mượt thì cảnh bám sát hơn, không trễ hai lần
-  var go = function (y) { if (glide) glide.scrollTo(y); else scrollTo({ top: y, behavior: moves ? 'smooth' : 'auto' }); };
 
   var film = document.querySelector('[data-film]');
   if (film && moves) {
@@ -170,8 +93,6 @@
     var beats = film.querySelectorAll('[data-beat]');
     var end = document.querySelector('[data-end]');
     var endPen = painter(end.querySelector('canvas'));
-    var phone = phoneScene(document.querySelector('[data-phone]'), tall);
-
 
     var born = 0, last = 0, cur = null, turn = 0;
     var seen = function (r) { return r.bottom > 0 && r.top < innerHeight; };
@@ -212,8 +133,6 @@
           beats[k].style.transform = 'translateY(' + ((1 - a) * 3.5 - z * 2.5) + 'rem)';
         });
       }
-
-      phone(dt, turn);
 
       var e = end.getBoundingClientRect();
       if (seen(e)) {
