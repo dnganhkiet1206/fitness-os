@@ -8,7 +8,7 @@ enum AssistantRoute: Hashable {
   /// "Dinh dưỡng 7 ngày" từ trang nhóm Dinh dưỡng (04/12: biểu đồ đạm chỉ còn ở màn này).
   case nutrition
   /// GĐ3: huy chương, Cộng đồng (bỏ khỏi thanh tab).
-  case awards, community
+  case awards
   /// Hành trình của Koa, từ dòng Koa ở đầu tab (22/12).
   case journey
   /// Sức mạnh, từ thẻ ở trên "Kết quả" (24/12).
@@ -56,8 +56,6 @@ struct AssistantTab: View {
   @State private var moreSource: AssistantRoute?
   /// "Hỏi Koa" (Hôm nay, thông báo): mở thẳng màn chat (về `false` khi đã nhận).
   var openCoach: Binding<Bool> = .constant(false)
-  /// Link `ascnd://community` (và bài / người trong Cộng đồng): mở thẳng Cộng đồng.
-  var openCommunity: Binding<Bool> = .constant(false)
   /// Chat vừa đóng (rời màn chat) — RootTabView đưa về tab đã mở chat.
   var onCoachClosed: () -> Void = {}
   @State private var path: [AssistantRoute] = []
@@ -167,7 +165,7 @@ struct AssistantTab: View {
   /// "Thêm". Không còn hàng nào thì không để tiêu đề đứng một mình.
   @ViewBuilder private var moreBlock: some View {
     let tier = koaTierName
-    if tier != nil || awards != nil || CommunityGate.isOpen {
+    if tier != nil || awards != nil {
       sectionTitle("progress.more")
       VStack(spacing: 0) {
         if let tier {
@@ -190,16 +188,6 @@ struct AssistantTab: View {
           .matchedTransitionSource(id: "more.awards", in: heroZoom)
         }
         // Tổng kết tuần chuyển sang nút tròn của tab Performance (Kiệt 03/12).
-        // Bản phát hành không có hàng này: dòng "đang phát triển" bỏ 27/12 (Kiệt duyệt mock; App Store không nhận phần dở).
-        if CommunityGate.isOpen {
-          if tier != nil || awards != nil { RowDivider(58) }
-          Button { openMore(.community) } label: {
-            WorkoutsHomeView.toolRow(
-              "person.2", String(localized: "tab.community"), sub: nil, tint: DS.Color.metricRose.swiftUI)
-          }
-          .buttonStyle(.plain)
-          .matchedTransitionSource(id: "more.community", in: heroZoom)
-        }
       }
       .clipShape(RoundedRectangle(cornerRadius: DS.Radius.xl, style: .continuous))
       .todayCard()
@@ -293,9 +281,6 @@ struct AssistantTab: View {
               groupScreen(r)
             }
           }
-        case .community:
-          CommunityScreen(pushed: true)
-            .todayZoom(ifFrom: moreSource == .community ? "more.community" : nil, in: heroZoom)
         }
       }
     }
@@ -346,12 +331,6 @@ struct AssistantTab: View {
       guard go else { return }
       openCoach.wrappedValue = false
       if path != [.chat] { path = [.chat] }
-    }
-    .onChange(of: openCommunity.wrappedValue, initial: true) { _, go in
-      guard go else { return }
-      openCommunity.wrappedValue = false
-      guard CommunityGate.isOpen else { return }
-      if path != [.community] { path = [.community] }
     }
     .onChange(of: scenePhase) { _, phase in
       if phase == .background { chat?.appBackgrounded() }

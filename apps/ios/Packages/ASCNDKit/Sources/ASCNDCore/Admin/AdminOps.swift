@@ -25,7 +25,7 @@ public struct AdminAIOperation: Sendable, Hashable, Identifiable {
     paid = row["gate"]?.stringValue == "overage"
     self.status = status
     errorCode = row["error_code"]?.stringValue
-    chargedTokens = CommunityHiddenReason.count(row["charged_tokens"])
+    chargedTokens = AdminCount.of(row["charged_tokens"])
     self.createdAt = createdAt
     refunded = row["refunded"]?.boolValue ?? false
   }
@@ -75,14 +75,14 @@ public struct AdminAIAccount: Sendable, Hashable {
     lastSignInAt = row["last_sign_in_at"]?.stringValue
     tier = row["plan"]?["tier"]?.stringValue
     tierExpiresAt = row["plan"]?["expires_at"]?.stringValue
-    creditsRemaining = CommunityHiddenReason.count(row["credits"]?["remaining"])
-    creditsReserved = CommunityHiddenReason.count(row["credits"]?["reserved"])
+    creditsRemaining = AdminCount.of(row["credits"]?["remaining"])
+    creditsReserved = AdminCount.of(row["credits"]?["reserved"])
     ledgerTracked = row["credits"]?["ledger"]?.boolValue ?? false
     var usage: [AdminAIUsageDay] = []
     if case .array(let a)? = row["usage"] {
       for u in a {
         guard let day = u["day"]?.stringValue, let kind = u["kind"]?.stringValue else { continue }
-        usage.append(AdminAIUsageDay(day: day, kind: kind, calls: CommunityHiddenReason.count(u["calls"])))
+        usage.append(AdminAIUsageDay(day: day, kind: kind, calls: AdminCount.of(u["calls"])))
       }
     }
     self.usage = usage
@@ -106,8 +106,8 @@ public struct AdminRefundResult: Sendable, Hashable {
 
   public init(row: JSONValue) {
     alreadyRefunded = row["status"]?.stringValue == "already_refunded"
-    callsRefunded = CommunityHiddenReason.count(row["calls_refunded"])
-    tokensRefunded = CommunityHiddenReason.count(row["tokens_refunded"])
+    callsRefunded = AdminCount.of(row["calls_refunded"])
+    tokensRefunded = AdminCount.of(row["tokens_refunded"])
     tokensSkipped = row["tokens_skipped"]?.boolValue ?? false
   }
 }
@@ -127,12 +127,12 @@ public struct AdminUsageResetResult: Sendable, Hashable {
   public init(row: JSONValue) {
     nothingToReset = row["status"]?.stringValue == "nothing_to_reset"
     day = row["day"]?.stringValue
-    callsReset = CommunityHiddenReason.count(row["calls_reset"])
+    callsReset = AdminCount.of(row["calls_reset"])
     var kinds: [AdminAIUsageDay] = []
     if case .array(let a)? = row["kinds"] {
       for k in a {
         guard let kind = k["kind"]?.stringValue else { continue }
-        kinds.append(AdminAIUsageDay(day: day ?? "", kind: kind, calls: CommunityHiddenReason.count(k["calls_before"])))
+        kinds.append(AdminAIUsageDay(day: day ?? "", kind: kind, calls: AdminCount.of(k["calls_before"])))
       }
     }
     self.kinds = kinds
@@ -168,7 +168,7 @@ public struct AdminOpsHealth: Sendable, Hashable {
   public let refunds7d: Int
 
   public init(row: JSONValue) {
-    let n = CommunityHiddenReason.count
+    let n = AdminCount.of
     generatedAt = row["generated_at"]?.stringValue
     usersTotal = n(row["users"]?["total"])
     usersNew7d = n(row["users"]?["new_7d"])
@@ -217,7 +217,7 @@ public struct AdminAISwitch: Sendable, Hashable, Identifiable {
   }
 }
 
-/// Server side of the admin operations screens. Throws `ModerationFailure`, already mapped.
+/// Server side of the admin operations screens. Throws `AdminFailure`, already mapped.
 ///
 /// RPC `admin_user_ai` / `admin_refund_ai_call` / `admin_ops_health` (migration
 /// `20261214130000_xsuite_admin_ops.sql`), `admin_reset_ai_usage`
@@ -241,7 +241,7 @@ public protocol AdminOpsRemote: Sendable {
 /// để biết nên vẽ gì; người không phải admin dừng ở `.notStaff` và không gọi RPC admin nào.
 @MainActor @Observable
 public final class AdminOpsBook {
-  public typealias Phase = ModerationBook.Phase
+  public typealias Phase = AdminPhase
 
   /// Lý do hoàn: 3–200 ký tự (như server).
   public static let reasonRange = 3...200
@@ -252,7 +252,7 @@ public final class AdminOpsBook {
   public private(set) var health: AdminOpsHealth?
   public private(set) var accountPhase: Phase = .loading
   public private(set) var account: AdminAIAccount?
-  public private(set) var failure: ModerationFailure?
+  public private(set) var failure: AdminFailure?
   /// Lần gọi đang được hoàn (chặn bấm đúp).
   public private(set) var refunding: Set<String> = []
   /// Đang reset lượt hôm nay (chặn bấm đúp).
@@ -288,7 +288,7 @@ public final class AdminOpsBook {
       healthPhase = .ready
     } catch {
       guard !closed else { return }
-      failure = ModerationBook.map(error)
+      failure = AdminFailure.map(error)
       if healthPhase != .ready { healthPhase = .failed }
     }
   }
@@ -312,7 +312,7 @@ public final class AdminOpsBook {
       accountPhase = account == nil ? .failed : .ready
     } catch {
       guard !closed, gen == accountGeneration else { return }
-      failure = ModerationBook.map(error)
+      failure = AdminFailure.map(error)
       if accountPhase != .ready { accountPhase = .failed }
     }
   }
@@ -320,7 +320,7 @@ public final class AdminOpsBook {
   public func isRefunding(_ operation: String) -> Bool { refunding.contains(operation) }
 
   /// Hoàn một lượt; xong thì đọc lại tài khoản để cờ "đã hoàn" và số dư hiện đúng.
-  public func refund(operation: String, reason: String) async -> Result<AdminRefundResult, ModerationFailure> {
+  public func refund(operation: String, reason: String) async -> Result<AdminRefundResult, AdminFailure> {
     let trimmed = reason.trimmingCharacters(in: .whitespacesAndNewlines)
     guard Self.reasonRange.contains(trimmed.count) else { return .failure(.server(code: "22023")) }
     guard !refunding.contains(operation), !closed else { return .failure(.server(code: "22023")) }
@@ -331,7 +331,7 @@ public final class AdminOpsBook {
       if let id = account?.userId { await loadAccount(id: id) }
       return .success(r)
     } catch {
-      return .failure(ModerationBook.map(error))
+      return .failure(AdminFailure.map(error))
     }
   }
 
@@ -347,7 +347,7 @@ public final class AdminOpsBook {
   /// `kind` is nil), then reload it so the usage list shows the new count.
   ///
   /// Reset lượt hôm nay của tài khoản đang xem. Lý do 3–200 ký tự như server.
-  public func resetUsage(kind: String?, reason: String) async -> Result<AdminUsageResetResult, ModerationFailure> {
+  public func resetUsage(kind: String?, reason: String) async -> Result<AdminUsageResetResult, AdminFailure> {
     let trimmed = reason.trimmingCharacters(in: .whitespacesAndNewlines)
     guard Self.reasonRange.contains(trimmed.count) else { return .failure(.server(code: "22023")) }
     guard let user = account?.userId, !resetting, !closed else { return .failure(.server(code: "22023")) }
@@ -358,14 +358,14 @@ public final class AdminOpsBook {
       await loadAccount(id: user)
       return .success(r)
     } catch {
-      return .failure(ModerationBook.map(error))
+      return .failure(AdminFailure.map(error))
     }
   }
 
   public func isSwitching(_ kind: String) -> Bool { switching.contains(kind) }
 
   /// Bật / tắt một tính năng AI. Tắt cần lý do 3–200 ký tự (như server); bật thì không.
-  public func setSwitch(kind: String, enabled: Bool, reason: String?) async -> Result<Void, ModerationFailure> {
+  public func setSwitch(kind: String, enabled: Bool, reason: String?) async -> Result<Void, AdminFailure> {
     let trimmed = reason?.trimmingCharacters(in: .whitespacesAndNewlines)
     if !enabled, !Self.reasonRange.contains(trimmed?.count ?? 0) { return .failure(.server(code: "22023")) }
     guard !switching.contains(kind), !closed else { return .failure(.server(code: "22023")) }
@@ -377,7 +377,7 @@ public final class AdminOpsBook {
       switches = AdminAISwitch.list(r)
       return .success(())
     } catch {
-      return .failure(ModerationBook.map(error))
+      return .failure(AdminFailure.map(error))
     }
   }
 

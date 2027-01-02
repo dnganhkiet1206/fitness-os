@@ -353,7 +353,7 @@ extension EnvironmentValues {
 /// `idle`); linh vật khác → `VectorMascotView` (khung đứng yên).
 struct MascotFigureView: View {
   /// `mascot.id` (`koa`, `blaze`, `swift`, `titan`, `drago`, `nova`).
-  var mascotId = CommunityMascots.defaultId
+  var mascotId = "koa"
   var emotion: KoaEmotion.Emotion = .idle
   /// Khoá `mascot_inventory` đang mặc, theo thứ tự hàng.
   var equipped: [String] = []
