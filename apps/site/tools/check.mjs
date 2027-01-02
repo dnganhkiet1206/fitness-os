@@ -71,7 +71,7 @@ for (const l of ['en', 'vi', 'es']) {
   const dice = (n) => (seed = (seed * 48271) % 2147483647) % n;
   for (let run = 0; run < 60; run++) {
     const s = demo.fresh();
-    for (let k = 0; k < 80; k++) {
+    for (let k = 0; k < 120; k++) {
       const html = V.screen(s);
       seen.add(s.screen);
       if (/undefined|NaN|null|%@|lld/.test(html)) { bad.push(`demo ${l}: chữ hỏng ở màn ${s.screen}`); run = 60; break; }
@@ -80,7 +80,7 @@ for (const l of ['en', 'vi', 'es']) {
       demo.press(s, act, arg);
     }
   }
-  if (seen.size !== 5) bad.push(`demo ${l}: chỉ tới được ${[...seen]}`);
+  if (seen.size !== 8) bad.push(`demo ${l}: chỉ tới được ${[...seen]}`);
 }
 
 if (bad.length) { console.error(`✘ ${bad.length} lỗi:\n${bad.map((x) => `  ${x}`).join('\n')}`); process.exit(1); }

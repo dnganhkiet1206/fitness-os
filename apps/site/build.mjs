@@ -135,10 +135,8 @@ const render = {
     const h = t.home;
     const halves = ([a, b]) => `<span class="half"><span>${esc(a)}</span></span> <span class="half half--end"><span>${esc(b)}</span></span>`;
     const lines = (x) => x.split(/(?<=\.) /).map((y) => `<span>${esc(y)}</span>`).join(' ');
-    const env = { lang: l, text: demoText(l), barbell: h.demo.barbell, art: asset('img/demo/'), logo: logoPath };
+    const env = { lang: 'en', text: demoText('en'), barbell: 'Barbell', art: asset('img/demo/'), logo: logoPath };
     const V = demo.kit(env), s = demo.fresh();
-    const cards = ['plan', 'set', 'rest', 'gains'];
-    const tryIt = (cls = '') => `<button type="button" class="button try${cls}" data-try>${esc(h.demo.open)}</button>`;
     const still = (attrs) => `<picture class="still"><source media="(max-aspect-ratio: 9/10)" srcset="${asset('img/film/tall/000.webp')}"><img src="${asset('img/film/wide/000.webp')}" width="1920" height="1080" alt="" ${attrs}></picture>`;
     return `
       <section class="film" data-film data-frames="${asset('img/film/')}" data-wide="${count('wide')}" data-tall="${count('tall')}">
@@ -149,15 +147,25 @@ const render = {
             <h1 class="split">${halves(h.title)}</h1>
             <p class="hero__lead">${esc(h.lead)}</p>
             <p class="hero__soon soon">${esc(h.soon)}</p>
-            <p class="hero__try">${tryIt()}</p>
+            <p class="hero__try"><a class="button try" href="#app">${esc(h.demo.open)}</a></p>
           </div>
           ${h.beats.map((b, k) => `<p class="beat beat--${k + 1}" data-beat><span>${esc(b)}</span></p>`).join('')}
         </div>
       </section>
 
-      <section class="tour" aria-label="${esc(h.today.label)}">
-        ${h.today.steps.map(([, x, y], k) => `<div class="tour__row tour__row--${cards[k]}"><div class="tour__text"><h2>${lines(x)}</h2><p class="lead">${esc(y)}</p></div><div class="ui" data-card="${cards[k]}">${V[cards[k]](s, true)}</div></div>`).join('')}
-        <div class="tour__try"><h2>${esc(h.demo.title)}</h2><p class="lead">${esc(h.demo.body)}</p>${tryIt()}</div>
+      <section class="tour" id="app" data-demo aria-label="${esc(h.today.label)}">
+        <div class="tour__text">${h.today.steps.map(([, x, y], k) => `<div data-step${k ? '' : ' class="is-on"'}><h2>${lines(x)}</h2><p class="lead">${esc(y)}</p></div>`).join('')}</div>
+        <div class="rig" data-rig>
+          <div class="face" data-face role="group" aria-label="${esc(h.demo.badge)}">
+            <div class="ui app" lang="en" data-app data-screen="today" inert>${V.screen(s)}</div>
+          </div>
+          <canvas aria-hidden="true"></canvas>
+        </div>
+        <div class="tour__more">
+          <nav class="rail" aria-label="${esc(h.demo.badge)}">${h.today.steps.map(([x], k) => `<button type="button" data-go="${['today', 'workout', 'rest', 'food', 'sleep', 'progress'][k]}"${k ? '' : ' aria-current="step"'}>${esc(x)}</button>`).join('')}</nav>
+          <p class="note">${esc(h.demo.body)}</p>
+          <p class="tour__foot"><button type="button" class="again" data-again>${esc(h.demo.again)}</button><span class="turn__hint" aria-hidden="true"><svg viewBox="0 0 48 16"><path d="M8 3 3 8l5 5M40 3l5 5-5 5M3 8h42" /></svg>${esc(h.move.hint)}</span></p>
+        </div>
       </section>
 
       <dl class="facts">${h.facts.map(([x, y]) => `<div><dt>${esc(x)}</dt><dd>${esc(y)}</dd></div>`).join('')}</dl>
@@ -202,15 +210,6 @@ const render = {
         </div>
       </section>
 
-      <dialog class="demo" data-demo aria-label="${esc(h.demo.badge)}">
-        <div class="demo__bar"><span>${esc(h.demo.badge)}</span><button type="button" data-again>${esc(h.demo.again)}</button><button type="button" data-leave>${esc(h.demo.close)}</button></div>
-        <div class="demo__side">
-          ${h.today.steps.map(([, x, y], k) => `<div data-step${k ? ' hidden' : ''}><h2>${lines(x)}</h2><p class="lead">${esc(y)}</p></div>`).join('')}
-          <nav class="rail">${h.today.steps.map(([x], k) => `<button type="button" data-go="${['today', 'workout', 'rest', 'progress'][k]}">${esc(x)}</button>`).join('')}</nav>
-          <p class="note">${esc(h.demo.body)}</p>
-        </div>
-        <div class="ui app" data-app></div>
-      </dialog>
       <script type="application/json" id="demo-env">${JSON.stringify(env).replace(/</g, '\\u003c')}</script>`;
   },
 
@@ -414,7 +413,7 @@ ${isReset || lost ? '' : `<meta property="og:type" content="website"><meta prope
 <link rel="preload" href="${asset('font/mona-sans.woff2')}" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="${asset('style.css')}">
 <script src="${asset('lang.js')}" data-base="${base}" data-lang="${l}"></script>
-${page.id === 'home' ? `<script src="${asset('vendor/lenis.js')}" defer></script>\n<script src="${asset('demo.js')}" defer></script>\n` : ''}<script src="${asset(isReset ? 'reset.js' : 'site.js')}" defer></script>
+${page.id === 'home' ? `<script src="${asset('vendor/lenis.js')}" defer></script>\n<script src="${asset('demo.js')}" defer></script>\n<script src="${asset('phone.js')}" defer></script>\n` : ''}<script src="${asset(isReset ? 'reset.js' : 'site.js')}" defer></script>
 </head>
 <body class="page-${page.id}">
 <a class="skip" href="#main">${esc(t.common.skip)}</a>

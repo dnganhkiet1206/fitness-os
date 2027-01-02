@@ -71,8 +71,7 @@
   }
 
   // Cuộn chuột mượt bằng Lenis (MIT). Màn cảm ứng và Giảm chuyển động thì cuộn như thường.
-  var glide = moves && window.Lenis && matchMedia('(hover: hover) and (pointer: fine)').matches ? new window.Lenis({ autoRaf: true, lerp: 0.13, anchors: true }) : null;
-  addEventListener('ascnd:demo', function (e) { if (glide) { if (e.detail) glide.stop(); else glide.start(); } });
+  var glide = moves && window.Lenis && matchMedia('(hover: hover) and (pointer: fine)').matches ? new window.Lenis({ autoRaf: true, lerp: 0.13, anchors: true, allowNestedScroll: true }) : null;
   var pace = glide ? 20 : 9; // đã có Lenis làm mượt thì cảnh bám sát hơn, không trễ hai lần
 
   var film = document.querySelector('[data-film]');

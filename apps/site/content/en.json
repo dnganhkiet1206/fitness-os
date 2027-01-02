@@ -315,6 +315,16 @@
           "One tap and the rest timer starts."
         ],
         [
+          "Food",
+          "Know what's left to eat.",
+          "Calories, protein and water for the day. Yesterday's meals go in with one tap."
+        ],
+        [
+          "Sleep",
+          "Last night counts too.",
+          "Two times and a couple of questions. That's your night logged."
+        ],
+        [
           "Progress",
           "See yourself get stronger.",
           "Every lift, against your first session in the last 90 days."
@@ -322,13 +332,10 @@
       ]
     },
     "demo": {
-      "barbell": "Barbell",
-      "title": "Try it right here.",
       "body": "No download, no account. The numbers are examples and nothing is saved.",
       "open": "Try the app",
       "badge": "Demo",
-      "again": "Start over",
-      "close": "Close"
+      "again": "Start over"
     },
     "koa": {
       "title": "Koa lifts too.",

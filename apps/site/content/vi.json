@@ -315,6 +315,16 @@
           "Chạm một lần, đồng hồ nghỉ tự chạy."
         ],
         [
+          "Ăn uống",
+          "Biết còn ăn được bao nhiêu.",
+          "Calo, đạm và nước của cả ngày. Ăn như hôm qua thì chạm một lần."
+        ],
+        [
+          "Ngủ",
+          "Đêm qua cũng được tính.",
+          "Giờ ngủ, giờ dậy và hai câu hỏi. Xong một đêm."
+        ],
+        [
           "Tiến bộ",
           "Thấy mình mạnh lên.",
           "Từng bài, so với buổi đầu trong 90 ngày qua."
@@ -322,13 +332,10 @@
       ]
     },
     "demo": {
-      "barbell": "Tạ đòn",
-      "title": "Thử luôn ở đây.",
       "body": "Không cần tải, không cần tài khoản. Số liệu là ví dụ và không được lưu.",
       "open": "Dùng thử app",
       "badge": "Bản dùng thử",
-      "again": "Làm lại từ đầu",
-      "close": "Đóng"
+      "again": "Làm lại từ đầu"
     },
     "koa": {
       "title": "Koa cũng tập.",

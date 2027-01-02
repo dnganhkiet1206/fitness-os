@@ -35,7 +35,7 @@ import Testing
     guard ProcessInfo.processInfo.environment["KOA_ART"] != nil else { return }
     try Self.write("koa-bedtime", Self.koa(KoaCostume.bedtime.pieces, .meditate, day: false), "0 0 240 300")
     // Bản dùng thử trên web: ba mặt của màn nghỉ, cùng mũ và cùng đèn với app.
-    for (name, face, arms) in [("rest-tired", KoaFlags.Expression.tired, KoaGesture?.none), ("rest-calm", .warm, .none), ("rest-record", .delighted, .cheer)] {
+    for (name, face, arms) in [("rest-calm", KoaFlags.Expression.warm, KoaGesture?.none), ("rest-record", .delighted, .cheer)] {
       var k = KoaRender.Options()
       k.size = 240; k.live = true; k.build = 2; k.groundShadow = false; k.expression = face; k.gesture = arms; k.gestureFace = false
       k.worn = [.head: "cap"]; k.ambience = .page(light: false)

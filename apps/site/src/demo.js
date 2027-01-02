@@ -2,7 +2,7 @@
 // Nothing is stored or sent. `build.mjs` runs the same views in Node, so the page shows the cards without JavaScript too.
 // Every string comes from the app's Localizable.xcstrings: build.mjs collects the keys passed to t() below.
 //
-// Bản dùng thử trên trang chủ: các màn tập của app vẽ bằng HTML, chung một trạng thái. Không lưu, không gửi gì.
+// Bản dùng thử trên trang chủ: các màn của app vẽ bằng HTML, chung một trạng thái. App trong máy nói tiếng Anh ở cả ba trang (Kiệt 01/01/2027). Không lưu, không gửi gì.
 (function (root) {
   'use strict';
   var REST = 90, GOAL = 540, TIER = 420;
@@ -15,8 +15,19 @@
     return {
       screen: 'today', lifts: [lift('Squat', 'legs', 80, 5, 70, 0), lift('Bench Press', 'chest', 60, 5, 54, 1), lift('Barbell Row', 'back', 55, 8, 57, 2)],
       at: 0, left: REST, total: REST, paused: false, just: null, sore: null, more: false, light: false, off: false, gains: 439, earned: 0, trained: false,
+      meals: [{ food: 0, slot: 0 }], water: 1000, bed: 1380, wake: 420, wakings: 0, rested: 3, slept: false, weight: 76, weighed: false,
     };
   };
+
+  // Món ví dụ: tên, kcal, đạm, tinh bột, béo, chất xơ. Mục tiêu một ngày ở GOALS, cùng thứ tự.
+  var FOODS = [['Oatmeal', 380, 14, 62, 9, 8], ['Chicken & rice', 650, 48, 78, 14, 4], ['Salmon salad', 720, 42, 38, 42, 9], ['Greek yogurt', 180, 18, 12, 6, 0], ['Banana', 105, 1, 27, 0, 3], ['Protein shake', 160, 30, 6, 2, 1]];
+  var GOALS = [2600, 150, 320, 80, 30], DRINK = 2500, ML = 250, SLEEP = 480;
+  var eaten = function (s) { return GOALS.map(function (_, k) { return s.meals.reduce(function (n, m) { return n + FOODS[m.food][k + 1]; }, 0); }); };
+  var asleep = function (s) { return (s.wake - s.bed + 1440) % 1440; };
+  // Cùng cách chấm với SleepSurvey của app: từ 10 trừ dần, dưới 6 giờ trừ thêm 1.
+  var score = function (s) { return Math.max(1, 10 - [0, 1, 3][s.wakings] - [4, 3, 1, 0][s.rested] - (asleep(s) < 360 ? 1 : 0)); };
+  var hours = function (m) { return Math.floor(m / 60) + 'h' + ('0' + m % 60).slice(-2); };
+  var hour = function (m) { return (Math.floor(m / 60) % 12 || 12) + ':' + ('0' + m % 60).slice(-2) + (m < 720 ? ' AM' : ' PM'); };
 
   var max = function (kg, reps) { return kg * (1 + reps / 30); }; // Epley, như app
   var all = function (s) { return s.lifts.reduce(function (n, x) { return n + x.sets.length; }, 0); };
@@ -35,6 +46,10 @@
     back: '<path d="M9 6 4.5 10.5 9 15M5 10.5h9a5 5 0 0 1 0 10h-2"/>', up: '<path d="M7 17 17 7M9 7h8v8"/>', tick: '<path d="m5.5 12.5 4.5 4.5 8.5-9.5"/>',
     pause: '<path d="M9 7v10M15 7v10" stroke-width="3.4"/>', play: '<path d="M9 6.5v11l9-5.5z" fill="currentColor"/>', timer: '<circle cx="12" cy="13" r="7.5"/><path d="M12 9v4l2.5 2M9.5 2.8h5"/>',
     home: '<path d="M4 11 12 4l8 7v8.2a1.3 1.3 0 0 1-1.3 1.3H5.3A1.3 1.3 0 0 1 4 19.2z"/><path d="M9.5 20.5V15h5v5.5"/>', trend: '<path d="M4 4v16h16M7 15l4-4.500 3 2.500 5-6M15.500 7H19v3.500"/>',
+    heart: '<path d="M12 20S3.5 15 3.5 9.200A4.700 4.700 0 0 1 12 6.500a4.700 4.700 0 0 1 8.500 2.700C20.500 15 12 20 12 20z"/><path d="m12.800 8.500-3 4h4.400l-3 4" stroke-width="1.700"/>',
+    fork: '<path d="M7 4v5.500M4.500 4v3.500a2.500 2.500 0 0 0 5 0V4M7 10v10M17 20V4c-2.500 1-3.500 4-3.500 8H17"/>', drop: '<path d="M12 3.500s6.200 6.600 6.200 11a6.200 6.200 0 0 1-12.400 0c0-4.400 6.200-11 6.200-11z"/>',
+    moon: '<path d="M19.500 14.500A8 8 0 0 1 9.500 4.500a8 8 0 1 0 10 10z"/>', sun: '<circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.600 5.600 7 7M17 17l1.400 1.400M18.400 5.600 17 7M7 17l-1.400 1.400"/>',
+    scale: '<rect x="4" y="4" width="16" height="16" rx="4.500"/><path d="M8 10a5.500 5.500 0 0 1 8 0M12 12.500l1.500-3"/>', cross: '<path d="m7 7 10 10M17 7 7 17"/>',
     bar: '<path d="M3 12h18M6.500 7.500v9M17.500 7.500v9M4 9.500v5M20 9.500v5"/>',
   };
   var svg = function (k) { return '<svg class="g" viewBox="0 0 24 24" aria-hidden="true">' + glyph[k] + '</svg>'; };
@@ -96,9 +111,76 @@
           + names.map(function (x, k) { return btn('sore', 'u-chip' + (s.sore === k ? ' is-on' : ''), esc(x), '', k); }).join('') + '</div>' + (note ? '<p class="u-dim" role="status">' + esc(note) + '</p>' : '') + '</div>';
       },
 
-      // Thẻ tập trong "Hôm nay của bạn", tranh của app.
+      // "Your day": bốn việc của ngày, tranh của app; giấc ngủ dùng nền đêm, không dùng Koa nhắm mắt (Kiệt 01/01/2027).
       day: function (s) {
-        return '<h4>' + esc(t('day.card.title')) + '</h4>' + btn('start', 'u-card u-day', img('day-workout', 'u-day__art', 638, 384) + '<span><small>' + esc(t('ps.g.training')) + '</small><b>Full Body A</b><small>' + did(s) + '/' + all(s) + ' ' + esc(t('koa.reaction.sets')) + '</small></span>');
+        var e = eaten(s), small = function (to, art, name, value) { return btn('tab', 'u-card u-day u-day--half', art + '<span><small>' + esc(name) + '</small><b>' + value + '</b></span>', '', to); };
+        return '<h4>' + esc(t('day.card.title')) + '</h4>' + btn('start', 'u-card u-day', img('day-workout', 'u-day__art', 638, 384) + '<span><small>' + esc(t('ps.g.training')) + '</small><b>Full Body A</b><small>' + did(s) + '/' + all(s) + ' ' + esc(t('koa.reaction.sets')) + '</small></span>')
+          + '<div class="u-pair">' + small('food', img('day-meal', 'u-day__art', 480, 289), t('tab.nutrition'), n(e[0]) + ' kcal') + small('water', img('day-water', 'u-day__art', 480, 289), t('water.card.title'), n(s.water / 1000) + ' / 2.5 L') + '</div>'
+          + btn('tab', 'u-card u-night u-day', svg('moon') + '<span><small>' + esc(t('ps.g.sleep')) + '</small><b>' + hours(asleep(s)) + '</b></span><em>' + esc(s.slept ? t('day.tile.logged') : t('day.tile.todo')) + '</em>', '', 'sleep');
+      },
+
+      // Trang Performance: hai nửa Tập luyện / Dinh dưỡng.
+      halves: function (s) {
+        return '<div class="u-halves">' + [['train', 'bar', t('tab.workouts')], ['food', 'fork', t('tab.nutrition')]].map(function (x) {
+          return btn('tab', 'u-half u-half--' + x[0] + (s.screen === x[0] ? ' is-on' : ''), '<i>' + svg(x[1]) + '</i>' + esc(x[2]), '', x[0]);
+        }).join('') + '</div>';
+      },
+
+      train: function (s) {
+        var mark = ['tick', '', 'tick', '', s.trained ? 'tick' : 'now', '', 'plan'];
+        return '<p class="u-between"><b>' + esc(t('workoutshome.week')) + '</b><small>' + esc(t('workoutshome.week.count %lld %lld', s.trained ? 3 : 2, 4)) + '</small></p>'
+          + '<ol class="u-week">' + ['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'].map(function (d, k) {
+            return '<li class="' + (k === 4 ? 'is-today' : '') + '"><small>' + d + '</small><b>' + [28, 29, 30, 31, 1, 2, 3][k] + '</b><i class="' + mark[k] + '">' + (mark[k] === 'tick' ? svg('tick') : '') + '</i></li>';
+          }).join('') + '</ol>'
+          + '<div class="u-card u-hero"><p class="u-eyebrow">' + esc(t('tab.today')) + '</p><h3>Full Body A</h3><p class="u-dim">' + esc(t('today.minutes %lld', s.light ? 8 : 15)) + '</p>' + img('bench', 'u-hero__art', 760, 594)
+          + (s.trained ? btn('tab', 'u-main', esc(t('tab.progress')), '', 'progress') : btn('start', 'u-main', esc(t('today.start')))) + '</div>'
+          + '<div class="u-card u-list">' + s.lifts.map(function (x, k) { return '<div class="u-row"><i>' + (k + 1) + '</i><span>' + x.name + '<small>' + x.sets.length + ' × ' + x.last.reps + ' · ' + esc(muscle(x)) + '</small></span><b>' + n(x.last.kg) + ' kg</b></div>'; }).join('') + '</div>';
+      },
+
+      food: function (s) {
+        var e = eaten(s), left = GOALS[0] - e[0], C = 2 * Math.PI * 52, share = Math.min(1, e[0] / GOALS[0]);
+        var slots = [t('diary.meal.breakfast'), t('diary.meal.lunch'), t('diary.meal.dinner'), t('diary.meal.snack')];
+        var names = [t('ep.protein'), t('ep.carbs'), t('ep.fat'), t('ep.fiber')];
+        return '<div class="u-card u-kcal"><div class="u-ring"><svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="52"/><circle cx="60" cy="60" r="52" stroke-dasharray="' + (C * share).toFixed(1) + ' ' + C.toFixed(1) + '"/></svg><p><b>' + n(Math.abs(left)) + '</b><small>' + esc(left >= 0 ? t('nc.ring.left') : t('nc.ring.over')) + '</small></p></div><dl>'
+          + names.map(function (x, k) { return '<div><dt>' + esc(x) + '</dt><dd>' + e[k + 1] + ' <small>/ ' + GOALS[k + 1] + ' g</small></dd>' + bar(e[k + 1] / GOALS[k + 1]) + '</div>'; }).join('') + '</dl></div>'
+          + '<h4>' + esc(t('nc.log.prompt')) + '</h4><div class="u-foods">' + FOODS.map(function (x, k) { return btn('eat', 'u-food', svg('plus') + '<span>' + esc(x[0]) + '<small>' + x[1] + ' kcal</small></span>', '', k); }).join('') + '</div>'
+          + '<p class="u-between"><b>' + esc(t('nc.meals')) + '</b>' + (s.meals.some(function (m) { return m.again; }) ? '' : btn('again', 'u-tag', esc(t('meal.yesterday.title')))) + '</p>'
+          + (s.meals.length ? '<div class="u-card u-list u-meals">' + s.meals.map(function (m, k) { var f = FOODS[m.food]; return '<div class="u-row"><i>' + svg('fork') + '</i><span>' + esc(f[0]) + '<small>' + esc(slots[m.slot]) + '</small></span><b>' + f[1] + ' kcal ' + btn('uneat', 'u-x', svg('cross'), t('nc.slot.undo.a11y %@', f[0]), k) + '</b></div>'; }).join('') + '</div>' : '<p class="u-dim">' + esc(t('nc.slot.empty')) + '</p>')
+          + V.water(s);
+      },
+
+      water: function (s) {
+        return '<div class="u-card u-water"><p class="u-between"><b>' + esc(t('water.card.title')) + '</b><small>' + esc(t('water.ofTarget %@', '2.5 L')) + '</small></p><p class="u-big">' + n(s.water / 1000) + ' <small>L</small></p>' + bar(s.water / DRINK)
+          + '<div class="u-two">' + btn('sip', 'u-step', svg('minus'), t('water.a11y.undo'), -1) + btn('sip', 'u-step u-step--on', '+ ' + ML + ' ml', '', 1) + '</div></div>';
+      },
+
+      sleep: function (s) {
+        var p = score(s), C = 2 * Math.PI * 16, ask = function (act, title, names, on) {
+          return '<p><b>' + esc(title) + '</b></p><div class="u-four u-four--' + names.length + '">' + names.map(function (x, k) { return btn(act, 'u-chip' + (on === k ? ' is-on' : ''), esc(x), '', k); }).join('') + '</div>';
+        };
+        var time = function (act, icon, name, value) { return '<div class="u-time"><p>' + svg(icon) + esc(name) + '</p><output>' + hour(value) + '</output><div>' + btn(act, 'u-step', svg('minus'), name + ' − 15 min', -1) + btn(act, 'u-step', svg('plus'), name + ' + 15 min', 1) + '</div></div>'; };
+        return '<div class="u-card u-dusk"><div><p class="u-eyebrow">' + esc(t('sleepv2.lastNight')) + '</p><strong>' + hours(asleep(s)) + '</strong></div><p class="u-score"><svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="16"/><circle cx="20" cy="20" r="16" stroke-dasharray="' + (C * p / 10).toFixed(1) + ' ' + C.toFixed(1) + '"/><text x="20" y="25">' + p + '</text></svg><span><b>'
+          + esc(p < 5 ? t('sleepv2.band.poor') : p < 7 ? t('sleepv2.band.fair') : p < 9 ? t('sleepv2.band.good') : t('sleepv2.band.great')) + '</b><small>' + esc(t('sleepv2.score.of')) + '</small></span></p></div>'
+          + '<div class="u-card u-times">' + time('bed', 'moon', t('sleepLog.bedtime'), s.bed) + time('wake', 'sun', t('sleepLog.wake'), s.wake) + '</div>'
+          + '<div class="u-card u-ask">' + ask('woke', t('sleepv2.q.wakings'), [t('sleepv2.wakings.0'), t('sleepv2.wakings.1'), t('sleepv2.wakings.2')], s.wakings) + ask('rested', t('sleepv2.q.rested'), [t('sleepv2.rested.0'), t('sleepv2.rested.1'), t('sleepv2.rested.2'), t('sleepv2.rested.3')], s.rested) + '</div>'
+          + btn('night', 'u-main', esc(t('sleepLog.save')));
+      },
+
+      // Bảy ngày qua: mỗi nhóm một dòng, chạm để mở.
+      week: function (s) {
+        var e = eaten(s), sessions = s.trained ? 3 : 2, row = function (to, tone, icon, name, value, note, ok) {
+          return btn('tab', 'u-row u-row--' + tone, '<i>' + svg(icon) + '</i><span>' + esc(name) + '<small class="' + (ok ? 'is-good' : '') + '">' + esc(note) + '</small></span><b>' + value + '</b>', '', to);
+        };
+        var near = Math.max(0, GOALS[1] - e[1]), short = Math.max(0, SLEEP - asleep(s));
+        return '<div class="u-card u-list u-seven">' + row('train', 'coral', 'bar', t('ps.g.training'), sessions + ' / 4', sessions > 2 ? t('ps.l.good') : t('ps.gap.training %lld', 1), sessions > 2)
+          + row('food', 'orange', 'fork', t('ps.g.nutrition'), e[1] + ' / 150 g', near ? t('ps.near.protein %@', near) : t('ps.l.good'), !near)
+          + row('sleep', 'violet', 'moon', t('ps.g.sleep'), hours(asleep(s)) + ' / 8h', short ? t('ps.near.sleep %@', short + ' min') : t('ps.l.good'), !short) + '</div>';
+      },
+
+      body: function (s) {
+        var d = Math.round((s.weight - 76) * 10) / 10;
+        return '<div class="u-card u-weigh"><p class="u-between"><b>' + esc(t('weight.title')) + '</b><small>' + esc(d ? t('weight.delta.vsLast %@ %@', (d > 0 ? '+' : '−') + n(Math.abs(d)), 'kg') : t('weight.delta.same')) + '</small></p><p class="u-big">' + n(s.weight) + ' <small>kg</small></p><div class="u-two u-two--three">'
+          + btn('weigh', 'u-step', svg('minus'), '− 0.1 kg', -1) + btn('weigh', 'u-step', svg('plus'), '+ 0.1 kg', 1) + btn('weighed', 'u-step u-step--on', s.weighed ? svg('tick') : esc(t('common.save')), t('common.save')) + '</div></div>';
       },
 
       set: function (s) {
@@ -124,18 +206,16 @@
         }).join('') + '</div>';
       },
 
-      // `still`: thẻ trên trang, đồng hồ đứng yên.
-      rest: function (s, still) {
-        var j = s.just || { lift: 0, set: { kg: 82.5, reps: 5 } }, x = s.lifts[j.lift], r = beat(x, j.set), k = next(s);
+      rest: function (s) {
+        var j = s.just, x = s.lifts[j.lift], r = beat(x, j.set), k = next(s);
         if (k < 0) k = 0;
-        var y = s.lifts[k], at = still && !s.just ? 1 : Math.max(0, open(y)), left = still ? Math.min(s.left, 86) : s.left;
-        var up = still && !s.just ? j.set : y;
+        var y = s.lifts[k], at = Math.max(0, open(y)), left = s.left;
         return '<div class="u-rest"><p class="u-rest__what">' + x.name + ' · ' + load(j.set) + '</p>' + (r.pr ? '<p class="u-pill">' + esc(r.line) + '</p>' : '')
           + '<dl class="u-three"><div><dt>' + esc(t('koa.rest.card.load')) + '</dt><dd>' + n(j.set.kg) + ' kg</dd></div><div><dt>' + esc(t('koa.rest.card.reps')) + '</dt><dd>' + j.set.reps + '</dd></div><div class="' + (r.pr ? 'is-up' : '') + '"><dt>' + esc(t('koa.rest.card.vsLast')) + '</dt><dd>' + esc(r.delta) + '</dd></div></dl>'
-          + '<div class="u-koa">' + (still ? '' : img('koa-rest-tired', 'u-koa__tired', 720, 900)) + img(r.pr && !still ? 'koa-rest-record' : 'koa-rest-calm', 'u-koa__after', 720, 900) + '</div>'
+          + '<div class="u-koa">' + img(r.pr ? 'koa-rest-record' : 'koa-rest-calm', 'u-koa__after', 720, 900) + '</div>'
           + '<div class="u-clock">' + btn('less', 'u-step', '−15s') + '<div><output data-clock>' + clock(left) + '</output><span class="u-bar u-bar--coral"><i data-left data-w="' + left / s.total * 100 + '"></i></span></div>' + btn('plus', 'u-step', '+15s')
           + btn('pause', 'u-step', svg(s.paused ? 'play' : 'pause'), s.paused ? t('workout.rest.resume') : t('workout.rest.pause'))
-          + btn('go', 'u-next', '<b>' + esc(t('koa.rest.startNext')) + '</b><small>' + y.name + ' · ' + esc(t('ws.edit.setNumber %lld', at + 1)) + '/' + y.sets.length + ' · ' + load(up) + '</small>') + '</div></div>';
+          + btn('go', 'u-next', '<b>' + esc(t('koa.rest.startNext')) + '</b><small>' + y.name + ' · ' + esc(t('ws.edit.setNumber %lld', at + 1)) + '/' + y.sets.length + ' · ' + load(y) + '</small>') + '</div></div>';
       },
 
       finish: function (s) {
@@ -165,17 +245,17 @@
       // Chữ A của trang Tiến bộ: sáu mảng, mức tô là phần đã đạt trong bảy ngày.
       letter: function (s) {
         var parts = [
-          ['M357 267V371H270L313 297Q327 267 357 267Z', 267, 371, 0.7, '#ff9230'], ['M362 267V371H449L405 297Q392 267 362 267Z', 267, 371, 0.93, '#b96bff'],
+          ['M357 267V371H270L313 297Q327 267 357 267Z', 267, 371, Math.min(1, eaten(s)[1] / GOALS[1]), '#ff9230'], ['M362 267V371H449L405 297Q392 267 362 267Z', 267, 371, Math.min(1, asleep(s) / SLEEP), '#b96bff'],
           ['M266 377H348L292 472H212Z', 377, 472, 0.7, '#00c98a'], ['M371 377H453L507 472H427Z', 377, 472, 0, '#8a8a8e'],
-          ['M209 477H289L252 540Q225 586 160 587 146 586 152 573Z', 477, 587, (s.trained ? 4 : 3) / 7, '#f2636b'], ['M430 477H510L567 573Q573 586 559 587 494 586 467 540Z', 477, 587, 1, '#7f9cc8'],
+          ['M209 477H289L252 540Q225 586 160 587 146 586 152 573Z', 477, 587, (s.trained ? 3 : 2) / 4, '#f2636b'], ['M430 477H510L567 573Q573 586 559 587 494 586 467 540Z', 477, 587, 1, '#7f9cc8'],
         ];
         return '<svg class="u-letter" viewBox="140 258 440 338" aria-hidden="true"><defs>' + parts.map(function (p, k) { return '<clipPath id="u-a' + k + '"><path d="' + p[0] + '"/></clipPath>'; }).join('') + '</defs>'
           + parts.map(function (p, k) { var h = (p[2] - p[1]) * p[3]; return '<path d="' + p[0] + '" fill="' + p[4] + '" opacity=".25"/><rect clip-path="url(#u-a' + k + ')" x="140" width="440" y="' + (p[2] - h) + '" height="' + h + '" fill="' + p[4] + '"/>'; }).join('') + '</svg>';
       },
 
       tabs: function (s) {
-        return '<nav class="u-tabs">' + [['today', 'home', t('tab.today')], ['progress', 'trend', t('tab.progress')]].map(function (x) {
-          return '<button type="button" data-act="tab" data-arg="' + x[0] + '" aria-label="' + esc(x[2]) + '"' + (s.screen === x[0] ? ' aria-current="page"' : '') + '>' + svg(x[1]) + '</button>';
+        return '<nav class="u-tabs">' + [['today', 'home', t('tab.today')], ['train', 'heart', t('tab.performance')], ['progress', 'trend', t('tab.progress')]].map(function (x) {
+          return '<button type="button" data-act="tab" data-arg="' + x[0] + '" aria-label="' + esc(x[2]) + '"' + (s.screen === x[0] || x[0] === 'train' && s.screen === 'food' ? ' aria-current="page"' : '') + '>' + svg(x[1]) + '</button>';
         }).join('') + '</nav>';
       },
 
@@ -187,7 +267,11 @@
         }
         if (s.screen === 'rest') return '<div class="u-page u-page--rest"><header class="u-head">' + btn('back', 'u-round', svg('down'), t('koa.rest.minimize')) + '</header>' + V.rest(s) + '</div>';
         if (s.screen === 'finish') return '<div class="u-page u-page--rest">' + V.finish(s) + '</div>';
-        if (s.screen === 'progress') return '<div class="u-page u-page--tabs"><h3 class="u-title">' + esc(t('tab.progress')) + '</h3>' + V.letter(s) + '<h4>' + esc(t('strength.title')) + '</h4>' + V.gains(s) + '<div class="u-card">' + V.rank(s) + '</div></div>' + V.tabs(s);
+        var title = function (x) { return '<h3 class="u-title">' + esc(x) + '</h3>'; };
+        if (s.screen === 'train') return '<div class="u-page u-page--tabs">' + title(t('tab.workouts')) + V.halves(s) + V.train(s) + '</div>' + V.tabs(s);
+        if (s.screen === 'food') return '<div class="u-page u-page--tabs">' + title(t('tab.nutrition')) + V.halves(s) + V.food(s) + '</div>' + V.tabs(s);
+        if (s.screen === 'sleep') return '<div class="u-page"><header class="u-head">' + btn('tab', 'u-round', svg('down'), t('common.back'), 'today') + '<p><b>' + esc(t('ps.g.sleep')) + '</b></p></header>' + V.sleep(s) + '</div>';
+        if (s.screen === 'progress') return '<div class="u-page u-page--tabs"><h3 class="u-title">' + esc(t('tab.progress')) + '</h3>' + V.letter(s) + '<h4>' + esc(t('ps.week')) + '</h4>' + V.week(s) + '<h4>' + esc(t('strength.title')) + '</h4>' + V.gains(s) + V.body(s) + '<div class="u-card">' + V.rank(s) + '</div></div>' + V.tabs(s);
         return '<div class="u-page u-page--tabs"><p class="u-brand"><svg viewBox="-46 -40 92 80" aria-hidden="true"><path d="' + env.logo + '"/></svg>ASCND</p>' + V.rank(s) + V.plan(s) + (s.trained || s.off ? '' : V.sore(s)) + (s.off ? '' : V.day(s)) + '</div>' + V.tabs(s);
       },
     };
@@ -220,7 +304,18 @@
     else if (act === 'pause') s.paused = !s.paused;
     else if (act === 'go' || act === 'back') { s.at = Math.max(0, next(s)); s.screen = 'workout'; }
     else if (act === 'finish') finish(s);
-    else if (act === 'tab') s.screen = arg;
+    else if (act === 'eat') s.meals.push({ food: +arg, slot: +arg === 1 ? 1 : +arg === 2 ? 2 : +arg === 0 ? 0 : 3 });
+    else if (act === 'uneat') s.meals.splice(+arg, 1);
+    else if (act === 'again') s.meals.push({ food: 1, slot: 1, again: true }, { food: 2, slot: 2, again: true });
+    else if (act === 'sip') s.water = Math.max(0, Math.min(5000, s.water + ML * arg));
+    else if (act === 'bed') s.bed = (s.bed + 15 * arg + 1440) % 1440;
+    else if (act === 'wake') s.wake = (s.wake + 15 * arg + 1440) % 1440;
+    else if (act === 'woke') s.wakings = +arg;
+    else if (act === 'rested') s.rested = +arg;
+    else if (act === 'night') { s.slept = true; s.screen = 'today'; }
+    else if (act === 'weigh') { s.weight = Math.max(30, Math.min(250, Math.round(s.weight * 10 + +arg) / 10)); s.weighed = false; }
+    else if (act === 'weighed') s.weighed = true;
+    else if (act === 'tab') { s.screen = arg === 'water' ? 'food' : arg; s.spot = arg === 'water' ? '.u-water' : ''; }
   }
   function finish(s) {
     if (!s.trained) {
@@ -235,11 +330,11 @@
 
   // ---- Trên trang ----
   var box = document.querySelector('[data-demo]');
-  if (!box || !box.showModal) return;
+  if (!box) return;
   var env = JSON.parse(document.getElementById('demo-env').textContent), V = kit(env), s = fresh();
-  var app = box.querySelector('[data-app]'), cards = document.querySelectorAll('[data-card]');
+  var app = box.querySelector('[data-app]');
   var calm = matchMedia('(prefers-reduced-motion: reduce)').matches, steps = box.querySelectorAll('[data-step]'), rail = box.querySelectorAll('[data-go]');
-  var shown = null, beatAt = 0;
+  var shown = 'today', beatAt = 0;
 
   // Trang cấm style viết liền (CSP), nên bề rộng thanh đặt bằng script.
   var widths = function (el) { el.querySelectorAll('[data-w]').forEach(function (x) { x.style.width = x.getAttribute('data-w') + '%'; }); };
@@ -249,23 +344,21 @@
     widths(el);
     if (!act) return;
     var same = [].filter.call(el.querySelectorAll('[data-act="' + act + '"]'), function (x) { return x.getAttribute('data-arg') === arg; })[0];
-    if (same) same.focus({ preventScroll: true });
+    if (same) same.focus({ preventScroll: true }); else el.focus({ preventScroll: true });
   };
-  var chapter = { today: 0, workout: 1, rest: 2, finish: 3, progress: 3 };
+  var chapter = { today: 0, train: 0, workout: 1, rest: 2, food: 3, sleep: 4, finish: 5, progress: 5 };
   var draw = function () {
-    cards.forEach(function (c) { var k = c.getAttribute('data-card'); fill(c, k === 'set' && next(s) < 0 ? V.queue(s) : V[k](s, true)); });
-    if (!box.open) return;
-    var y = app.firstChild ? app.firstChild.scrollTop : 0, moved = shown !== s.screen;
+    var y = app.firstElementChild.scrollTop, moved = shown !== s.screen;
     fill(app, V.screen(s));
     app.classList.toggle('is-new', moved);
-    if (!moved) app.firstChild.scrollTop = y;
+    if (!moved) app.firstElementChild.scrollTop = y;
     else {
       app.setAttribute('data-screen', s.screen);
-      if (!app.contains(document.activeElement)) { app.tabIndex = -1; app.focus({ preventScroll: true }); }
       if ((s.screen === 'rest' || s.screen === 'finish') && app.querySelector('.u-pill')) party();
     }
+    if (s.spot) { var spot = app.querySelector(s.spot); app.firstElementChild.scrollTop = spot.offsetTop - app.clientHeight / 3; s.spot = ''; }
     shown = s.screen;
-    steps.forEach(function (x, k) { x.hidden = k !== chapter[s.screen]; });
+    steps.forEach(function (x, k) { x.classList.toggle('is-on', k === chapter[s.screen]); });
     rail.forEach(function (x, k) { if (k === chapter[s.screen]) x.setAttribute('aria-current', 'step'); else x.removeAttribute('aria-current'); });
   };
 
@@ -284,7 +377,7 @@
   // Đồng hồ nghỉ chạy thật, theo giờ máy để không lệch khi đổi tab.
   setInterval(function () {
     var now = Date.now(), gone = Math.floor((now - beatAt) / 1000);
-    if (!box.open || s.screen !== 'rest' || s.paused) { beatAt = now; return; }
+    if (s.screen !== 'rest' || s.paused) { beatAt = now; return; }
     if (gone < 1) return;
     beatAt += gone * 1000;
     s.left = Math.max(0, s.left - gone);
@@ -293,33 +386,24 @@
     app.querySelector('[data-left]').style.width = s.left / s.total * 100 + '%';
   }, 200);
 
-  var enter = function () {
-    if (box.open) return;
-    shown = null; box.showModal(); document.documentElement.classList.add('is-trying');
-    dispatchEvent(new CustomEvent('ascnd:demo', { detail: true }));
-  };
-  box.addEventListener('close', function () { document.documentElement.classList.remove('is-trying'); dispatchEvent(new CustomEvent('ascnd:demo', { detail: false })); draw(); });
-
   document.addEventListener('click', function (e) {
-    var b = e.target.closest('[data-act],[data-try],[data-go],[data-again],[data-leave]');
+    var b = e.target.closest('[data-act],[data-go],[data-again]');
     if (!b) return;
-    if (b.hasAttribute('data-leave')) { box.close(); return; }
-    if (b.hasAttribute('data-try')) { enter(); draw(); return; }
-    if (b.hasAttribute('data-again')) { s = fresh(); draw(); return; }
+    if (b.hasAttribute('data-again')) { s = fresh(); dispatchEvent(new Event('ascnd:chapter')); draw(); return; }
     if (b.hasAttribute('data-go')) {
       var to = b.getAttribute('data-go');
       if (to === 'workout' && next(s) < 0) to = 'finish';
       if (to === 'rest') { if (next(s) < 0) to = 'finish'; else if (!s.just) { s.at = 0; s.lifts[0].kg = 82.5; press(s, 'log'); } s.left = s.total = REST; }
       if (to === 'workout') press(s, 'start');
+      if (to === 'finish') press(s, 'finish');
+      if (to !== s.screen || to !== shown) dispatchEvent(new Event('ascnd:chapter'));
       s.screen = to; draw(); return;
     }
-    var act = b.getAttribute('data-act'), inside = box.contains(b);
-    press(s, act, b.getAttribute('data-arg'));
+    press(s, b.getAttribute('data-act'), b.getAttribute('data-arg'));
     beatAt = Date.now();
-    // Trên trang, nút chuyển màn thì mở bản dùng thử ngay màn đó; các nút còn lại đổi số tại chỗ.
-    if (!inside && ['start', 'log', 'go', 'tab'].indexOf(act) >= 0) enter();
     draw();
   });
-  document.documentElement.classList.add('can-try');
-  draw();
+  app.tabIndex = -1;
+  app.inert = false;
+  widths(app);
 })(this);
