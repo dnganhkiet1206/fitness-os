@@ -22,7 +22,7 @@ public struct SupabaseFeedbackAdmin: FeedbackAdminRemote {
       let role: String = try await client.rpc("my_app_role").execute().value
       return role
     } catch {
-      throw SupabaseModeration.failure(error)
+      throw SupabaseAdmin.failure(error)
     }
   }
 
@@ -37,7 +37,7 @@ public struct SupabaseFeedbackAdmin: FeedbackAdminRemote {
           p_before_id: beforeId, p_limit: limit)
       ).execute().value
     } catch {
-      throw SupabaseModeration.failure(error)
+      throw SupabaseAdmin.failure(error)
     }
   }
 
@@ -47,7 +47,7 @@ public struct SupabaseFeedbackAdmin: FeedbackAdminRemote {
         "admin_feedback_set", params: SetParams(p_id: id, p_status: status.rawValue, p_note: note)
       ).execute().value
     } catch {
-      throw SupabaseModeration.failure(error)
+      throw SupabaseAdmin.failure(error)
     }
   }
 
@@ -56,7 +56,7 @@ public struct SupabaseFeedbackAdmin: FeedbackAdminRemote {
       return try await client.storage.from(Feedback.bucket)
         .createSignedURL(path: path, expiresIn: Self.signedURLSeconds)
     } catch {
-      throw SupabaseModeration.failure(error)
+      throw SupabaseAdmin.failure(error)
     }
   }
 

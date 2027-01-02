@@ -169,7 +169,7 @@ ASCND là **"Personal Evidence Engine" có Koa làm giao diện** — vòng lõi
 
 - Chỉ số bắc cầu: **R7L** — tỷ lệ quay lại tập trong 7 ngày sau lần lỡ đầu tiên.
 - Làm ngay: thí nghiệm E1 (thí nghiệm có chủ đích, mock trước), E2 (chế độ bóng), E3 (lọc nhận định hiển nhiên).
-- Cộng đồng: khoá lối vào cho người dùng (biểu tượng "đang phát triển"), chỉ mở cho dev; giữ code và dữ liệu.
+- ~~Cộng đồng: khoá lối vào cho người dùng (biểu tượng "đang phát triển"), chỉ mở cho dev; giữ code và dữ liệu.~~ **02/01/2027, Kiệt: gỡ hẳn Cộng đồng khỏi app, cả code**; dữ liệu trên máy chủ chưa đụng tới.
 - Người thử: chưa có người thật; agent dùng người dùng mô phỏng để kiểm cơ chế — kết quả mô phỏng không phải bằng chứng
   về hành vi người dùng.
 

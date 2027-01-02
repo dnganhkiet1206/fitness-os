@@ -39,3 +39,16 @@ echo "ÁP $n MIGRATION LÊN MỘT CỤM: ĐÚNG ($tables bảng public, $policie
 # Kịch bản cho migration `*_xsuite_*` — cần cả bảng lõi lẫn hàm Cộng đồng, nên
 # bộ lõi và bộ Cộng đồng đều bỏ qua chúng; chỉ cụm này có đủ hai nửa.
 for t in "$HERE"/*.test.sql; do [ -e "$t" ] || continue; (cd /var/tmp && "${P[@]}" -f "$t"); echo "KỊCH BẢN $(basename "$t"): ĐÚNG"; done
+# Bản nháp chưa chạy trên production (`supabase/drafts/*.sql`): mỗi bản thử trên hai bản sao của cụm này —
+# một có dữ liệu mẫu (`.before.sql`, bản nháp, `.after.sql`), một sạch để chạy lại mọi kịch bản ở trên.
+for d in "${DRAFT_DIR:-$ROOT/supabase/drafts}"/*.sql; do
+  case "$d" in *.before.sql|*.after.sql) continue;; esac
+  [ -e "$d" ] || continue
+  for set in seeded clean; do
+    run "$BIN/createdb -h $DIR -p $PORT -U postgres -T postgres draft"
+    if [ $set = seeded ]; then files=("${d%.sql}.before.sql" "$d" "${d%.sql}.after.sql"); else files=("$d" "$HERE"/*.test.sql); fi
+    for f in "${files[@]}"; do (cd /var/tmp && "${P[@]}" -d draft -f "$f" >/dev/null); done
+    run "$BIN/dropdb -h $DIR -p $PORT -U postgres draft"
+  done
+  echo "BẢN NHÁP $(basename "$d"): ĐÚNG"
+done

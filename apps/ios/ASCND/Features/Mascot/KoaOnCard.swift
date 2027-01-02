@@ -66,7 +66,7 @@ extension KoaSpot {
 }
 
 /// A page with nothing logged yet: Koa's scene, what goes here, and one button to start. Only for the user's own first
-/// use; load errors, empty searches and the community keep the plain `DSEmptyState`.
+/// use; load errors, and empty searches keep the plain `DSEmptyState`.
 ///
 /// Màn trống lần đầu: cảnh của Koa ở trên, bên dưới nói màn này để làm gì và một nút bắt đầu, tất cả trong một thẻ.
 /// Màn lỗi, tìm không thấy và Cộng đồng vẫn dùng `DSEmptyState`.

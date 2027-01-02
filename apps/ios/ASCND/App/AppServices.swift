@@ -1695,17 +1695,6 @@ final class AppServices {
     return edge
   }
 
-  /// Nhắn tin (15/10): server chưa có (`MESSAGING-PLAN.md`) → `nil`, app không hiện
-  /// lối vào nào. Bản Debug thử giao diện với `SIMCTL_CHILD_ASCND_FAKE_DM=1`.
-  func makeDirectMessages() -> (any DMSource)? {
-    #if DEBUG
-      if ProcessInfo.processInfo.environment["ASCND_FAKE_DM"] == "1" { return FakeDMSource.shared }
-    #endif
-    // Nhắn tin thật (20/10, `20261020130000_community_direct_messages.sql`). Lối vào chỉ hiện
-    // khi hộp thư đọc được — trước khi migration lên server thì RPC hỏng, nút ẩn.
-    return backend.map { SupabaseDMSource(backend: $0) }
-  }
-
   /// Trí nhớ coach (#527): đọc + xoá `coach_memory`.
   func makeCoachMemory(userId: String) -> CoachMemoryBook? {
     guard let backend else { return nil }
@@ -1855,26 +1844,10 @@ final class AppServices {
     return book
   }
 
-  /// Feed Cộng đồng (#527, lát 1): đọc `community_*` qua RLS, ảnh minh hoạ ở
-  /// bucket công khai `community-art`.
-  func makeCommunityFeed(userId: String) -> CommunityFeedBook? {
-    guard let backend else { return nil }
-    return CommunityFeedBook(userId: userId, remote: SupabaseCommunity(backend: backend))
-  }
-
-  /// Bảng kiểm duyệt Cộng đồng (#915, giai đoạn 1): hàng đợi báo cáo / kháng
-  /// nghị qua RPC `mod_*`. Chỉ hỏi vai trò khi mở bảng — người thường không
-  /// thấy lối vào, không một lời gọi dữ liệu quản trị nào rời máy.
-  func makeModeration(userId: String) -> ModerationBook? {
-    guard let backend else { return nil }
-    return ModerationBook(userId: userId, remote: SupabaseModeration(backend: backend))
-  }
-
-  /// Quản trị Cộng đồng (#915, giai đoạn 2): người dùng / vai trò / nhật ký /
-  /// thư viện ảnh qua RPC `admin_*`. Chỉ admin mới tải dữ liệu.
+  /// Người dùng, vai trò và nhật ký quản trị qua RPC `admin_*`. Chỉ admin mới tải dữ liệu.
   func makeAdmin(userId: String) -> AdminBook? {
     guard let backend else { return nil }
-    return AdminBook(userId: userId, remote: SupabaseModeration(backend: backend))
+    return AdminBook(userId: userId, remote: SupabaseAdmin(backend: backend))
   }
 
   /// Hộp thư góp ý admin (Lát 2, Kiệt duyệt 14/12/2026): RPC `admin_feedback_*`, ảnh qua link
@@ -1891,80 +1864,6 @@ final class AppServices {
     return AdminOpsBook(userId: userId, remote: SupabaseAdminOps(backend: backend))
   }
 
-  /// "Báo cáo của tôi" (#915, giai đoạn 2): báo cáo của chính mình qua RPC
-  /// `community_my_reports()`.
-  func makeMyReports(userId: String) -> MyReportsBook? {
-    guard let backend else { return nil }
-    return MyReportsBook(userId: userId, remote: SupabaseCommunity(backend: backend))
-  }
-
-  /// Hồ sơ cộng đồng của mình (#527, lát 2): `community_profiles` (upsert theo
-  /// `user_id`) + số buổi tập / bữa ăn để mở khoá linh vật.
-  func makeCommunityProfile(userId: String) -> CommunityProfileBook? {
-    guard let backend else { return nil }
-    return CommunityProfileBook(userId: userId, remote: SupabaseCommunity(backend: backend))
-  }
-
-  /// Một bài + bình luận (#527, lát 3): `community_posts` / `community_comments`
-  /// / `community_comment_mentions` / `community_mutes` qua RLS; gửi online.
-  func makeCommunityPost(userId: String, postId: String) -> CommunityPostBook? {
-    guard let backend else { return nil }
-    return CommunityPostBook(userId: userId, postId: postId, remote: SupabaseCommunity(backend: backend))
-  }
-
-  /// Hồ sơ cộng đồng của một người (#527, lát 5): hồ sơ / theo dõi / bài theo
-  /// loại / thống kê / huy hiệu / tắt tiếng / chặn / báo cáo qua RLS + RPC.
-  func makeCommunityUser(userId: String, targetId: String) -> CommunityUserBook? {
-    guard let backend else { return nil }
-    return CommunityUserBook(userId: userId, targetId: targetId, remote: SupabaseCommunity(backend: backend))
-  }
-
-  /// Thử thách cộng đồng (#527, lát 14): tổng quan / lịch sử qua RPC, tham
-  /// gia / rời qua RLS, nhận thưởng qua `claim_community_challenge`.
-  func makeCommunityChallenges(userId: String) -> CommunityChallengesBook? {
-    guard let backend else { return nil }
-    return CommunityChallengesBook(userId: userId, remote: SupabaseCommunity(backend: backend))
-  }
-
-  /// Chia sẻ một công thức (#527, lát 13): bữa 30 ngày + món + khẩu phần gốc,
-  /// RPC `share_recipe*`.
-  /// Bản ghi bữa / buổi đã đăng lên Cộng đồng (`useMySharedSessions`) — lối
-  /// "Chia sẻ lên Cộng đồng" của thẻ bữa. Không đọc được → `nil` (chưa biết
-  /// thì chưa hiện lối, như RN).
-  func sharedPostSourceIds(userId: String) async -> Set<String>? {
-    guard let backend else { return nil }
-    return (try? await SupabaseCommunity(backend: backend).sharedSessionIds(me: userId)).map(Set.init)
-  }
-
-  func makeCommunityShareRecipe(userId: String, mealId: String?) -> CommunityShareRecipeBook? {
-    guard let backend else { return nil }
-    return CommunityShareRecipeBook(userId: userId, picked: mealId, remote: SupabaseCommunity(backend: backend))
-  }
-
-  /// Chia sẻ tiến trình (#527, lát 12): bài có tạ 90 ngày qua `historySource`
-  /// (chỉ đọc), xem trước + đăng qua RPC.
-  func makeCommunityShareProgress(userId: String) -> CommunityShareProgressBook? {
-    guard let backend else { return nil }
-    return CommunityShareProgressBook(userId: userId, remote: SupabaseCommunity(backend: backend), history: historySource)
-  }
-
-  /// Chia sẻ một buổi tập (#527, lát 11): buổi 30 ngày qua `historySource`
-  /// (chỉ đọc), ảnh thư viện, RPC `share_workout*`.
-  func makeCommunityShareWorkout(userId: String, sessionId: String?) -> CommunityShareWorkoutBook? {
-    guard let backend else { return nil }
-    return CommunityShareWorkoutBook(
-      userId: userId, picked: sessionId, remote: SupabaseCommunity(backend: backend), history: historySource)
-  }
-
-  /// Quyền riêng tư Cộng đồng (#527, lát 10): cài đặt riêng, chặn / tắt
-  /// tiếng, xoá mọi bài — qua RLS.
-  func makeCommunityPrivacy(userId: String) -> CommunityPrivacyBook? {
-    guard let backend else { return nil }
-    return CommunityPrivacyBook(userId: userId, remote: SupabaseCommunity(backend: backend))
-  }
-
-  /// Hộp thông báo Cộng đồng (#527, lát 9): thông báo + hồ sơ + tên thử thách,
-  /// đánh dấu đã đọc qua RPC.
   /// Xoá tài khoản qua `delete-account` (App Store 5.1.1(v)).
   var accountDeleter: (any AccountDeleter)? { backend.map { SupabaseAccountDeleter(backend: $0) } }
 
@@ -2084,36 +1983,6 @@ final class AppServices {
     guard let userId = session.session?.userId, let coordinator = makePurchaseCoordinator() else { return nil }
     let config = StoreProductConfig(infoDictionary: Bundle.main.infoDictionary ?? [:])
     return PurchaseController(coordinator: coordinator, config: config, userId: userId)
-  }
-
-  func makeCommunityInbox(userId: String) -> CommunityInboxBook? {
-    guard let backend else { return nil }
-    return CommunityInboxBook(userId: userId, remote: SupabaseCommunity(backend: backend))
-  }
-
-  /// Tìm người / công thức / bài (#527, lát 8): RPC tìm + theo dõi qua RLS.
-  func makeCommunitySearch(userId: String, mode: CommunitySearch.Mode) -> CommunitySearchBook? {
-    guard let backend else { return nil }
-    return CommunitySearchBook(userId: userId, mode: mode, remote: SupabaseCommunity(backend: backend))
-  }
-
-  /// Thư viện Đã lưu (#527, lát 7): dòng lưu của mình + bài qua RLS.
-  func makeCommunitySaved(userId: String) -> CommunitySavedBook? {
-    guard let backend else { return nil }
-    return CommunitySavedBook(userId: userId, remote: SupabaseCommunity(backend: backend))
-  }
-
-  /// Thích / lưu / menu bài (#527, lát 6): ghi thẳng server qua RLS + RPC.
-  /// "Thử workout" (#527, lát 15): ghi `community_post_tries`; template do
-  /// `PlanEditor.copyShared` của luồng tập tạo (màn truyền vào).
-  func makeCommunityTry(userId: String) -> CommunityTryBook? {
-    guard let backend else { return nil }
-    return CommunityTryBook(userId: userId, remote: SupabaseCommunity(backend: backend)) { UUID().uuidString.lowercased() }
-  }
-
-  func makeCommunityPostActions(userId: String) -> CommunityPostActions? {
-    guard let backend else { return nil }
-    return CommunityPostActions(userId: userId, remote: SupabaseCommunity(backend: backend))
   }
 
   func didBecomeActive() {

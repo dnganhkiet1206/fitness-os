@@ -20,7 +20,7 @@ public struct SupabaseAdminOps: AdminOpsRemote {
       let role: String = try await client.rpc("my_app_role").execute().value
       return role
     } catch {
-      throw SupabaseModeration.failure(error)
+      throw SupabaseAdmin.failure(error)
     }
   }
 
@@ -28,7 +28,7 @@ public struct SupabaseAdminOps: AdminOpsRemote {
     do {
       return try await client.rpc("admin_user_ai", params: ["p_user": id]).execute().value
     } catch {
-      throw SupabaseModeration.failure(error)
+      throw SupabaseAdmin.failure(error)
     }
   }
 
@@ -38,7 +38,7 @@ public struct SupabaseAdminOps: AdminOpsRemote {
         "admin_refund_ai_call", params: ["p_reservation": operation, "p_reason": reason]
       ).execute().value
     } catch {
-      throw SupabaseModeration.failure(error)
+      throw SupabaseAdmin.failure(error)
     }
   }
 
@@ -48,7 +48,7 @@ public struct SupabaseAdminOps: AdminOpsRemote {
         "admin_reset_ai_usage", params: ResetParams(p_user: user, p_kind: kind, p_reason: reason)
       ).execute().value
     } catch {
-      throw SupabaseModeration.failure(error)
+      throw SupabaseAdmin.failure(error)
     }
   }
 
@@ -72,7 +72,7 @@ public struct SupabaseAdminOps: AdminOpsRemote {
     do {
       return try await client.rpc("admin_ai_switches").execute().value
     } catch {
-      throw SupabaseModeration.failure(error)
+      throw SupabaseAdmin.failure(error)
     }
   }
 
@@ -82,7 +82,7 @@ public struct SupabaseAdminOps: AdminOpsRemote {
         "admin_set_ai_switch", params: SwitchParams(p_kind: kind, p_enabled: enabled, p_reason: reason)
       ).execute().value
     } catch {
-      throw SupabaseModeration.failure(error)
+      throw SupabaseAdmin.failure(error)
     }
   }
 
@@ -106,7 +106,7 @@ public struct SupabaseAdminOps: AdminOpsRemote {
     do {
       return try await client.rpc("admin_ops_health").execute().value
     } catch {
-      throw SupabaseModeration.failure(error)
+      throw SupabaseAdmin.failure(error)
     }
   }
 }

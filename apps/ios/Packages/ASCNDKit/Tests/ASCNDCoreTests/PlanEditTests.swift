@@ -569,46 +569,9 @@ struct PlanEditTests {
   }
 }
 
-/// Bản sao template (#430): "Thử workout" — hành động sao chép duy nhất của RN
-/// (`workoutFromPost`) — và các bất biến chống trùng id / ghi đè.
+/// Bản sao template (#430): các bất biến chống trùng id / ghi đè.
 @MainActor
 struct TemplateCopyTests {
-  private let lines = [
-    SharedWorkoutLine(exerciseId: "ex-bench", exerciseName: "Bench Press", library: true, sets: 4, reps: 6),
-    SharedWorkoutLine(exerciseId: "ex-mine", exerciseName: "My Curl", library: false, sets: 3, reps: 12),
-    SharedWorkoutLine(exerciseId: nil, exerciseName: "Typed Row", library: true, sets: 3, reps: 10),
-    SharedWorkoutLine(exerciseId: "ex-dip", exerciseName: "Dips", library: true, sets: 0, reps: -2),
-  ]
-
-  /// `workoutFromPost`: chỉ bài thư viện có id, tạ về 0, sets/reps ≥ 1, đếm bài bỏ.
-  @Test func sharedWorkoutKeepsStructureNotLoad() {
-    let d = TemplateCopy.fromShared(title: nil, lines: lines, fallbackName: "Buổi tập")
-    #expect(d.name == "Buổi tập" && d.skipped == 2)
-    #expect(d.exercises.map(\.exerciseId) == ["ex-bench", "ex-dip"])
-    #expect(d.exercises.allSatisfy { $0.weightKg == 0 })
-    #expect(d.exercises[1].sets == 1 && d.exercises[1].reps == 1)
-    #expect(TemplateCopy.fromShared(title: "Push A", lines: [], fallbackName: "x").name == "Push A")
-  }
-
-  /// Thử: template MỚI loại `community`, không gán ngày; bấm lại cùng id là
-  /// idempotent — kể cả sau khi đã lên server và làm mới.
-  @Test func tryCreatesACommunityTemplateIdempotently() async throws {
-    let h = Harness()
-    await h.flow.start()
-    let (t, skipped) = try await h.editor.copyShared(id: "TRY-1", title: "Push A", lines: lines, fallbackName: "x")
-    #expect(t.id == "try-1" && t.type == "community" && skipped == 2)
-    _ = try await h.editor.copyShared(id: "try-1", title: "Push A", lines: lines, fallbackName: "x")
-    #expect(await h.store.outbox.count == 1)
-    #expect(await h.store.outbox.allSatisfy { $0.kind == PlanEdit.templateKind }, "không gán ngày")
-    _ = await h.sync()
-    await h.flow.refresh()
-    _ = try await h.editor.copyShared(id: "try-1", title: "Push A", lines: lines, fallbackName: "x")
-    #expect(await h.server.templates.count == 1)
-    await #expect(throws: PlanEditor.Refusal.noExercises) {
-      _ = try await h.editor.copyShared(id: "try-2", title: nil, lines: [lines[1]], fallbackName: "x")
-    }
-  }
-
   /// Bất biến chống trùng (âm): id đã là của template KHÁC nội dung → từ chối.
   /// Trước #430 lệnh "tạo" trả về template CŨ, hàng mới bị server bỏ trùng và
   /// gán ngày trỏ vào template cũ — người dùng tưởng có template mới.

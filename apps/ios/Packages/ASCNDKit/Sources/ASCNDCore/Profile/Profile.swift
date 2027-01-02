@@ -507,26 +507,6 @@ public final class ProfileBook {
     }
   }
 
-  /// Chỉ đổi TÊN (15/10, gộp hai tên — chủ dự án: "gộp tên luôn"): tên công khai
-  /// của cộng đồng là tên chính; lưu ở đâu cũng ghi `profiles.name` theo. Cùng cột
-  /// `name` mà form vẫn ghi — không đổi schema. Tên trống hoặc không đổi → không ghi.
-  public func saveName(_ name: String) async throws(ProfileSaveFailure) {
-    let name = name.trimmingCharacters(in: .whitespacesAndNewlines)
-    guard !name.isEmpty, name != profile?.name else { return }
-    do {
-      try await writer.update(userId: userId, row: .object(["name": .string(name)]))
-    } catch let f as ProfileSaveFailure {
-      throw f
-    } catch {
-      throw NetworkFailure.isOffline(error) ? .offline : .server(code: nil)
-    }
-    if var next = profile {
-      next.name = name
-      profile = next
-      try? await cache.save(userId: userId, next)
-    }
-  }
-
   /// Chỉ đổi mục tiêu calo (09/11, "Áp dụng" gợi ý calo — Kiệt duyệt mock): một cột
   /// `tdee_target_kcal`, đạm / tinh bột / béo giữ nguyên. Cần mạng như mọi lần lưu hồ sơ.
   public func saveCalorieTarget(_ kcal: Int) async throws(ProfileSaveFailure) {

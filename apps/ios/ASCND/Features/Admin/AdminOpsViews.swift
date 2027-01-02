@@ -33,13 +33,13 @@ struct AdminOpsHealthScreen: View {
       await book?.loadHealth()
     }
     .sheet(item: $pausing) { sw in
-      ModerationReasonSheet(
+      AdminReasonSheet(
         title: String(localized: "admin.ops.switches.offtitle"),
         message: String(localized: "admin.ops.switches.offbody"),
         requiresReason: true,
         confirmTitle: String(localized: "admin.ops.switches.off"),
         destructive: true
-      ) { reason, _ in Task { await setSwitch(sw.kind, enabled: false, reason: reason) } }
+      ) { reason in Task { await setSwitch(sw.kind, enabled: false, reason: reason) } }
     }
   }
 
@@ -48,7 +48,7 @@ struct AdminOpsHealthScreen: View {
     switch await book.setSwitch(kind: kind, enabled: enabled, reason: reason) {
     case .success: break
     case .failure(.server(code: "22023")): message = String(localized: "admin.ops.refund.short")
-    case .failure(let f): message = ModerationFailureText.text(f)
+    case .failure(let f): message = AdminText.text(f)
     }
   }
 
@@ -72,10 +72,10 @@ struct AdminOpsHealthScreen: View {
     case .notStaff:
       DSEmptyState(
         systemImage: "shield.slash", title: String(localized: "admin.ops.health.title"),
-        message: String(localized: "community.mod.notstaff"))
+        message: String(localized: "admin.notstaff"))
     case .failed:
       DSErrorView(
-        message: book.failure.map(ModerationFailureText.text) ?? String(localized: "community.mod.loadfailed")
+        message: book.failure.map(AdminText.text) ?? String(localized: "admin.loadfailed")
       ) { Task { await book.loadHealth() } }
     case .ready:
       if let h = book.health { list(h, book: book) }
@@ -192,22 +192,22 @@ struct AdminUserAIScreen: View {
       await book?.loadAccount(id: userId)
     }
     .sheet(item: $refundTarget) { op in
-      ModerationReasonSheet(
+      AdminReasonSheet(
         title: String(localized: "admin.ops.refund"),
         message: String(localized: "admin.ops.refund.body"),
         requiresReason: true,
         confirmTitle: String(localized: "admin.ops.refund")
-      ) { reason, _ in Task { await runRefund(op, reason: reason) } }
+      ) { reason in Task { await runRefund(op, reason: reason) } }
     }
     .sheet(item: $resetTarget) { scope in
-      ModerationReasonSheet(
+      AdminReasonSheet(
         title: scope.kind == nil
           ? String(localized: "admin.ops.reset.all")
           : String(localized: "admin.ops.reset.one \(scope.kind ?? "")"),
         message: String(localized: "admin.ops.reset.body \(scope.calls)"),
         requiresReason: true,
         confirmTitle: String(localized: "admin.ops.reset.confirm")
-      ) { reason, _ in Task { await runReset(scope, reason: reason) } }
+      ) { reason in Task { await runReset(scope, reason: reason) } }
     }
   }
 
@@ -226,10 +226,10 @@ struct AdminUserAIScreen: View {
     case .notStaff:
       DSEmptyState(
         systemImage: "shield.slash", title: String(localized: "admin.ops.account.title"),
-        message: String(localized: "community.mod.notstaff"))
+        message: String(localized: "admin.notstaff"))
     case .failed:
       DSErrorView(
-        message: book.failure.map(ModerationFailureText.text) ?? String(localized: "community.mod.loadfailed")
+        message: book.failure.map(AdminText.text) ?? String(localized: "admin.loadfailed")
       ) { Task { await book.loadAccount(id: userId) } }
     case .ready:
       if let a = book.account { list(a, book: book) }
@@ -246,21 +246,21 @@ struct AdminUserAIScreen: View {
         }
         if let expires = a.tierExpiresAt {
           LabeledContent {
-            Text(verbatim: ModerationTargetScreen.dateText(expires))
+            Text(verbatim: AdminText.date(expires))
           } label: {
             Text("admin.ops.account.expires")
           }
         }
         if let created = a.createdAt {
           LabeledContent {
-            Text(verbatim: ModerationTargetScreen.dateText(created))
+            Text(verbatim: AdminText.date(created))
           } label: {
             Text("admin.ops.account.joined")
           }
         }
         if let last = a.lastSignInAt {
           LabeledContent {
-            Text(verbatim: ModerationTargetScreen.dateText(last))
+            Text(verbatim: AdminText.date(last))
           } label: {
             Text("admin.ops.account.lastsignin")
           }
@@ -355,7 +355,7 @@ struct AdminUserAIScreen: View {
     case .failure(.server(code: "54000")):
       message = String(localized: "admin.ops.reset.limit")
     case .failure(let f):
-      message = ModerationFailureText.text(f)
+      message = AdminText.text(f)
     }
   }
 
@@ -373,7 +373,7 @@ struct AdminUserAIScreen: View {
           .font(DS.TextStyle.caption)
           .foregroundStyle(op.failed ? DS.Color.readinessYellow.swiftUI : DS.Color.mutedForeground.swiftUI)
       }
-      Text(verbatim: ModerationTargetScreen.dateText(op.createdAt) + (op.errorCode.map { " · \($0)" } ?? ""))
+      Text(verbatim: AdminText.date(op.createdAt) + (op.errorCode.map { " · \($0)" } ?? ""))
         .font(DS.TextStyle.footnote)
         .foregroundStyle(DS.Color.mutedForeground.swiftUI)
       if op.autoReleased {
@@ -411,7 +411,7 @@ struct AdminUserAIScreen: View {
     case .failure(.server(code: "54000")):
       message = String(localized: "admin.ops.refund.limit")
     case .failure(let f):
-      message = ModerationFailureText.text(f)
+      message = AdminText.text(f)
     }
   }
 
