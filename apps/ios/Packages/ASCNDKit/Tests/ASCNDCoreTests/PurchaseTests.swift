@@ -325,7 +325,10 @@ struct PurchaseTests {
     }
   }
 
-  @Test func restoreSkipsOtherAccountsTransactions() async {
+  /// 02/01/2027: a transaction with another token is sent on an explicit
+  /// restore (the server moves it only from a deleted account with the same
+  /// Apple ID). Refused: reported as a failure, never finished.
+  @Test func restoreOtherTokenRefusedIsNotFinished() async {
     var client = FakeStoreClient()
     client.entitlements = [
       PurchaseAttempt(
@@ -333,11 +336,44 @@ struct PurchaseTests {
         appAccountToken: UUID(uuidString: "123e4567-e89b-12d3-a456-426614174001"),
         state: .verified(transactionID: "tx-other")),
     ]
-    let verifier = FakeVerifier()
+    let verifier = FakeVerifier(result: .failure(.verificationFailed(.unauthorised)))
     let outcome = await coordinator(client: client, verifier: verifier).restore(userId: Self.userId)
-    #expect(outcome == .failed(.entitlementUnconfirmed))
-    #expect(verifier.verified.values.isEmpty)
+    #expect(outcome == .failed(.verificationFailed(.unauthorised)))
+    #expect(verifier.verified.values == ["tx-other"])
     #expect(client.finished.values.isEmpty)
+  }
+
+  /// Accepted (the chain was adopted): restored and finished.
+  @Test func restoreOtherTokenAdoptedIsRestored() async {
+    var client = FakeStoreClient()
+    client.entitlements = [
+      PurchaseAttempt(
+        productID: Self.max.id,
+        appAccountToken: UUID(uuidString: "123e4567-e89b-12d3-a456-426614174001"),
+        state: .verified(transactionID: "tx-deleted-account")),
+    ]
+    let verifier = FakeVerifier(result: .success(PurchaseVerification(tier: .max)))
+    let outcome = await coordinator(client: client, verifier: verifier, tierSource: FakeTierSource(tier: .max))
+      .restore(userId: Self.userId)
+    #expect(outcome == .verified(tier: .max, lifecycle: .active))
+    #expect(client.finished.values == ["tx-deleted-account"])
+  }
+
+  /// This account's own transaction is tried before another token's, and no
+  /// transaction without a token or for an unknown product is ever sent.
+  @Test func restoreTriesOwnTokenFirst() async {
+    var client = FakeStoreClient()
+    client.entitlements = [
+      PurchaseAttempt(productID: Self.plus.id, appAccountToken: UUID(uuidString: "123e4567-e89b-12d3-a456-426614174001"), state: .verified(transactionID: "tx-other")),
+      PurchaseAttempt(productID: Self.plus.id, appAccountToken: nil, state: .verified(transactionID: "tx-none")),
+      PurchaseAttempt(productID: "ascnd.unknown", appAccountToken: UUID(uuidString: Self.userId), state: .verified(transactionID: "tx-unknown")),
+      PurchaseAttempt(productID: Self.plus.id, appAccountToken: UUID(uuidString: Self.userId), state: .verified(transactionID: "tx-own")),
+    ]
+    let verifier = FakeVerifier()
+    let outcome = await coordinator(client: client, verifier: verifier, tierSource: FakeTierSource(tier: .plus))
+      .restore(userId: Self.userId)
+    #expect(outcome == .verified(tier: .plus, lifecycle: .active))
+    #expect(verifier.verified.values == ["tx-own"])
   }
 
   @Test func duplicateProductIDsAreNotConfigured() async {

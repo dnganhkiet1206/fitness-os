@@ -5,6 +5,8 @@ CREATE SCHEMA auth;
 -- không được tính vào ngưỡng tự ẩn. Mặc định CŨ ở stub để người dùng của các
 -- bộ test là tài khoản bình thường; bộ nào cần tài khoản MỚI thì tự đặt.
 CREATE TABLE auth.users (id uuid PRIMARY KEY, email text, created_at timestamptz NOT NULL DEFAULT now() - interval '400 days');
+-- `auth.identities`: trigger chặn tạo lại tài khoản (20270102120000) nằm trên bảng này.
+CREATE TABLE auth.identities (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), user_id uuid NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE, provider text NOT NULL, provider_id text NOT NULL, identity_data jsonb NOT NULL DEFAULT '{}'::jsonb);
 CREATE FUNCTION auth.uid() RETURNS uuid LANGUAGE sql STABLE AS $$ SELECT nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
 CREATE FUNCTION auth.role() RETURNS text LANGUAGE sql STABLE AS $$ SELECT nullif(current_setting('request.jwt.claim.role', true), '') $$;
 GRANT USAGE ON SCHEMA auth, public TO anon, authenticated, service_role;

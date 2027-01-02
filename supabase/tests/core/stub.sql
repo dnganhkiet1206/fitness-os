@@ -6,6 +6,8 @@ CREATE SCHEMA auth;
 -- `raw_user_meta_data`: trigger `on_auth_user_created` (20260212040248) đọc nó
 -- để tạo hồ sơ — từ #132 bộ lõi nạp MỌI migration, trigger ấy có thật ở đây.
 CREATE TABLE auth.users (id uuid PRIMARY KEY, raw_user_meta_data jsonb);
+-- `auth.identities`: trigger chặn tạo lại tài khoản (20270102120000) nằm trên bảng này.
+CREATE TABLE auth.identities (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), user_id uuid NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE, provider text NOT NULL, provider_id text NOT NULL, identity_data jsonb NOT NULL DEFAULT '{}'::jsonb);
 CREATE FUNCTION auth.uid() RETURNS uuid LANGUAGE sql STABLE AS $$ SELECT nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
 CREATE FUNCTION auth.role() RETURNS text LANGUAGE sql STABLE AS $$ SELECT nullif(current_setting('request.jwt.claim.role', true), '') $$;
 GRANT USAGE ON SCHEMA auth, public TO anon, authenticated, service_role;
