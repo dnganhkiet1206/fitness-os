@@ -54058,29 +54058,6 @@
         }
       }
     },
-    "wh.tpl.copyName %@": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ (copy)"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ (copia)"
-          }
-        },
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ (bản sao)"
-          }
-        }
-      }
-    },
     "wh.tpl.deleteMessage %@": {
       "extractionState": "manual",
       "localizations": {

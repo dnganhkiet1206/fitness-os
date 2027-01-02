@@ -141,7 +141,8 @@ struct TemplatesSection: View {
       Task {
         await templateAction { editor in
           try await editor.create(
-            id: editor.newTemplateId(), name: String(localized: "wh.tpl.copyName \(t.name)"),
+            // Tên đã có nên `PlanEditor` thêm số: "Thân dưới B" → "Thân dưới B 2".
+            id: editor.newTemplateId(), name: t.name,
             type: t.type ?? PlanEdit.defaultType, exercises: t.exercises)
         }
       }
