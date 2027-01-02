@@ -125,7 +125,7 @@ private struct AdminOpsTests {
 
 private actor OpsRemote: AdminOpsRemote {
   let role: String
-  let refundError: ModerationFailure?
+  let refundError: AdminFailure?
   var calls: [String] = []
   var refundReasons: [String] = []
   var refunded: Set<String> = []
@@ -135,7 +135,7 @@ private actor OpsRemote: AdminOpsRemote {
   /// Lượt hôm nay (2026-12-14) theo tính năng.
   var today: [String: Int] = ["scan-food": 3, "ai-coach": 57]
 
-  init(role: String, refundError: ModerationFailure? = nil) {
+  init(role: String, refundError: AdminFailure? = nil) {
     self.role = role
     self.refundError = refundError
   }

@@ -26,7 +26,7 @@ struct FeedbackInboxScreen: View {
       DSLoadingView()
     case .failed:
       DSErrorView(
-        message: book.failure.map(ModerationFailureText.text) ?? String(localized: "community.mod.loadfailed")
+        message: book.failure.map(AdminText.text) ?? String(localized: "admin.loadfailed")
       ) { Task { await book.load() } }
     case .notStaff:
       DSEmptyState(
@@ -164,7 +164,7 @@ private struct FeedbackInboxRow: View {
           .padding(.horizontal, DS.Spacing.sm)
           .padding(.vertical, 2)
           .background(Capsule().fill(FeedbackText.color(of: item).opacity(0.15)))
-        Text(verbatim: [item.screen, PostHeaderView.agoText(item.createdAt)].compactMap(\.self).joined(separator: " · "))
+        Text(verbatim: [item.screen, AdminText.ago(item.createdAt)].compactMap(\.self).joined(separator: " · "))
           .font(DS.TextStyle.footnote)
           .foregroundStyle(DS.Color.mutedForeground.swiftUI)
           .lineLimit(1)
@@ -337,7 +337,7 @@ struct FeedbackDetailScreen: View {
           case .done:
             error = nil
             saved += 1
-          case .failed(let f): error = ModerationFailureText.text(f)
+          case .failed(let f): error = AdminText.text(f)
           case .ignored: break
           }
         }
@@ -348,7 +348,7 @@ struct FeedbackDetailScreen: View {
     guard noteLoaded else { return }
     switch await book.setNote(id: id, note) {
     case .done: error = nil
-    case .failed(let f): error = ModerationFailureText.text(f)
+    case .failed(let f): error = AdminText.text(f)
     case .ignored: break
     }
   }

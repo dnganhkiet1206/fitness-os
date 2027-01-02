@@ -96,31 +96,6 @@ struct BrandLockup: View {
   }
 }
 
-/// Chuông Thông báo (16/10, chủ dự án: thay viên chuỗi ngày trên đầu trang Hôm
-/// nay — một chuông cho cả app). Nút 44, nằm chung một viên kính với avatar
-/// (01/11, Kiệt khoanh hai nút cũ); chấm đỏ khi có tin chưa đọc hoặc việc cần làm.
-struct NotificationBell: View {
-  let dot: Bool
-
-  var body: some View {
-    Image(systemName: "bell")
-      .font(.system(size: 17, weight: .semibold))
-      .foregroundStyle(DS.Color.foreground.swiftUI)
-      .frame(width: 44, height: 44)
-      .overlay(alignment: .topTrailing) {
-        if dot {
-          Circle()
-            .fill(DS.Color.destructive.swiftUI)
-            .frame(width: 9, height: 9)
-            .overlay(Circle().stroke(DS.Color.background.swiftUI, lineWidth: 1.5))
-            .offset(x: -11, y: 11)
-        }
-      }
-      .contentShape(Circle())
-      .accessibilityLabel(dot ? Text("community.inbox.opennew") : Text("community.inbox.title"))
-  }
-}
-
 /// Avatar tài khoản (`account-avatar.tsx`): vùng chạm 44, đĩa đặc màu mực như nút chính
 /// của trang, chữ cái đầu (`AccountInitials`); không có gì thì hình người. Lối duy nhất
 /// vào Cài đặt.
@@ -149,7 +124,7 @@ struct AccountAvatar: View {
       .contentShape(Circle())
     }
     .buttonStyle(.plain)
-    .accessibilityLabel(Text(String(localized: "community.user.heading")))
+    .accessibilityLabel(Text(String(localized: "profile.title")))
     .accessibilityIdentifier("today.account")
   }
 }

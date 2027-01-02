@@ -28,7 +28,7 @@ extension PerformancePage {
     switch tab {
     case .workouts: self = .workouts
     case .nutrition: self = .nutrition
-    case .today, .community, .assistant: return nil
+    case .today, .assistant: return nil
     }
   }
 }
@@ -39,9 +39,8 @@ extension AppTab {
     case .today: self = .today
     // Kiệt 03/12: hai trang chung tab Performance (`PerformancePage` chọn trang).
     case .nutrition, .workouts: self = .performance
-    // GĐ3: Cộng đồng mở từ Tiến bộ (link đẩy thẳng màn Cộng đồng, `openCommunity`);
-    // Trợ lý đã gộp vào Tiến bộ.
-    case .community, .assistant: self = .progress
+    // GĐ3: Trợ lý đã gộp vào Tiến bộ.
+    case .assistant: self = .progress
     }
   }
 }
@@ -90,9 +89,6 @@ struct DeepLinkScreen: View {
       LogBiometricsView(makeLogger: { services.makeBiometricLogger(userId: userId) }) { dismiss() }
     case .logWorkout:
       ManualLogView(flow: flow)
-    // Như chạm thẻ ở Cộng đồng: màn bình luận bật lên, kèm cả bài.
-    case .communityPost(let id):
-      CommunityCommentsSheet(postId: id, showsPost: true)
     default:
       PageStack {
         content
@@ -124,15 +120,13 @@ struct DeepLinkScreen: View {
       RemindersView()
     case .templates:
       TemplateListView(flow: flow)
-    case .communityUser(let id):
-      CommunityUserScreen(targetId: id)
     case .progressPhotos:
       LinkedBook(make: { services.makeProgressPhotos(userId: userId) }) { ProgressPhotosView(book: $0) }
     case .weeklyReview:
       LinkedBook(make: { services.makeWeeklyReview(userId: userId, today: LocalDate(SystemWallClock().nowMillis(), in: .current)) }) {
         WeeklyReviewView(book: $0, lang: services.preferences.lang)
       }
-    case .logMeal, .photoMeal, .logWeight, .logMeasurement, .logSleep, .logBiometrics, .logWorkout, .communityPost, .koaRoom:
+    case .logMeal, .photoMeal, .logWeight, .logMeasurement, .logSleep, .logBiometrics, .logWorkout, .koaRoom:
       EmptyView()
     }
   }

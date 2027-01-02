@@ -11,7 +11,7 @@ struct KoaGoldenTests {
     return try JSONDecoder().decode(JSONValue.self, from: Data(contentsOf: url))
   }
 
-  static func array(_ v: JSONValue?) -> [JSONValue] { CommunityUserGoldenTests.array(v) }
+  static func array(_ v: JSONValue?) -> [JSONValue] { GoldenJSON.array(v) }
   static func numbers(_ v: JSONValue?) -> [Double] { array(v).compactMap { $0.doubleValue } }
 
   static func op(_ v: JSONValue) -> KoaScene.Op {
