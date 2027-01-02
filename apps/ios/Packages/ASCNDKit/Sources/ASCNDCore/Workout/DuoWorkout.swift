@@ -57,12 +57,17 @@ public struct DuoWorkout: Sendable, Hashable, Codable {
     turns = []
   }
 
-  /// Set tới lượt bạn tập: hàng chủ máy đã xong mà bạn tập chưa làm. `nil` = lượt chủ máy.
+  /// Set tới lượt bạn tập: hàng chủ máy đã xong mà bạn tập chưa làm. `nil` = lượt chủ máy. Superset thì chủ máy làm
+  /// hết một vòng (A1, B1) rồi mới tới bạn tập: đổi người giữa vòng là không còn superset.
   public func owed(_ rows: [PlannedSet], _ progress: DayProgress) -> PlannedSet? {
     var left = counts
     for row in rows where progress.done[row.key] == true {
       let key = WorkoutFocus.exerciseKey(row)
-      if left[key, default: 0] == 0 { return row }
+      if left[key, default: 0] == 0 {
+        let round = SetTechniques.superset(of: key, in: progress) ?? []
+        if round.contains(where: { SetTechniques.skipsRest(after: $0, rows, progress) }) { continue }
+        return row
+      }
       left[key, default: 0] -= 1
     }
     return nil

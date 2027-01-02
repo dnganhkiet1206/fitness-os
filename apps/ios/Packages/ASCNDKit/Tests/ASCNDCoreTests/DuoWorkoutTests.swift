@@ -173,4 +173,18 @@ struct DuoWorkoutTests {
     duo.start("w2", rows: rows, progress: done())
     #expect(!duo.isTogether(rows[2], equipment: .machine))
   }
+
+  @Test func aSupersetRoundIsNotSplitBetweenTwoPeople() {
+    var duo = DuoWorkout()
+    duo.start("w", rows: rows, progress: done())
+    var p = done("b1")
+    p.supersets = [["bench", "squat"]]
+    #expect(duo.owed(rows, p) == nil)  // còn squat của cùng vòng
+    p.done["s1"] = true
+    #expect(duo.owed(rows, p)?.key == "b1")
+    duo.finish("bench", .init(kg: 80, reps: "6"), memory: "bench")
+    #expect(duo.owed(rows, p)?.key == "s1")
+    duo.finish("squat", .init(kg: 90, reps: "6"), memory: "squat")
+    #expect(duo.owed(rows, p) == nil)
+  }
 }

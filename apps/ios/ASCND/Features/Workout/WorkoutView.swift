@@ -460,7 +460,8 @@ public struct WorkoutView: View {
           ToolbarItem(placement: .topBarTrailing) {
             Menu {
               // Màn từng set (27/12): một nút ⋯ duy nhất. Mục của set đang tập ở trên, của cả buổi ở dưới.
-              if !showsTable, restTimer == nil, let row = WorkoutFocus.next(controller.rows, controller.progress, pinned: pinned) {
+              // Tập hai người thì đồng hồ nghỉ chạy cả khi tới lượt mình: vẫn phải đặt được superset, FST-7, RPE.
+              if !showsTable, restTimer == nil || duoOn && duoOwedKey == nil, let row = WorkoutFocus.next(controller.rows, controller.progress, pinned: pinned) {
                 focusMenu(row)
               }
               if !controller.isLogged, !controller.plan.rows.isEmpty {
