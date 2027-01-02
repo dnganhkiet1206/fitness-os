@@ -208,8 +208,10 @@ serve(async (req) => {
       deletion goes on.
     */
     try {
-      const { error: tombErr } = await admin.rpc("record_deleted_identity", { p_user: userId });
-      if (tombErr) console.error("record_deleted_identity failed", tombErr.message);
+      /* Not `const { error } = await …`: that shape is for steps whose failure
+         must fail the request (native/tools/deployable.mjs); this one must not. */
+      const tomb = await admin.rpc("record_deleted_identity", { p_user: userId });
+      if (tomb.error) console.error("record_deleted_identity failed", tomb.error.message);
     } catch (e) {
       console.error("record_deleted_identity: skipped after an error", e);
     }

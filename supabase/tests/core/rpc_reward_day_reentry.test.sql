@@ -1,4 +1,4 @@
--- 02/01/2027 (#527): trần xu ngày theo ngày của khoá; xoá rồi tạo lại tài khoản không
+-- 02/01/2027 (#527): trần xu ngày trên 24 giờ trượt; xoá rồi tạo lại tài khoản không
 -- nhận lại quà chào mừng và không làm mới lượt AI hôm nay. Một giao dịch rồi ROLLBACK.
 \set ON_ERROR_STOP 1
 BEGIN;
@@ -6,20 +6,28 @@ CREATE OR REPLACE FUNCTION pg_temp.who(u text) RETURNS void LANGUAGE sql AS $$ S
 CREATE OR REPLACE FUNCTION pg_temp.errcode(stmt text) RETURNS text LANGUAGE plpgsql AS $$ BEGIN EXECUTE stmt; RETURN 'ok'; EXCEPTION WHEN others THEN RETURN SQLSTATE; END $$;
 GRANT EXECUTE ON ALL FUNCTIONS IN SCHEMA pg_temp TO authenticated;
 
--- ── R1: khoá của hôm nay không bị xu của khoá hôm qua (cùng ngày UTC) chặn ──
+-- ── R1: trần 800 xu tính trên 24 giờ gần nhất, không reset lúc 0h UTC ──
 INSERT INTO auth.users (id) VALUES ('ad000000-0000-4000-8000-000000000001');
 SET ROLE service_role;
--- 790 xu của nhiệm vụ HÔM QUA, nhận vào hôm nay theo giờ server (ví dụ 23:30 UTC = 06:30 ở VN)
-INSERT INTO mascot_transactions (user_id, amount, reason, ref_key)
-  VALUES ('ad000000-0000-4000-8000-000000000001', 790, 'thử', 'd:' || (current_date - 1) || ':seed');
+-- 790 xu cách đây 25 giờ: đã ra khỏi cửa sổ
+INSERT INTO mascot_transactions (user_id, amount, reason, ref_key, created_at)
+  VALUES ('ad000000-0000-4000-8000-000000000001', 790, 'thử', 'seed:r1-old', now() - interval '25 hours');
 RESET ROLE;
 SELECT pg_temp.who('ad000000-0000-4000-8000-000000000001'); SET ROLE authenticated;
 DO $$ BEGIN
   ASSERT pg_temp.errcode(format($q$SELECT public.claim_quest_reward(%L, 'thử')$q$, 'd:' || current_date || ':overload')) = 'ok',
-    'R1 nhiệm vụ hôm nay bị trần của hôm qua chặn';
-  -- khoá của hôm qua vẫn bị trần của hôm qua chặn
-  ASSERT pg_temp.errcode(format($q$SELECT public.claim_quest_reward(%L, 'thử')$q$, 'd:' || (current_date - 1) || ':overload')) = 'P0001',
-    'R1 trần của hôm qua không còn chặn khoá hôm qua';
+    'R1 xu của hơn 24 giờ trước vẫn bị tính vào trần';
+END $$;
+RESET ROLE;
+SET ROLE service_role;
+-- 775 xu cách đây 23 giờ (hôm qua theo lịch, kể cả theo UTC): vẫn trong cửa sổ
+INSERT INTO mascot_transactions (user_id, amount, reason, ref_key, created_at)
+  VALUES ('ad000000-0000-4000-8000-000000000001', 775, 'thử', 'seed:r1-new', now() - interval '23 hours');
+RESET ROLE;
+SELECT pg_temp.who('ad000000-0000-4000-8000-000000000001'); SET ROLE authenticated;
+DO $$ BEGIN
+  ASSERT pg_temp.errcode(format($q$SELECT public.claim_quest_reward(%L, 'thử')$q$, 'd:' || current_date || ':meal')) = 'P0001',
+    'R1 qua nửa đêm UTC là trần reset: 775 + 20 + 10 vượt 800 mà vẫn nhận được';
 END $$;
 RESET ROLE;
 
@@ -86,4 +94,4 @@ END $$;
 RESET ROLE;
 
 ROLLBACK;
-\echo 'TRẦN XU THEO NGÀY CỦA KHOÁ + TẠO LẠI TÀI KHOẢN: R1–R4 xanh'
+\echo 'TRẦN XU 24 GIỜ TRƯỢT + TẠO LẠI TÀI KHOẢN: R1–R4 xanh'

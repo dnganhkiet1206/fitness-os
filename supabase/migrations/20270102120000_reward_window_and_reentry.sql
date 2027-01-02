@@ -1,12 +1,14 @@
 -- Two changes to the Koa coin economy and account lifecycle (Kiệt 02/01/2027).
 --
--- 1. The 800-coin daily ceiling of `claim_quest_reward` now buckets a daily
---    quest by the DATE IN ITS KEY (`d:YYYY-MM-DD:<quest>`, the user's own
---    calendar day), not by the UTC day the claim reached the server. Before,
---    a user at UTC+7 who finished quests between 00:00 and 07:00 local time
---    shared one "day" with the previous evening's quests. Every other key
---    (`ch:`, `set:`, `welcome`, …) still counts on the UTC day it was claimed,
---    and both kinds count against each other on that day, as before.
+-- 1. The 800-coin daily ceiling of `claim_quest_reward` is now a rolling
+--    24-hour window instead of the UTC calendar day. Before, the window reset
+--    at 00:00 UTC (07:00 in Vietnam), so a morning's quests were counted with
+--    the previous evening's, and a forged caller could mint 800 just before
+--    and 800 just after that reset. The window no longer depends on any time
+--    zone, and the bound is never more than 800 in any 24 hours. Bucketing by
+--    the date in a `d:` key was rejected: those keys are valid for four days,
+--    which would have let one burst mint four ceilings
+--    (native/tools/economic-integrity.mjs, step N).
 --
 -- 2. Deleting an account and signing up again with the same sign-in no longer
 --    hands out a second welcome bonus or a fresh day of free AI calls. When an
@@ -18,29 +20,10 @@
 --    0 (the app reads 0 as "already claimed") and today's AI usage carries over.
 --    Matching never blocks a sign-up: any error in the trigger is swallowed.
 --
--- Tiếng Việt: (1) trần xu ngày của nhiệm vụ ngày tính theo ngày ghi trong khoá
--- (ngày ở máy người dùng), không theo ngày UTC. (2) Xoá rồi tạo lại bằng cùng
+-- Tiếng Việt: (1) trần 800 xu tính trên 24 giờ gần nhất, không reset lúc 0h UTC
+-- (7h sáng ở Việt Nam). (2) Xoá rồi tạo lại bằng cùng
 -- Apple ID / email trong 30 ngày: không nhận lại 300 xu chào mừng, lượt AI hôm
 -- nay không được làm mới. Chỉ giữ dấu băm một chiều, 30 ngày.
-
--- ── 1. ngày thưởng ──
-
--- The calendar day a reward row counts toward: the key's own date for a daily
--- quest, the UTC day of the claim for anything else.
-CREATE OR REPLACE FUNCTION public.reward_day(p_ref_key TEXT, p_at TIMESTAMPTZ)
-RETURNS DATE
-LANGUAGE sql
-IMMUTABLE
-SET search_path = public
-AS $$
-  SELECT CASE
-    WHEN p_ref_key ~ '^d:\d{4}-\d{2}-\d{2}:' THEN substr(p_ref_key, 3, 10)::date
-    ELSE (p_at AT TIME ZONE 'UTC')::date
-  END;
-$$;
-
-REVOKE ALL ON FUNCTION public.reward_day(TEXT, TIMESTAMPTZ) FROM PUBLIC, anon, authenticated;
-GRANT EXECUTE ON FUNCTION public.reward_day(TEXT, TIMESTAMPTZ) TO service_role;
 
 -- ── 2. tạo lại tài khoản ──
 
@@ -173,7 +156,6 @@ DECLARE
   v_amount INTEGER;
   v_today INTEGER;
   v_rows INTEGER;
-  v_day DATE;
   MAX_PER_DAY CONSTANT INTEGER := 800;
 BEGIN
   IF v_uid IS NULL THEN
@@ -199,15 +181,12 @@ BEGIN
 
   -- khoá khám phá (`x:`) một lần trọn đời: ngoài trần ngày, và không tính vào trần
   IF p_ref_key NOT LIKE 'x:%' THEN
-    v_day := public.reward_day(p_ref_key, now());
     SELECT COALESCE(SUM(amount), 0) INTO v_today
       FROM public.mascot_transactions
      WHERE user_id = v_uid
        AND amount > 0
        AND COALESCE(ref_key, '') NOT LIKE 'x:%'
-       -- khoá ngày hợp lệ trong [hôm nay − 2, hôm nay + 1]: bốn ngày gần nhất đủ
-       AND created_at >= now() - interval '4 days'
-       AND public.reward_day(COALESCE(ref_key, ''), created_at) = v_day;
+       AND created_at > now() - interval '24 hours';
 
     IF v_today + v_amount > MAX_PER_DAY THEN
       RAISE EXCEPTION 'daily reward ceiling reached';
