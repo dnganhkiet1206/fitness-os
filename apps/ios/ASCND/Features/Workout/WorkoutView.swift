@@ -672,7 +672,7 @@ public struct WorkoutView: View {
           .padding(.horizontal, 4)
 
         let owed = duoOn ? duo.owed(rows, controller.progress) : nil
-        if duoOn { duoBar(partnerUp: owed != nil) }
+        if duoOn, owed != nil || next != nil { duoBar(partnerUp: owed != nil) }
         if let owed {
           OwnStep { duoCard(owed) }
             .id("duo.\(duo.turns.count)")
