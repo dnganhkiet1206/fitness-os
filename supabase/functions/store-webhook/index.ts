@@ -216,8 +216,8 @@ serve(async (req) => {
     // A webhook never establishes or transfers ownership. Authenticated
     // verify-purchase is the only initial-claim path; unknown chains are
     // acknowledged here and reconciled when the owner verifies/restores.
-    const { data: applied, error } = await admin.rpc("apply_apple_entitlement", {
-      p_user_id: userId,
+    const apply = (owner: string) => admin.rpc("apply_apple_entitlement", {
+      p_user_id: owner,
       p_bundle_id: bundleId,
       p_environment: environment,
       p_original_transaction_id: current.originalTransactionId.trim(),
@@ -229,6 +229,23 @@ serve(async (req) => {
       p_notification_uuid: notificationUuid,
       p_notification_hash: notificationHash,
     });
+    let { data: applied, error } = await apply(userId);
+    /*
+      The token names a deleted account. If that account's chain was adopted
+      by a new account with the same Apple ID (20270102130000), renewals still
+      carry the old token: write them to the chain's owner. The webhook still
+      never claims or moves a chain; it only reads who owns it now.
+    */
+    if (error?.code === "23503") {
+      const owner = await admin.rpc("apple_chain_owner", {
+        p_bundle_id: bundleId,
+        p_environment: environment,
+        p_original_transaction_id: current.originalTransactionId.trim(),
+      });
+      if (!owner.error && typeof owner.data === "string" && owner.data !== userId) {
+        ({ data: applied, error } = await apply(owner.data));
+      }
+    }
     if (error) {
       if (error.code === "23503" || error.code === "22P02") {
         console.warn("webhook names an account that does not exist");

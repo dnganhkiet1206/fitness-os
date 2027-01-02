@@ -147,6 +147,17 @@ try {
      const isUuid = (s) => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(String(s));
      const rpc = async (name, a) => {
        if (name === 'claim_edge_rate_limit') return { data: true, error: null };
+       /* 20270102130000: a chain moves only from a DELETED token account, and
+          this shim has no deleted owners, so a living owner's chain is refused. */
+       if (name === 'adopt_deleted_apple_chain') {
+         const k = [a.p_bundle_id, a.p_environment, a.p_original_transaction_id].join('|');
+         if (users.has(String(a.p_token).toLowerCase())) return { data: 'refused', error: null };
+         return { data: ownership.get(k) === String(a.p_user_id).toLowerCase() ? 'owned' : 'refused', error: null };
+       }
+       if (name === 'apple_chain_owner') {
+         const k = [a.p_bundle_id, a.p_environment, a.p_original_transaction_id].join('|');
+         return { data: ownership.get(k) ?? null, error: null };
+       }
        if (name !== 'apply_apple_entitlement') return { data: null, error: { code: '42883', message: 'unknown rpc' } };
        const user = String(a.p_user_id).toLowerCase();
        if (!isUuid(user)) return { data: null, error: { code: '22P02', message: 'invalid input syntax for type uuid' } };

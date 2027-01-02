@@ -95067,6 +95067,29 @@
           }
         }
       }
+    },
+    "settings.delete.subscription": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "If you pay for a plan through the App Store, deleting your account does not cancel it. Cancel it first in Settings › Apple Account › Subscriptions."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nếu bạn trả phí gói qua App Store, xoá tài khoản không huỷ gói. Hãy huỷ trước trong Cài đặt › Tài khoản Apple › Đăng ký."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Si pagas un plan a través de App Store, eliminar tu cuenta no lo cancela. Cancélalo antes en Ajustes › Cuenta de Apple › Suscripciones."
+          }
+        }
+      }
     }
   }
 }
