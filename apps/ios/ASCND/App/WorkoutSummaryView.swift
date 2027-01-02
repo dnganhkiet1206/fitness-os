@@ -43,8 +43,6 @@ public struct WorkoutSummaryView: View {
   let sets: [SummarySet]
   /// Về Today — A8 nối navigation thật (#305).
   var onDone: (() -> Void)?
-  /// Chia sẻ buổi lên cộng đồng (`CommunityShareWorkoutScreen`); `nil` = không có nút.
-  var onShare: (() -> Void)?
   /// Chấm gắng sức cả buổi (Kiệt duyệt mock 20/12): chỉ có khi buổi chưa có RPE người dùng tự ghi
   /// (`WorkoutSessionController.needsEffortRating`); `nil` = không hỏi. Trả `true` khi đã ghi.
   var rateEffort: ((Int) async -> Bool)? = nil
@@ -68,13 +66,11 @@ public struct WorkoutSummaryView: View {
     summary: WorkoutSummary,
     sets: [SummarySet],
     onDone: (() -> Void)? = nil,
-    onShare: (() -> Void)? = nil,
     rateEffort: ((Int) async -> Bool)? = nil
   ) {
     self.summary = summary
     self.sets = sets
     self.onDone = onDone
-    self.onShare = onShare
     self.rateEffort = rateEffort
   }
 
@@ -311,10 +307,7 @@ public struct WorkoutSummaryView: View {
         }
         statsLine
 
-        if let onShare {
-          DSButton(String(localized: "summary.share"), style: .secondary, action: onShare)
-            .padding(.top, DS.Spacing.md)
-        }
+        if !sets.isEmpty { shareButton }
       }
       .padding(DS.Spacing.md)
     }
@@ -511,6 +504,47 @@ public struct WorkoutSummaryView: View {
       return String(localized: "summary.koa.held \(held.name) \(text.next(next))")
     }
     return String(localized: "summary.koa.steady")
+  }
+
+  /// Gửi buổi tập thành ảnh qua bảng chia sẻ của iOS.
+  private var shareButton: some View {
+    let card = shareCard
+    let image = SessionShareImage { card }
+    return ShareLink(
+      item: image, preview: SharePreview(Text(verbatim: card.title), image: image)
+    ) {
+      Label("summary.share", systemImage: "square.and.arrow.up")
+        .font(.system(size: 15, weight: .semibold))
+        .foregroundStyle(DS.Color.foreground.swiftUI)
+        .frame(maxWidth: .infinity, minHeight: 48)
+        .background(DS.Color.foreground.swiftUI.opacity(0.08), in: Capsule())
+        .contentShape(Capsule())
+    }
+    .buttonStyle(.plain)
+    .padding(.top, DS.Spacing.sm)
+    .accessibilityIdentifier("summary.share")
+  }
+
+  private var shareCard: SessionShareCard {
+    let shown = exerciseGroups.compactMap { g -> SessionShareCard.Line? in
+      let work = g.rows.filter { !$0.warmup }
+      let best = work.max { ($0.weightKg ?? 0, $0.reps, $0.durationSec ?? 0) < ($1.weightKg ?? 0, $1.reps, $1.durationSec ?? 0) }
+      return best.map { .init(name: g.name, best: setLabel($0)) }
+    }
+    var stats = [SessionShareCard.Stat]()
+    if let d = summary.durationSec, d > 0 {
+      stats.append(.init(value: WorkoutClock.format(d), label: String(localized: "share.time")))
+    }
+    if summary.volumeKg > 0 {
+      stats.append(.init(
+        value: "\(unit.volume(Double(summary.volumeKg)).formatted(.number.locale(.app))) \(unit.label)",
+        label: String(localized: "koa.reaction.volume")))
+    }
+    stats.append(.init(value: "\(summary.completedSets)", label: String(localized: "koa.reaction.sets")))
+    return SessionShareCard(
+      title: WorkoutHistoryView.fullName(summary.templateName),
+      date: Date(timeIntervalSince1970: TimeInterval(summary.dateTime.millis) / 1000), stats: stats,
+      lines: Array(shown.prefix(6)), more: max(0, shown.count - 6), record: summary.prDetected)
   }
 
   private func setLabel(_ s: SummarySet) -> String {

@@ -99,11 +99,6 @@ targets:
         # hoạt ảnh tự vẽ của app (SwiftUI, TimelineView, RealityKit) ở 60 Hz; chỉ cuộn / chuyển màn
         # của hệ thống được 120.
         CADisableMinimumFrameDurationOnPhone: true
-        # Làm mới nền cho thông báo cộng đồng khi app không mở (16/10).
-        UIBackgroundModes:
-          - fetch
-        BGTaskSchedulerPermittedIdentifiers:
-          - com.ascnd.fitnessos.community-refresh
         UIApplicationSceneManifest:
           UIApplicationSupportsMultipleScenes: false
         UISupportedInterfaceOrientations:

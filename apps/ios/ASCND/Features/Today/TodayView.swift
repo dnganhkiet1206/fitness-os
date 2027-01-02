@@ -89,7 +89,7 @@ public struct TodayView: View {
                 Image(systemName: "person.crop.circle")
                   .barIcon()
               }
-              .accessibilityLabel(Text("community.user.heading"))
+              .accessibilityLabel(Text("profile.title"))
             }
           }
         }

@@ -22,7 +22,6 @@ struct DeepLinkTests {
     #expect(Self.target("ascnd://workouts") == .tab(.workouts))
     #expect(Self.target("ascnd://workouts/plan?day=2") == .tab(.workouts))
     #expect(Self.target("ascnd://workouts/library") == .tab(.workouts))
-    #expect(Self.target("ascnd://community") == .tab(.community))
     #expect(Self.target("ascnd://assistant") == .tab(.assistant))
   }
 
@@ -52,19 +51,14 @@ struct DeepLinkTests {
     }
   }
 
-  /// Bài / người trong Cộng đồng mở thẳng, trên tab Cộng đồng (→ Tiến bộ › Cộng đồng).
-  @Test func communityPostAndUser() {
-    #expect(Self.target("ascnd://community-post?id=abc") == .screen(.communityPost(id: "abc")))
-    #expect(Self.target("ascnd://community-user?id=u") == .screen(.communityUser(id: "u")))
-    #expect(DeepLink.Target.screen(.communityPost(id: "abc")).tab == .community)
-    #expect(DeepLink.Target.screen(.communityUser(id: "u")).tab == .community)
+  /// Cộng đồng đã gỡ (02/01/2027): link cũ chỉ mở app, không báo lỗi.
+  @Test(arguments: ["community", "community-post?id=abc", "community-user?id=u", "community-profile"])
+  func removedCommunityLinksOnlyOpenTheApp(path: String) {
+    #expect(Self.target("ascnd://\(path)") == nil)
   }
 
   /// Màn chỉ có trong một tab, hay chưa có bản native → tab chứa nó.
   @Test func fallbacksToTheirTab() {
-    #expect(Self.target("ascnd://community-post") == .tab(.community))
-    #expect(Self.target("ascnd://community-user?id=") == .tab(.community))
-    #expect(Self.target("ascnd://community-profile") == .tab(.community))
     #expect(Self.target("ascnd://ai-coach?q=hi") == .tab(.assistant))
     #expect(Self.target("ascnd://mascot-room") == .screen(.koaRoom))
     #expect(DeepLink.Target.screen(.koaRoom).tab == .today)
@@ -95,13 +89,12 @@ struct DeepLinkTests {
     #expect(DeepLink.Target.screen(.logWeight).tab == .today)
     #expect(DeepLink.Target.screen(.reminders).tab == .today)
     #expect(DeepLink.Target.screen(.logMeasurement).tab == .today)
-    #expect(DeepLink.Target.tab(.community).tab == .community)
+    #expect(DeepLink.Target.tab(.workouts).tab == .workouts)
   }
 }
 
 /// Link tới một tab chỉ đóng màn đang XEM, không đóng màn đang ghi dở (22/12).
 @Test func onlyScreensWithTypedDataCountAsLogging() {
   #expect(DeepLink.Screen.logMeal(date: nil, meal: nil).isLogging && DeepLink.Screen.logWeight.isLogging)
-  #expect(DeepLink.Screen.communityPost(id: "1").isLogging, "đang viết bình luận")
   #expect(!DeepLink.Screen.water.isLogging && !DeepLink.Screen.nutritionInsights.isLogging)
 }

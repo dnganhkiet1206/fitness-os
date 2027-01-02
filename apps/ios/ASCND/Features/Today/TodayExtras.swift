@@ -91,11 +91,6 @@ struct TodayExtras<Plan: View>: View {
     }
   #endif
   @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
-  /// Mục Thông báo (16/10): hộp cộng đồng + thử thách cộng đồng chưa nhận.
-  @State private var inbox: CommunityInboxBook?
-  @State private var communityChallenges: CommunityChallengesBook?
-  /// Tin nhắc việc đã xem (`NoticeSeen`).
-  @State private var seenNotices: Set<String> = []
   /// Gói trả phí → thỉnh thoảng hiện "ASCND Intelligence" ở logo đầu trang.
   @State private var paid = false
   @State private var showsAwards = false
@@ -500,10 +495,6 @@ struct TodayExtras<Plan: View>: View {
         source.recompute(services: services, flow: flow)
         dailyPlan = source
       }
-      inbox = services.makeCommunityInbox(userId: userId)
-      // GĐ2: thử thách cộng đồng ẩn (QĐ 5) — hộp thông báo không nhắc thử thách.
-      communityChallenges = nil
-      seenNotices = NoticeSeen.load(userId: userId)
       Task { paid = await services.isPaid() }
       if nutrition == nil { ownWater = services.makeWaterBook(userId: userId) }
       // Màn đầu trước, cùng lúc; chỉ việc chính chờ Koa và Gains.
@@ -523,13 +514,11 @@ struct TodayExtras<Plan: View>: View {
       await together(
         { await trend?.load() }, { await activity?.load() }, { await biometrics?.load() }, { await training?.load() })
       await focusChecks()
-      await loadNotifications()
     }
     .onChange(of: refreshTick) { _, _ in
       Task {
         await reloadDay()
         await focusChecks()
-        await loadNotifications()
       }
     }
     // Chạm Koa ở widget là tới Koa (22/12, đề xuất 5.4).
@@ -842,7 +831,6 @@ struct TodayExtras<Plan: View>: View {
         { if newDay { await loadPlanNext() } })
       if newDay { settleDayOrder() }
       await focusChecks()
-      await loadNotifications()
     }
   }
 
@@ -1209,56 +1197,19 @@ struct TodayExtras<Plan: View>: View {
 
   // MARK: - Đầu trang
 
-  /// Đầu trang như RN (`(tabs)/index.tsx`): logo ASCND; phải là chuông Thông báo
-  /// (16/10, thay viên chuỗi ngày) và avatar (→ Cài đặt). Không có dòng thứ / ngày
-  /// (chủ dự án, 13/10).
+  /// Logo ASCND; phải là avatar (→ Hồ sơ). Chuông Thông báo bỏ cùng Cộng đồng (02/01/2027): app không còn tin nào
+  /// của riêng nó, các lời nhắc nằm ở Cài đặt → Nhắc nhở.
   private var header: some View {
     HStack(alignment: .center, spacing: DS.Spacing.sm) {
       BrandLockup(paid: paid)
       Spacer(minLength: 0)
-      headerActions
-    }
-  }
-
-  /// Chuông và avatar chung một viên kính, như nhóm nút trên thanh công cụ của hệ thống.
-  private var headerActions: some View {
-    HStack(spacing: 0) {
-      // Chuông thay viên chuỗi ngày (16/10, chủ dự án); chuỗi vẫn ở phòng Koa, và
-      // chuỗi sắp đứt thành một tin nhắc việc trong Thông báo.
-      if let inbox {
-        let notices = AppNotice.of(mascot)
-        let current = NoticeSeen.keys(
-          notices: notices, challengeIds: communityChallenges?.pending.map(\.id) ?? [], day: "\(Self.today())")
-        NavigationLink {
-          CommunityInboxView(book: inbox, challenges: communityChallenges, notices: notices) { _ in
-            roomSource = "room"
-            showsRoom = true
-          }
-          // Mở màn = đã xem mọi tin nhắc việc đang có (tin cộng đồng đánh dấu qua RPC).
-          .onAppear {
-            seenNotices.formUnion(current)
-            NoticeSeen.save(seenNotices, userId: userId)
-          }
-        } label: {
-          // Chấm chỉ khi có tin CHƯA ĐỌC (16/10, chủ dự án).
-          NotificationBell(dot: inbox.hasNew || !current.isSubset(of: seenNotices))
-        }
-        .buttonStyle(TodayPressStyle())
-      }
       if let onOpenSettings {
         AccountAvatar(
           initials: AccountInitials.of(name: profile?.profile?.name, email: services.session.session?.email),
           action: onOpenSettings)
+          .todayGlass(cornerRadius: 22, solid: reduceTransparency)
       }
     }
-    .todayGlass(cornerRadius: 22, solid: reduceTransparency)
-  }
-
-  /// Chấm trên chuông: thông báo cộng đồng + thử thách đạt mà chưa nhận.
-  private func loadNotifications() async {
-    let lang = AppServices.appLang
-    await inbox?.load(lang: lang)
-    await communityChallenges?.load(lang: lang)
   }
 
   private var isCurrentSession: Bool { services.session.session?.userId == userId }

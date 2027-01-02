@@ -61,7 +61,6 @@ struct WorkoutsTab: View {
   @State private var finished: FinishedWorkout?
   /// Buổi vừa chốt, Koa đang ăn mừng (07/11) — xong cảnh mới mở `finished`.
   @State private var celebrating: FinishedWorkout?
-  @State private var sharing = false
   /// Tab đang trên màn (giữa `onAppear` và `onDisappear`).
   @State private var visible = false
   /// "Bắt đầu" ở Hôm nay đã bấm, chờ tab lên màn / buổi dựng xong.
@@ -135,7 +134,7 @@ struct WorkoutsTab: View {
             }
           }
         }
-        .sheet(item: $finished, onDismiss: { sharing = false }) { f in
+        .sheet(item: $finished) { f in
           NavigationStack {
             WorkoutSummaryView(
               summary: f.summary, sets: f.sets,
@@ -144,14 +143,7 @@ struct WorkoutsTab: View {
                 showsSession = false
                 onBackToToday()
               },
-              onShare: { sharing = true },
               rateEffort: f.rate)
-            .navigationDestination(isPresented: $sharing) {
-              CommunityShareWorkoutScreen(sessionId: f.summary.sessionId) {
-                finished = nil
-                showsSession = false
-              }
-            }
           }
         }
     }
@@ -252,18 +244,15 @@ struct WorkoutsTab: View {
   }
 }
 
-/// Trang Hồ sơ của mình (15/10, chủ dự án chọn "Một trang Hồ sơ"): avatar ở Hôm nay
-/// mở cùng trang với nút hồ sơ của Cộng đồng — công khai + mục tiêu + tập luyện;
-/// bánh răng → Cài đặt.
+/// Trang Hồ sơ của mình, mở từ avatar ở Hôm nay; bánh răng → Cài đặt.
 private struct MyProfileSheet: View {
   let userId: String
   @Environment(\.dismiss) private var dismiss
 
   var body: some View {
     PageStack {
-      CommunityUserScreen(targetId: userId, statusScrim: false)
-        // Cuộn lên thì thanh Đóng / bánh răng nhoè như mọi màn khác; trước: nút "Tạo hồ sơ cộng đồng" trượt
-        // dưới thanh thành dải xám đậm (audit UI 18/12).
+      MyProfileView(userId: userId)
+        // Cuộn lên thì thanh Đóng / bánh răng nhoè như mọi màn khác; audit UI 18/12.
         .ascndBarGlass()
         .toolbar {
           ToolbarItem(placement: .topBarLeading) {
@@ -276,7 +265,7 @@ private struct MyProfileSheet: View {
 }
 
 /// Cài đặt của phiên: tài khoản, phiên bản, đăng xuất. Mở từ bánh răng của trang
-/// Hồ sơ (`CommunityUserView`).
+/// Hồ sơ (`MyProfileView`).
 struct SettingsSheet: View {
   @Environment(AppServices.self) private var services
 
@@ -321,6 +310,8 @@ struct SettingsSheet: View {
             if let gone {
               await services.sync.purge(userId: gone)
               await services.purgeWorkoutDays(userId: gone)
+              // Tên và mức tạ của bạn tập cũng là dữ liệu của tài khoản này.
+              UserDefaults.standard.removeObject(forKey: WorkoutView.duoStoreKey(gone))
             }
             await Self.signOut(services)
           }

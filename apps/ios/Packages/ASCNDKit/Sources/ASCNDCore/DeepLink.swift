@@ -14,9 +14,9 @@ public import Foundation
 ///   native (quản trị, gỡ lỗi) hay lạ thì `nil` — chỉ mở app, không màn lỗi.
 /// Reason: Kiệt cho làm (#527 6104187995 → "Được làm hết đi").
 public enum DeepLink {
-  /// Năm tab cấp cao (`app-tabs.tsx`).
+  /// Bốn nơi cấp cao mà link trỏ tới.
   public enum Tab: String, Sendable, Hashable, CaseIterable {
-    case today, nutrition, workouts, community, assistant
+    case today, nutrition, workouts, assistant
   }
 
   /// Màn mở thẳng được từ link.
@@ -43,10 +43,6 @@ public enum DeepLink {
     case logWorkout
     case reminders
     case templates
-    /// `community-post?id=` — bài kèm bình luận, bật lên trên Cộng đồng.
-    case communityPost(id: String)
-    /// `community-user?id=` — trang một người, bật lên trên Cộng đồng.
-    case communityUser(id: String)
     /// `mascot-room`: phòng Koa, đẩy trên Hôm nay như khi chạm Koa ở đó (không phải sheet).
     case koaRoom
     /// `progress-photos`: Ảnh tiến trình (23/12).
@@ -59,9 +55,9 @@ public enum DeepLink {
     /// Màn đang ghi dở (22/12): link tới một tab không được tự đóng nó.
     public var isLogging: Bool {
       switch self {
-      case .logMeal, .photoMeal, .logWeight, .logMeasurement, .logSleep, .logBiometrics, .logWorkout, .communityPost: true
+      case .logMeal, .photoMeal, .logWeight, .logMeasurement, .logSleep, .logBiometrics, .logWorkout: true
       case .water, .supplements, .diary, .foods, .nutritionInsights, .mealPlans, .mealPlan, .history, .reminders, .templates,
-        .communityUser, .koaRoom, .progressPhotos, .weeklyReview: false
+        .koaRoom, .progressPhotos, .weeklyReview: false
       }
     }
   }
@@ -80,7 +76,6 @@ public enum DeepLink {
         case .history, .logWorkout, .templates, .weeklyReview: .workouts
         case .progressPhotos: .assistant
         case .logWeight, .logMeasurement, .logSleep, .logBiometrics, .reminders, .koaRoom: .today
-        case .communityPost, .communityUser: .community
         }
       }
     }
@@ -106,7 +101,6 @@ public enum DeepLink {
     case "", "index": return .tab(.today)
     case "nutrition": return .tab(.nutrition)
     case "workouts", "workouts/index", "workouts/plan", "workouts/library": return .tab(.workouts)
-    case "community": return .tab(.community)
     case "assistant": return .tab(.assistant)
 
     case "water": return .screen(.water)
@@ -125,9 +119,6 @@ public enum DeepLink {
     case "log-workout": return .screen(.logWorkout)
     case "reminders": return .screen(.reminders)
     case "templates", "workout-builder": return .screen(.templates)
-    // Không có `id` thì chỉ mở Cộng đồng.
-    case "community-post": return q["id"].map { .screen(.communityPost(id: $0)) } ?? .tab(.community)
-    case "community-user": return q["id"].map { .screen(.communityUser(id: $0)) } ?? .tab(.community)
 
     // Chưa có bản native (#161 / camera): tab chứa nó.
     case "scan-food": return .screen(.photoMeal)
@@ -142,8 +133,7 @@ public enum DeepLink {
       "edit-profile", "change-password", "legal":
       return .tab(.today)
     default:
-      if path.hasPrefix("community-") { return .tab(.community) }
-      // `admin/*`, `koa-debug`, route lạ: chỉ mở app.
+      // `community*` (gỡ 02/01/2027), `admin/*`, `koa-debug`, route lạ: chỉ mở app.
       return nil
     }
   }

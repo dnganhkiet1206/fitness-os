@@ -12,7 +12,7 @@ struct KoaEmotionGoldenTests {
     return try JSONDecoder().decode(JSONValue.self, from: Data(contentsOf: url))
   }
 
-  static func array(_ v: JSONValue?) -> [JSONValue] { CommunityUserGoldenTests.array(v) }
+  static func array(_ v: JSONValue?) -> [JSONValue] { GoldenJSON.array(v) }
 
   static func worn(_ v: JSONValue?) -> KoaFlags.Worn {
     var w: KoaFlags.Worn = [:]

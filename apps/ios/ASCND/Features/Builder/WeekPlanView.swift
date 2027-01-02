@@ -36,7 +36,6 @@ struct WeekPlanView: View {
   /// Buổi vừa chốt, Koa đang ăn mừng — xong cảnh mới mở `finishedPast`.
   @State private var celebrating: WorkoutsTab.FinishedWorkout?
   /// Chia sẻ buổi ngày cũ lên cộng đồng, như buổi hôm nay.
-  @State private var sharingPast = false
   @Environment(AppServices.self) private var services: AppServices?
   @State private var offset = 0
   @State private var selected: Int?
@@ -146,7 +145,7 @@ struct WeekPlanView: View {
       }
       .environment(flow)
       .linksOverWorkout(services)
-      .sheet(item: $finishedPast, onDismiss: { sharingPast = false }) { f in
+      .sheet(item: $finishedPast) { f in
         NavigationStack {
           WorkoutSummaryView(
             summary: f.summary, sets: f.sets,
@@ -154,14 +153,7 @@ struct WeekPlanView: View {
               finishedPast = nil
               openDay = nil
             },
-            onShare: { sharingPast = true },
             rateEffort: f.rate)
-          .navigationDestination(isPresented: $sharingPast) {
-            CommunityShareWorkoutScreen(sessionId: f.summary.sessionId) {
-              finishedPast = nil
-              openDay = nil
-            }
-          }
         }
       }
     }

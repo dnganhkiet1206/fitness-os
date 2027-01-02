@@ -49,7 +49,6 @@ struct ASCNDApp: App {
     // mở app ở nền chỉ để chạy nút ±15.
     controller.showsKoa = services.preferences.mascotCompanion
     // Làm mới nền cho thông báo cộng đồng (16/10) — cần dịch vụ khi không có view.
-    CommunityAlerts.services = services
     // Quãng nghỉ (và Live Activity trên màn khoá, có tên bài) của người vừa
     // rời đi không ở lại cho người sau.
     services.onSessionEnded { controller.handle(.cancel) }
@@ -135,9 +134,6 @@ struct ASCNDApp: App {
         .task {
           await services.start()
           await rest.reconcile(signedIn: services.session.session != nil)
-          #if DEBUG
-            await CommunityAlerts.postTestIfAsked(services: services)
-          #endif
         }
         // Phiên đổi (đăng nhập, đăng xuất, đổi tài khoản) → vòng sync biết
         // gửi hàng của ai; bản ghi của tài khoản khác không bao giờ đi.
@@ -185,12 +181,7 @@ struct ASCNDApp: App {
         Telemetry.appOpened()
       } else if phase == .background {
         services.didEnterBackground()
-        if CommunityGate.isOpen { CommunityAlerts.schedule() }
       }
-    }
-    // Tin cộng đồng khi app không mở (16/10): iOS gọi lượt làm mới nền.
-    .backgroundTask(.appRefresh(CommunityAlerts.taskId)) {
-      if CommunityGate.isOpen { await CommunityAlerts.runInBackground() }
     }
   }
 }

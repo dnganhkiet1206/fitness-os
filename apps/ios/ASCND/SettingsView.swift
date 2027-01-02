@@ -57,9 +57,8 @@ public struct SettingsView: View {
   /// Hộp thư góp ý admin (Lát 2, Kiệt chốt 14/12: lối vào ở Cài đặt, chỉ admin thấy). Tạo khi
   /// mở Cài đặt; người thường chỉ tốn một lời gọi `my_app_role`.
   @State private var feedbackInbox: FeedbackInboxBook?
-  /// Bảng kiểm duyệt cho nhân viên (Kiệt 14/12: "phải vào tận trang cộng đồng mới có nút admin") —
-  /// chỉ tạo khi `feedbackInbox` đã biết vai trò là admin / moderator; người thường không thêm lời gọi nào.
-  @State private var moderation: ModerationBook?
+  /// Sổ người dùng + nhật ký, chỉ tạo khi đã biết người này là admin.
+  @State private var admin: AdminBook?
   @Environment(\.dismiss) private var dismiss
   @Environment(\.openURL) private var openURL
   @State private var reauthing = false
@@ -91,7 +90,7 @@ public struct SettingsView: View {
     guard account != nil, let services, let userId = services.session.session?.userId else { return }
     if feedbackInbox == nil { feedbackInbox = services.makeFeedbackInbox(userId: userId) }
     await feedbackInbox?.loadBadge()
-    if moderation == nil, feedbackInbox?.role?.isStaff == true { moderation = services.makeModeration(userId: userId) }
+    if admin == nil, feedbackInbox?.role == .admin { admin = services.makeAdmin(userId: userId) }
   }
 
   private func runDelete(appleAuthorizationCode: String?) {
@@ -341,32 +340,32 @@ public struct SettingsView: View {
             Text(String(localized: "feedback.title"))
           }
         }
-        if let inbox = feedbackInbox, inbox.role?.isStaff == true {
+        if let inbox = feedbackInbox, inbox.role == .admin {
           Section {
-            if moderation != nil {
-              PushRow { page = .moderation } label: {
-                Label(String(localized: "community.mod.title"), systemImage: "shield")
-              }
-              .accessibilityIdentifier("settings.moderation")
+            PushRow { page = .adminHealth } label: {
+              Label(String(localized: "admin.ops.health.title"), systemImage: "waveform.path.ecg")
             }
-            if inbox.role == .admin {
-              PushRow { page = .adminHealth } label: {
-                Label(String(localized: "admin.ops.health.title"), systemImage: "waveform.path.ecg")
-              }
-              .accessibilityIdentifier("settings.adminHealth")
-              PushRow { page = .feedbackInbox } label: {
-                HStack {
-                  Label(String(localized: "feedback.admin.inbox"), systemImage: "tray.full")
-                  Spacer(minLength: DS.Spacing.sm)
-                  if inbox.counts[.new] > 0 {
-                    Text(String(localized: "feedback.admin.badge \(inbox.counts[.new])"))
-                      .font(DS.TextStyle.footnote.weight(.semibold))
-                      .foregroundStyle(DS.Color.metricOrange.swiftUI)
-                  }
+            .accessibilityIdentifier("settings.adminHealth")
+            PushRow { page = .feedbackInbox } label: {
+              HStack {
+                Label(String(localized: "feedback.admin.inbox"), systemImage: "tray.full")
+                Spacer(minLength: DS.Spacing.sm)
+                if inbox.counts[.new] > 0 {
+                  Text(String(localized: "feedback.admin.badge \(inbox.counts[.new])"))
+                    .font(DS.TextStyle.footnote.weight(.semibold))
+                    .foregroundStyle(DS.Color.metricOrange.swiftUI)
                 }
               }
-              .accessibilityIdentifier("settings.feedbackInbox")
             }
+            .accessibilityIdentifier("settings.feedbackInbox")
+            PushRow { page = .adminUsers } label: {
+              Label(String(localized: "admin.users.title"), systemImage: "person.2")
+            }
+            .accessibilityIdentifier("settings.adminUsers")
+            PushRow { page = .adminAudit } label: {
+              Label(String(localized: "admin.audit.title"), systemImage: "list.clipboard")
+            }
+            .accessibilityIdentifier("settings.adminAudit")
           } header: {
             Text("feedback.admin.section")
           }
@@ -448,7 +447,7 @@ public struct PhoneSteps {
 /// Các trang con của Cài đặt (22/12). Hàng chỉ gửi tên trang, còn trang gắn ở cấp danh sách: hàng tự mang trang con thì
 /// trôi khỏi màn (đổi cỡ chữ, gập máy, xoay) là trang đang mở bị đóng theo.
 private enum SettingsPage: Hashable {
-  case reminders, moderation, adminHealth, feedbackInbox, feedback
+  case reminders, adminUsers, adminAudit, adminHealth, feedbackInbox, feedback
   case export(String)
 }
 
@@ -485,7 +484,8 @@ extension SettingsView {
   @ViewBuilder private func destination(_ p: SettingsPage) -> some View {
     switch p {
     case .reminders: RemindersView()
-    case .moderation: if let moderation { ModerationDashboardScreen(book: moderation) }
+    case .adminUsers: if let admin { AdminUsersScreen(book: admin) }
+    case .adminAudit: if let admin { AdminAuditScreen(book: admin) }
     case .adminHealth: AdminOpsHealthScreen()
     case .feedbackInbox: if let feedbackInbox { FeedbackInboxScreen(book: feedbackInbox) }
     case .feedback:

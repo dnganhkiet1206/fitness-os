@@ -251,9 +251,6 @@ struct DayMealsSection: View {
   @State private var noticeId = UUID()
   @State private var error: String?
   @State private var logging: LogMealRequest?
-  /// Bản ghi bữa đã đăng lên Cộng đồng; `nil` = chưa biết (chưa hiện lối chia sẻ).
-  @State private var shared: Set<String>?
-  @State private var sharing: ShareMealRequest?
   /// Kế hoạch ăn áp dụng hôm nay (19/10: bữa hôm nay ↔ kế hoạch ăn ↔ ghi).
   @State private var plan: TodayMealPlan?
   @State private var eatingPlan: String?
@@ -309,17 +306,6 @@ struct DayMealsSection: View {
     .sensoryFeedback(.success, trigger: flashTurn)
     // Trang mở khi ngày đã đọc xong: ghi số món làm mốc, để lần ghi đầu tiên cũng nháy ✓.
     .onAppear { if slotCounts == nil, case .ready = book.phase { flashNewMeals(book.phase) } }
-    .task(id: book.userId) { shared = await services.sharedPostSourceIds(userId: book.userId) }
-    .card(item: $sharing) { req in
-      PageStack {
-        CommunityShareRecipeScreen(mealId: req.mealId) {
-          sharing = nil
-          Task { shared = await services.sharedPostSourceIds(userId: book.userId) }
-        }
-        .cardClose(String(localized: "common.cancel")) { sharing = nil }
-      }
-      .fullSheet()
-    }
     // Bữa vừa lưu đi qua hàng đợi: hàng đợi vơi đi thì đọc lại ngày.
     .onChange(of: services.sync.pendingCount) { old, new in
       if new < old {
@@ -438,8 +424,7 @@ struct DayMealsSection: View {
             onEdit: { editing = $0 },
             onDelete: { pendingItem = $0 },
             onDeleteGroup: { pendingGroup = g },
-            onAddTo: { logging = LogMealRequest(mealType: g.type) },
-            onShare: shareAction(g))
+            onAddTo: { logging = LogMealRequest(mealType: g.type) })
         }
         Button { logging = LogMealRequest(mealType: nil) } label: {
           Label(String(localized: "diary.addMeal"), systemImage: "plus")
@@ -472,7 +457,6 @@ struct DayMealsSection: View {
             onDelete: { pendingItem = $0 },
             onDeleteGroup: { pendingGroup = g },
             onAddTo: { logging = LogMealRequest(mealType: g.type) },
-            onShare: shareAction(g),
             fromPlan: plan.map { !$0.planned(type).isEmpty && $0.book.isLoggedToday(type, day: $0.day) } ?? false,
             flash: flashing.contains(type),
             onUndo: { Task { await undoLast(g) } },
@@ -629,16 +613,6 @@ struct DayMealsSection: View {
     AccessibilityNotification.Announcement(text).post()
   }
 
-  /// Lối chia sẻ của một nhóm bữa (`shareTarget`), `nil` = không hiện.
-  private func shareAction(_ g: MealDiary.Group) -> (() -> Void)? {
-    let today = LocalDate(SystemWallClock().nowMillis(), in: .current)
-    switch CommunityShareRecipe.target(group: g, shared: shared, viewed: book.date, today: today) {
-    case .meal(let id)?: return { sharing = ShareMealRequest(mealId: id) }
-    case .pick?: return { sharing = ShareMealRequest(mealId: nil) }
-    case nil: return nil
-    }
-  }
-
   private func clearNotice() {
     notice = nil
     undo = []
@@ -671,8 +645,6 @@ private struct MealGroupCard: View {
   let onDelete: (MealDiary.Item) -> Void
   let onDeleteGroup: () -> Void
   let onAddTo: () -> Void
-  /// "Chia sẻ lên Cộng đồng" (`onShare` của RN) — chỉ có khi còn bản ghi chưa đăng.
-  var onShare: (() -> Void)?
   /// Bữa này đúng như kế hoạch ăn hôm nay (19/10) — nhãn nhỏ cạnh tên bữa.
   var fromPlan = false
   /// Bữa vừa vào khung: ✓ xanh như "Ghi nhanh bữa quen".
@@ -766,11 +738,6 @@ private struct MealGroupCard: View {
         title: String(localized: "plans.addFood"), symbol: "plus", a11y: String(localized: "diary.meal.addAction"),
         run: { after(onAddTo) })
     ]
-    if let onShare {
-      out.append(DetailSheetAction(
-        title: String(localized: "community.share.action"), symbol: "square.and.arrow.up",
-        a11y: String(localized: "diary.meal.share"), run: { after(onShare) }))
-    }
     out.append(DetailSheetAction(
       title: String(localized: "diary.meal.deleteAction"), symbol: "trash", destructive: true, disabled: busy,
       run: { after(onDeleteGroup) }))
@@ -832,9 +799,6 @@ private struct MealGroupCard: View {
           + sub))
         .accessibilityAction(named: Text(String(localized: "diary.meal.addAction"))) { onAddTo() }
         .accessibilityAction(named: Text(String(localized: "diary.meal.deleteAction"))) { onDeleteGroup() }
-        .accessibilityActions {
-          if let onShare { Button(String(localized: "diary.meal.share"), action: onShare) }
-        }
        }
 
       }
@@ -904,12 +868,6 @@ private struct ServingsSheet: View {
 }
 
 /// Mở màn ghi bữa từ nhật ký; `mealType` khi vào từ một thẻ bữa.
-struct ShareMealRequest: Identifiable {
-  let id = UUID()
-  /// `nil` = mở danh sách chọn bữa.
-  let mealId: String?
-}
-
 struct LogMealRequest: Identifiable {
   let id = UUID()
   let mealType: String?

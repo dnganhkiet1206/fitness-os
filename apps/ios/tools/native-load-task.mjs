@@ -21,7 +21,7 @@
  * khối không bao giờ hiện. Chip đau cơ ở Hôm nay hỏng như vậy từ ngày gộp mà không báo lỗi gì. Thêm nhánh `else`
  * (vd. `Color.clear.frame(height: 0)`), hay ghi `// empty-group: <lý do>` ngay trên `Group`.
  *
- * Bỏ qua `Features/Community` (đóng băng, Kiệt 29/11: chỉ sửa lỗi bảo mật) và `App/UITest` (chỉ bản Debug).
+ * Bỏ qua `App/UITest` (chỉ bản Debug).
  *
  * ── vùng mù ──
  *
@@ -35,7 +35,7 @@ import { join, relative } from 'node:path';
 
 const ROOT = new URL('../../..', import.meta.url).pathname;
 const SCAN = 'apps/ios/ASCND';
-const SKIP = [/\/Features\/Community\//, /\/App\/UITest\//];
+const SKIP = [/\/App\/UITest\//];
 const START = /^(\s*)\.task(\(.*\))?\s*\{(.*)$/;
 const READS = /await\s+(?:self\.)?(?:[\w?!.]+\.)?(?:load|refresh)\w*\(/;
 const MARKER = /\/\/\s*load-task:(.*)$/;
