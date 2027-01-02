@@ -624,3 +624,47 @@ struct TemplateCopyTests {
     #expect(server["tpl-copy"] != nil && server["tpl-old"] == nil)
   }
 }
+
+/// Following a buddy's workout, and keeping the sets scanned from a shared phone.
+@MainActor
+struct BuddyPlanTests {
+  @Test func followingChangesTodayOnlyAndReusesTheTemplate() async throws {
+    let h = Harness()
+    try await h.seed()
+    let today = h.flow.today.today
+    let live = try #require(Buddy.Live(json: .object([
+      "session": .string("s"), "started_at": .string("2026-10-05T07:00:00Z"),
+      "plan": .array([.object(["n": .string("Bench Press"), "s": .number(4), "r": .number(6)])]),
+    ])))
+    #expect(h.flow.canFollow)
+    try await h.flow.follow(live, name: "Push (Minh)")
+    await h.flow.refresh()
+    #expect(h.flow.session?.plan.templateName == "Push (Minh)" && h.flow.session?.rows.count == 4)
+    #expect(h.flow.today.library?.day(0)?.templateId == "tpl-old", "lịch tuần giữ nguyên")
+    #expect(h.flow.today.library?.plan(for: today.adding(days: 7), today: today).template?.id == "tpl-old")
+    let count = h.flow.today.library?.templates.count
+    try await h.flow.follow(live, name: "Push (Minh)")
+    #expect(h.flow.today.library?.templates.count == count)
+
+    let session = try #require(h.flow.session)
+    #expect(BuddyStatus(session) == nil, "chưa tập set nào thì chưa có gì để chia sẻ")
+    _ = await session.toggle(session.rows[0].key)
+    let status = try #require(BuddyStatus(session))
+    #expect(status.set == 2 && status.sets == 4 && status.done == 1 && status.total == 4 && !status.ended)
+    #expect(status.plan == [.init(name: "Bench Press", sets: 4, reps: 6)])
+    #expect(!h.flow.canFollow, "đang tập dở thì không đổi buổi")
+  }
+
+  @Test func scannedSetsAreKeptOnce() async throws {
+    let h = Harness()
+    await h.flow.start()
+    let id = UUID().uuidString
+    let json = #"{"id":"\#(id)","at":\#(mondayAt2pm / 1000),"w":"Ngực","e":[{"n":"Bench Press","s":["40x10w","60x8","0x45s"]}]}"#
+    let handoff = try #require(BuddyHandoff(text: Data(json.utf8).base64EncodedString()))
+    #expect(try await h.flow.keep(handoff) == 3)
+    let entry = try #require(h.enqueued.last)
+    #expect(entry.id == id.lowercased() && entry.userId == "u1" && entry.payload["volume_load"]?.doubleValue == 480)
+    await #expect(throws: WorkoutFlow.KeepRefusal.already) { try await h.flow.keep(handoff) }
+    #expect(h.enqueued.count { $0.id == id.lowercased() } == 1)
+  }
+}

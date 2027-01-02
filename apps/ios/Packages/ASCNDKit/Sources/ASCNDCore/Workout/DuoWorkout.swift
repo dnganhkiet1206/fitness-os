@@ -22,6 +22,8 @@ public struct DuoWorkout: Sendable, Hashable, Codable {
   public struct Turn: Sendable, Hashable, Codable {
     public let exercise: String
     public let load: Load?
+    /// Set khởi động.
+    public var warmup: Bool?
   }
 
   /// Tên bạn tập; rỗng = chưa đặt.
@@ -39,6 +41,9 @@ public struct DuoWorkout: Sendable, Hashable, Codable {
   /// Buổi này mỗi người một chỗ: mọi bài đều cùng lúc. Chỉ cho buổi đang tập, buổi sau hỏi lại theo dụng cụ.
   public private(set) var allTogether: Bool?
 
+  /// Mã phần của bạn tập trong buổi này (`BuddyHandoff`): quét hai lần vẫn là một buổi.
+  public private(set) var ticket: String?
+
   public init() {}
 
   public func isOn(_ workout: String) -> Bool { self.workout == workout }
@@ -46,13 +51,15 @@ public struct DuoWorkout: Sendable, Hashable, Codable {
   /// Bắt đầu. Set đã xong từ trước không tính là bạn tập còn nợ.
   public mutating func start(_ workout: String, rows: [PlannedSet], progress: DayProgress) {
     self.workout = workout
+    ticket = UUID().uuidString.lowercased()
     allTogether = nil
     turns = rows.filter { progress.done[$0.key] == true }
-      .map { Turn(exercise: WorkoutFocus.exerciseKey($0), load: nil) }
+      .map { Turn(exercise: WorkoutFocus.exerciseKey($0), load: nil, warmup: nil) }
   }
 
   public mutating func stop() {
     workout = nil
+    ticket = nil
     allTogether = nil
     turns = []
   }
@@ -87,7 +94,7 @@ public struct DuoWorkout: Sendable, Hashable, Codable {
   public func last(_ exercise: String) -> Load? { turns.last { $0.exercise == exercise }?.load }
 
   public mutating func finish(_ exercise: String, _ load: Load, memory: String) {
-    turns.append(Turn(exercise: exercise, load: load))
+    turns.append(Turn(exercise: exercise, load: load, warmup: memory.hasSuffix("|w") ? true : nil))
     loads[memory] = load
   }
 
@@ -106,7 +113,7 @@ public struct DuoWorkout: Sendable, Hashable, Codable {
     loads = known ?? [:]
   }
 
-  public mutating func skip(_ exercise: String) { turns.append(Turn(exercise: exercise, load: nil)) }
+  public mutating func skip(_ exercise: String) { turns.append(Turn(exercise: exercise, load: nil, warmup: nil)) }
 
   /// Hai người tập cùng lúc hay luân phiên ở bài này. Tạ đòn, máy, cáp (hay không rõ dụng cụ) thường chung một chỗ nên
   /// luân phiên; tạ đơn, không tạ, dây… mỗi người một bộ nên cùng lúc. Chọn tay thì nhớ theo bài.

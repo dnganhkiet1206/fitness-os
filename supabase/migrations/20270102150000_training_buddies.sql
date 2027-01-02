@@ -45,9 +45,10 @@ CREATE TABLE public.buddy_live (
   total         int NOT NULL CHECK (total BETWEEN 0 AND 500),
   weight_kg     numeric CHECK (weight_kg BETWEEN 0 AND 1000),
   reps          text CHECK (char_length(reps) <= 12),
-  rest_until    timestamptz,
   -- Giây kể từ lúc bắt đầu của từng set đã xong: đủ để người kia tập theo nhịp buổi này.
   marks         int[] NOT NULL DEFAULT '{}' CHECK (cardinality(marks) <= 500),
+  -- Các bài của buổi: [{"n": tên, "s": số set, "r": reps}]. Không có mức tạ, để người kia tập theo cùng buổi.
+  plan          jsonb NOT NULL DEFAULT '[]' CHECK (jsonb_typeof(plan) = 'array' AND jsonb_array_length(plan) <= 40 AND octet_length(plan::text) <= 8000),
   started_at    timestamptz NOT NULL,
   updated_at    timestamptz NOT NULL DEFAULT now(),
   ended_at      timestamptz
@@ -149,7 +150,7 @@ END $$;
 -- Gửi trạng thái sau mỗi set. Trả về lời cổ vũ đang chờ: chúng tới đúng lúc nghỉ, không ngắt giữa set.
 CREATE FUNCTION public.buddy_publish(
   p_session text, p_started timestamptz, p_workout text, p_exercise text, p_exercise_id uuid, p_set int, p_sets int,
-  p_done int, p_total int, p_kg numeric, p_reps text, p_rest_until timestamptz, p_marks int[], p_ended boolean
+  p_done int, p_total int, p_kg numeric, p_reps text, p_marks int[], p_plan jsonb, p_ended boolean
 ) RETURNS jsonb
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
 DECLARE
@@ -163,14 +164,14 @@ BEGIN
     INSERT INTO buddy_live VALUES (
       me, p_session, left(coalesce(p_workout, ''), 80), left(coalesce(p_exercise, ''), 80), p_exercise_id,
       p_set, p_sets, p_done, p_total, p_kg, left(p_reps, 12),
+      coalesce(p_marks, '{}'), coalesce(p_plan, '[]'),
       -- Đồng hồ máy người dùng có thể lệch: giữ trong khoảng có nghĩa.
-      least(p_rest_until, now() + interval '1 hour'), coalesce(p_marks, '{}'),
       greatest(least(p_started, now()), now() - interval '1 day'), now(), CASE WHEN p_ended THEN now() END)
     ON CONFLICT (user_id) DO UPDATE SET
       session_key = EXCLUDED.session_key, workout = EXCLUDED.workout, exercise = EXCLUDED.exercise,
       exercise_id = EXCLUDED.exercise_id, set_no = EXCLUDED.set_no, set_of = EXCLUDED.set_of, done = EXCLUDED.done,
-      total = EXCLUDED.total, weight_kg = EXCLUDED.weight_kg, reps = EXCLUDED.reps, rest_until = EXCLUDED.rest_until,
-      marks = EXCLUDED.marks, started_at = EXCLUDED.started_at, updated_at = now(), ended_at = EXCLUDED.ended_at;
+      total = EXCLUDED.total, weight_kg = EXCLUDED.weight_kg, reps = EXCLUDED.reps,
+      marks = EXCLUDED.marks, plan = EXCLUDED.plan, started_at = EXCLUDED.started_at, updated_at = now(), ended_at = EXCLUDED.ended_at;
   END IF;
   WITH taken AS (DELETE FROM buddy_cheers WHERE to_id = me RETURNING id, from_id, kind, created_at)
   SELECT jsonb_agg(jsonb_build_object('from', t.from_id, 'name', coalesce(pr.name, ''), 'kind', t.kind) ORDER BY t.id)
@@ -213,7 +214,7 @@ BEGIN
         'session', l.session_key, 'workout', l.workout, 'exercise', l.exercise, 'exercise_id', l.exercise_id,
         'set', l.set_no, 'sets', l.set_of, 'done', l.done, 'total', l.total,
         'kg', CASE WHEN t.share_weights THEN l.weight_kg END, 'reps', CASE WHEN t.share_weights THEN l.reps END,
-        'rest_until', l.rest_until, 'marks', to_jsonb(l.marks), 'started_at', l.started_at, 'updated_at', l.updated_at,
+        'marks', to_jsonb(l.marks), 'plan', l.plan, 'started_at', l.started_at, 'updated_at', l.updated_at,
         'active', l.ended_at IS NULL AND l.updated_at > now() - interval '45 minutes') END)
       ORDER BY m.created_at, m.friend_id)
     FROM buddies m

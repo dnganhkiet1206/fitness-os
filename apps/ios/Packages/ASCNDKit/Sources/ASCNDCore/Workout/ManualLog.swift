@@ -116,9 +116,9 @@ public final class ManualLogController {
   public nonisolated static let rpeValues = 6...10
   public nonisolated static let defaultRpe = 7
   /// `BOUNDS.lift_kg` (`plausible.ts:167`).
-  public static let liftKg = 0.0...600.0
+  public nonisolated static let liftKg = 0.0...600.0
   /// `BOUNDS.set_reps` (`plausible.ts:175`).
-  public static let setReps = 1...500
+  public nonisolated static let setReps = 1...500
   /// Khoá ngày của buổi thủ công thứ `n` trong ngày.
   public nonisolated static func slotKey(date: LocalDate, _ n: Int) -> String {
     DayProgressStore.key(date: date, templateId: "manual-\(n)")

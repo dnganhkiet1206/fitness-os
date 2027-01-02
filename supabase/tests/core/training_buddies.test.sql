@@ -15,7 +15,7 @@ CREATE FUNCTION pg_temp.who(n text) RETURNS void LANGUAGE sql AS $$ SELECT set_c
 CREATE FUNCTION pg_temp.anon() RETURNS void LANGUAGE sql AS $$ SELECT set_config('request.jwt.claim.sub', '', false), set_config('request.jwt.claim.role', 'anon', false) $$;
 CREATE FUNCTION pg_temp.err(q text) RETURNS text LANGUAGE plpgsql AS $$ BEGIN EXECUTE q; RETURN 'ok'; EXCEPTION WHEN others THEN RETURN SQLSTATE; END $$;
 CREATE FUNCTION pg_temp.push(done int, ended boolean DEFAULT false) RETURNS jsonb LANGUAGE sql AS $$
-  SELECT public.buddy_publish('2027-01-02:t1', now() - interval '10 minutes', 'Push A', 'Bench Press', NULL, done, 4, done, 12, 80, '6', now() + interval '90 seconds', ARRAY[60, 200], ended) $$;
+  SELECT public.buddy_publish('2027-01-02:t1', now() - interval '10 minutes', 'Push A', 'Bench Press', NULL, done, 4, done, 12, 80, '6', ARRAY[60, 200], '[{"n": "Bench Press", "s": 4, "r": 6}]', ended) $$;
 GRANT EXECUTE ON ALL FUNCTIONS IN SCHEMA pg_temp TO authenticated, anon;
 CREATE TEMP TABLE codes (c text); GRANT ALL ON codes TO authenticated;
 
@@ -68,7 +68,7 @@ DO $$ BEGIN
   ASSERT (pg_temp.push(2)->>'viewers')::int = 1, 'B4 có người xem';
   PERFORM pg_temp.who('a2');
   ASSERT buddy_list()->0->'live'->>'exercise' = 'Bench Press' AND (buddy_list()->0->'live'->>'active')::boolean
-     AND buddy_list()->0->'live'->'marks' = '[60, 200]' AND (buddy_list()->0->>'week')::int = 1, 'B4 thấy buổi tập: ' || buddy_list();
+     AND buddy_list()->0->'live'->'marks' = '[60, 200]' AND buddy_list()->0->'live'->'plan'->0->>'n' = 'Bench Press' AND (buddy_list()->0->>'week')::int = 1, 'B4 thấy buổi tập: ' || buddy_list();
   ASSERT buddy_list()->0->'live'->'kg' = 'null' AND buddy_list()->0->'live'->'reps' = 'null', 'B4 lộ mức tạ';
   PERFORM pg_temp.who('a1');
   PERFORM buddy_set('b0000000-0000-4000-8000-0000000000a2', true, true, true);
