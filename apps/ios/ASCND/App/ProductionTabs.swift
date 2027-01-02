@@ -120,6 +120,7 @@ struct WorkoutsTab: View {
             }
           }
         }
+        .buddyCheers()
         .linksOverWorkout(services)
         .sheet(isPresented: $showsHistory) {
           if let history = flow.history {
@@ -312,6 +313,7 @@ struct SettingsSheet: View {
               await services.purgeWorkoutDays(userId: gone)
               // Tên và mức tạ của bạn tập cũng là dữ liệu của tài khoản này.
               UserDefaults.standard.removeObject(forKey: WorkoutView.duoStoreKey(gone))
+              BuddyBook.forget(userId: gone, in: UserDefaultsStore())
             }
             await Self.signOut(services)
           }

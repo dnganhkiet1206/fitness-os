@@ -65,6 +65,7 @@ struct WorkoutsHomeView: View {
             VStack(spacing: 6) { weekStrip }
             hero.modifier(ZoomSource(id: "session", space: sessionZoom))
             exerciseList
+            BuddySection(flow: flow, onOpenSession: onOpenSession)
           } trailing: {
             librarySection
             tools

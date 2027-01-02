@@ -48,7 +48,8 @@ struct ASCNDApp: App {
     // Live Activity theo "Koa ló lên" (Kiệt 09/11) — đặt ngay, kể cả lúc hệ thống
     // mở app ở nền chỉ để chạy nút ±15.
     controller.showsKoa = services.preferences.mascotCompanion
-    // Làm mới nền cho thông báo cộng đồng (16/10) — cần dịch vụ khi không có view.
+    // Kiểm bạn tập ở nền (02/01/2027): cần dịch vụ khi không có view.
+    BuddyAlerts.services = services
     // Quãng nghỉ (và Live Activity trên màn khoá, có tên bài) của người vừa
     // rời đi không ở lại cho người sau.
     services.onSessionEnded { controller.handle(.cancel) }
@@ -181,8 +182,10 @@ struct ASCNDApp: App {
         Telemetry.appOpened()
       } else if phase == .background {
         services.didEnterBackground()
+        BuddyAlerts.schedule()
       }
     }
+    .backgroundTask(.appRefresh(BuddyAlerts.taskId)) { await BuddyAlerts.runInBackground() }
   }
 }
 

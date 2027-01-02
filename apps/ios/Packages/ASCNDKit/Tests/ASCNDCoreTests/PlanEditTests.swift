@@ -665,6 +665,8 @@ struct BuddyPlanTests {
     let entry = try #require(h.enqueued.last)
     #expect(entry.id == id.lowercased() && entry.userId == "u1" && entry.payload["volume_load"]?.doubleValue == 480)
     await #expect(throws: WorkoutFlow.KeepRefusal.already) { try await h.flow.keep(handoff) }
+    await h.store.drainOutbox()
+    await #expect(throws: WorkoutFlow.KeepRefusal.already, "đã gửi lên máy chủ rồi vẫn nhớ") { try await h.flow.keep(handoff) }
     #expect(h.enqueued.count { $0.id == id.lowercased() } == 1)
   }
 }

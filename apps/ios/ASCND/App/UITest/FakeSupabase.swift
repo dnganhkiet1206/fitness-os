@@ -341,6 +341,8 @@
         case "admin_users": UITestAdminSeed.users(query: params?["p_query"]?.stringValue)
         case "admin_user": UITestAdminSeed.userDetail(id: params?["p_user"]?.stringValue)
         case "admin_audit": UITestAdminSeed.audit(action: params?["p_action"]?.stringValue)
+        case "buddy_list", "buddy_invite", "buddy_peek", "buddy_accept", "buddy_set", "buddy_remove", "buddy_publish",
+          "buddy_hide", "buddy_cheer": UITestBuddySeed.reply(name, params)
         // Ví gộp (round 3, AUD-28): như `mascot_wallet()` — số dư, XP theo loại khoá, khoá đã nhận.
         case "mascot_wallet": Self.wallet(rows("mascot_transactions"))
         default: .array([])

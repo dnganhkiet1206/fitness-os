@@ -20,6 +20,7 @@ struct DuoBar: View {
   var onAllTogether: (Bool) -> Void
   var onRename: () -> Void
   var onUndo: () -> Void
+  var onHandoff: (() -> Void)?
   var onStop: () -> Void
 
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -43,6 +44,9 @@ struct DuoBar: View {
         Button(action: onRename) { Label(String(localized: "duo.rename"), systemImage: "pencil") }
         if canUndo {
           Button(action: onUndo) { Label(String(localized: "duo.undo"), systemImage: "arrow.uturn.backward") }
+        }
+        if let onHandoff {
+          Button(action: onHandoff) { Label(String(localized: "duo.handoff.menu"), systemImage: "qrcode") }
         }
         Button(role: .destructive, action: onStop) { Label(String(localized: "duo.stop"), systemImage: "xmark") }
       } label: {

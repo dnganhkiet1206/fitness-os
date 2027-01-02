@@ -35,7 +35,7 @@ Hệ quả cho người làm:
 
 | Hạng mục | Chặn gì | Hiện trạng | Ai gỡ |
 |---|---|---|---|
-| **Apple Developer Program ($99/năm)** | TestFlight, App Store, Sign in with Apple, push thật (APNs), archive bản phát hành | Chưa đăng ký | Kiệt |
+| **Apple Developer Program ($99/năm)** | TestFlight, App Store, Sign in with Apple, push thật (APNs; gồm báo **tức thì** khi bạn tập bắt đầu lúc app đang đóng, hiện chỉ có kiểm nền của iOS, có thể trễ hay lỡ), link `https` mở app (universal link; mã mời đang dùng `ascnd://`), archive bản phát hành | Chưa đăng ký | Kiệt |
 | **Khoá AI trả phí** (Gemini; `ASCND_AI_KEY`, `ASCND_AI_MODEL`) | AI ổn định khi có nhiều người dùng. Gói miễn phí giới hạn lượt và hay 503 (`TESTFLIGHT-CHECKLIST.md`) | Đang dùng gói miễn phí. Ngày 21/10 cả 4 hàm thử đều chạy | Kiệt |
 | **iPhone thật để kiểm** | Camera (mã vạch, ảnh món), Apple Health thật, push, Live Activity khi khoá màn hình | Chưa kiểm. Danh sách ở `GD0-DEVICE-CHECKLIST.md` | Kiệt (máy), agent (kịch bản) |
 | **Token Sentry** (dSYM) | Đọc được stack của các lỗi treo APPLE-IOS-4/5/6/7 | Chỉ bản Release mới tải dSYM | Kiệt |
@@ -83,7 +83,7 @@ Mỗi dòng có lý do, và điều kiện để được làm lại. **Không l
 | Nhắn tin riêng (DM) | Server chưa có (`MESSAGING-PLAN.md`); Release đang ẩn | Có backend đáng tin + có nhu cầu | 15/10 |
 | ~~Thử thách cộng đồng~~ | **Đã gỡ 02/01/2027** (Kiệt: "nếu phần nào trong code của cộng đồng tái sử dụng đc thì lấy k thì gỡ bỏ hẳn luôn", "phần nào gỡ thì gỡ cả code luôn"; nhánh `claude/go-cong-dong`). Trước đó: ~~Lớp thử thách thứ ba; chưa có người. **Đã ẩn** ở Today và tab Cộng đồng (GĐ2, đã merge #642, Kiệt duyệt 21/10); code và dữ liệu giữ nguyên~~ | Làm lại từ đầu khi có người dùng thật + Kiệt quyết | V1 21/10 |
 | ~~Đổi tab Cộng đồng thành "Bạn tập"~~ | **Đã gỡ 02/01/2027** (Kiệt: "nếu phần nào trong code của cộng đồng tái sử dụng đc thì lấy k thì gỡ bỏ hẳn luôn", "phần nào gỡ thì gỡ cả code luôn"; nhánh `claude/go-cong-dong`). Trước đó: ~~Tính năng bạn bè chưa đủ thực chất~~ | Làm lại từ đầu khi có người dùng thật + Kiệt quyết | V1 21/10 |
-| Thẻ chia sẻ Story, ~~bạn tập~~ (02/01/2027: Kiệt mở lại, đã có bản hai người một máy, xem nhật ký), xếp hạng bạn bè (đợt 5 cũ) | Cần người dùng | Sau TestFlight + số liệu | V1 21/10 |
+| Thẻ chia sẻ Story, ~~bạn tập~~ (02/01/2027: Kiệt mở lại, đã có bản hai người một máy và bạn tập từ xa: kết bạn bằng mã, thấy nhau tập, cổ vũ, tập theo buổi; **migration `20270102150000_training_buddies.sql` chưa áp lên production**, chưa áp thì mục này tự ẩn), xếp hạng bạn bè (đợt 5 cũ) | Cần người dùng | Sau TestFlight + số liệu | V1 21/10 |
 | Mở rộng AI (Coach đọc lịch / Koa, AI lập kế hoạch) | Chỉ dùng AI khi tạo giá trị thật; luồng chính không được phụ thuộc AI | Sau khi vòng lõi chứng minh giá trị (GĐ4) | V1 21/10 |
 | ~~Điều hướng 4 khu vực Today · Train · Fuel · Progress~~ | **Đã làm** (GĐ3, Kiệt duyệt mock 21/10, nhánh `claude/gd3-areas`): Hôm nay · Tập luyện · Dinh dưỡng · Tiến bộ. Cộng đồng bỏ khỏi thanh tab (mở từ Tiến bộ / trang cá nhân / chuông); "Tóm tắt" gộp vào Tiến bộ | — | V1 21/10 |
 | ~~Lối "Hỏi Koa về hôm nay" trên Hôm nay~~ | **Đã làm** (Kiệt đưa thiết kế 21/10, nhánh `claude/today-ask-koa`): thẻ "Hỏi Koa" riêng (hình Koa ở bàn của Kiệt) mở Koa Coach. Thanh ghi bằng AI "Kể cho Koa" ở lại thẻ "Hôm nay của bạn" (Kiệt: tách ra) | — | 21/10 |

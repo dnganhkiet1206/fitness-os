@@ -11,6 +11,8 @@ public actor InMemoryWorkoutStore: WorkoutStore {
 
   public private(set) var days: [String: DayState]
   public private(set) var outbox: [OutboxEntry] = []
+  /// Gửi xong hết: kho thật xoá hàng khỏi hàng chờ.
+  public func drainOutbox() { outbox = [] }
   /// Hàng đã sang `dead` — khi store này đóng vai `OutboxPersistence`.
   public private(set) var deadEntries: [DeadEntry] = []
   public private(set) var writes = 0

@@ -65,6 +65,8 @@ public struct WorkoutView: View {
   /// Đang sửa mức của bạn tập ở bài tập cùng lúc.
   @State private var duoEditing = false
   @State private var renamingPartner = false
+  @State private var showsHandoff = false
+  @Environment(BuddyBook.self) private var buddies: BuddyBook?
   @State private var partnerDraft = ""
   /// Màn nghỉ có Koa đã thu nhỏ (xem cả buổi); quãng nghỉ sau lại mở to.
   @State private var restMinimized = false
@@ -481,6 +483,15 @@ public struct WorkoutView: View {
                   Label(String(localized: "ws.editList"), systemImage: "list.bullet.indent")
                 }
               }
+              if let buddies, buddies.sharesWithSomeone, !controller.isLogged, controller.plan.date == today {
+                let hidden = buddies.privateSession == controller.key
+                Button {
+                  Task { try? await buddies.setPrivate(!hidden, BuddyStatus(controller), session: controller.key) }
+                } label: {
+                  Label(String(localized: "buddy.private"), systemImage: hidden ? "checkmark" : "eye.slash")
+                }
+                .accessibilityAddTraits(hidden ? .isSelected : [])
+              }
               if !controller.isLogged {
                 // Kiểu công tắc chung của app (`InkAccentSwitch`) không dùng được trong menu: mục này vỡ thành ba
                 // dòng mờ, không bấm được (thấy 23/12). `.automatic` trả lại dấu ✓ của hệ thống.
@@ -577,6 +588,8 @@ public struct WorkoutView: View {
           let next = WorkoutFocus.next(controller.rows, controller.progress, pinned: pinned)
           SessionProgressHeader(eyebrow: eyebrow, exercises: exercises, current: next.map(WorkoutFocus.exerciseKey), startedAt: clockStart)
             .padding(.horizontal, 4)
+          if controller.isLogged, duo.isOn(controller.key), duo.doneSets > 0 { handoffButton }
+          buddyStrip
           if let timer = restTimer {
             RestStrip(timer: timer, onAdjust: onAdjustRest, onSkip: onSkipRest, onSetPaused: onSetRestPaused)
               .transition(.move(edge: .top).combined(with: .opacity))
@@ -627,6 +640,13 @@ public struct WorkoutView: View {
   private var sessionContent: some View {
     layoutContent
       .dsHaptic(.setCompleted, trigger: duo.doneSets)
+      .sheet(isPresented: $showsHandoff) {
+        HandoffSheet(
+          partner: partnerName,
+          handoff: BuddyHandoff(
+            duo, rows: controller.rows, workout: controller.plan.templateName,
+            at: controller.startedAt ?? SystemWallClock().nowMillis()))
+      }
       .onAppear(perform: loadDuo)
       .onChange(of: duoOwedKey) { old, new in
         // Thẻ đổi người ngay dưới tay: người dùng VoiceOver cần nghe tới lượt ai.
@@ -639,6 +659,13 @@ public struct WorkoutView: View {
         Button(String(localized: "common.cancel"), role: .cancel) {}
         Button(String(localized: "common.save")) { updateDuo { $0.rename(partnerDraft) } }
       }
+  }
+
+  /// Bạn tập đang ở đâu so với mình. Chỉ ở buổi hôm nay đang tập; tập chung một máy thì nhường chỗ cho người bên cạnh.
+  @ViewBuilder private var buddyStrip: some View {
+    if let buddies, !duoOn, !controller.isLogged, controller.plan.date == today {
+      BuddyStrip(book: buddies, mine: BuddyStatus(controller))
+    }
   }
 
   @ViewBuilder private var layoutContent: some View {
@@ -695,6 +722,7 @@ public struct WorkoutView: View {
         SyncStrip(status: outboxStatus)
         SessionProgressHeader(eyebrow: eyebrow, exercises: exercises, current: current, barsOnly: true)
           .padding(.horizontal, 4)
+        buddyStrip
 
         let owed = duoOn ? duo.owed(rows, controller.progress) : nil
         if duoOn, let row = owed ?? next { duoBar(row, partnerUp: owed != nil) }
@@ -946,11 +974,9 @@ public struct WorkoutView: View {
   private func loadDuo() {
     duo = duoStoreKey.flatMap { UserDefaults.standard.data(forKey: $0) }
       .flatMap { try? JSONDecoder().decode(DuoWorkout.self, from: $0) } ?? DuoWorkout()
-    // Buổi đã ghi xong, hay làm lại từ đầu trong cùng ngày: lượt cũ của bạn tập không còn đúng.
+    // Buổi ghi xong thì giữ lượt của bạn tập để còn mở lại mã QR. Làm lại từ đầu trong cùng ngày: lượt cũ của bạn tập không còn đúng.
     guard duo.isOn(controller.key) else { return }
-    if controller.isLogged {
-      updateDuo { $0.stop() }
-    } else if !duo.turns.isEmpty, !controller.progress.done.values.contains(true) {
+    if !controller.isLogged, !duo.turns.isEmpty, !controller.progress.done.values.contains(true) {
       updateDuo { $0.start(controller.key, rows: controller.rows, progress: controller.progress) }
     }
   }
@@ -1031,7 +1057,8 @@ public struct WorkoutView: View {
         partnerDraft = duo.name
         renamingPartner = true
       },
-      onUndo: { updateDuo { $0.undo() } }, onStop: { updateDuo { $0.stop() } })
+      onUndo: { updateDuo { $0.undo() } }, onHandoff: duo.doneSets > 0 ? { showsHandoff = true } : nil,
+      onStop: { updateDuo { $0.stop() } })
   }
 
   private func usesBarbell(_ row: PlannedSet) -> Bool { equipment(row) == .barbell }
@@ -1603,12 +1630,19 @@ public struct WorkoutView: View {
       }
       if duoOn, duo.doneSets > 0 {
         DuoSummary(partner: partnerName, mine: controller.progress.done.values.count { $0 }, theirs: duo.doneSets)
+        handoffButton
       }
       finishButton
     }
     .padding(DS.Spacing.card)
     .frame(maxWidth: .infinity)
     .todayCard()
+  }
+
+  /// Bạn tập quét để giữ phần của họ trên máy họ.
+  private var handoffButton: some View {
+    outlineButton(String(localized: "duo.handoff \(partnerName)")) { showsHandoff = true }
+      .accessibilityIdentifier("duo.handoff")
   }
 
   private func accentButton(_ title: String, action: @escaping () -> Void) -> some View {

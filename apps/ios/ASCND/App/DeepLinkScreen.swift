@@ -89,6 +89,8 @@ struct DeepLinkScreen: View {
       LogBiometricsView(makeLogger: { services.makeBiometricLogger(userId: userId) }) { dismiss() }
     case .logWorkout:
       ManualLogView(flow: flow)
+    case .buddy(let code, let sets):
+      BuddyLinkView(flow: flow, code: code, handoff: sets.flatMap(BuddyHandoff.init(text:)))
     default:
       PageStack {
         content
@@ -126,7 +128,7 @@ struct DeepLinkScreen: View {
       LinkedBook(make: { services.makeWeeklyReview(userId: userId, today: LocalDate(SystemWallClock().nowMillis(), in: .current)) }) {
         WeeklyReviewView(book: $0, lang: services.preferences.lang)
       }
-    case .logMeal, .photoMeal, .logWeight, .logMeasurement, .logSleep, .logBiometrics, .logWorkout, .koaRoom:
+    case .logMeal, .photoMeal, .logWeight, .logMeasurement, .logSleep, .logBiometrics, .logWorkout, .koaRoom, .buddy:
       EmptyView()
     }
   }

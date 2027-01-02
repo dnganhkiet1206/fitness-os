@@ -214,7 +214,7 @@ struct BuddyTests {
     #expect(try await b.peek("ABCDEF123456") == "Minh")
     await #expect(throws: BuddyFailure.gone) { try await b.peek("000000000000") }
     #expect(BuddyLink.code(from: " abcd ef12-3456 ") == "ABCDEF123456")
-    #expect(BuddyLink.code(from: "ascnd://buddy?code=ABCDEF123456") == "ABCDEF123456")
+    #expect(BuddyLink.code(from: "ascnd://buddy?i=ABCDEF123456") == "ABCDEF123456")
     #expect(BuddyLink.code(from: "xyz") == nil && BuddyLink.shown("ABCDEF123456") == "ABCD EF12 3456")
     await b.refresh()
     #expect(!memory.isEmpty)
@@ -239,10 +239,23 @@ struct BuddyTests {
     #expect(BuddyHandoff(text: text) == h)
     #expect(h.sets.map(\.warmup) == [true, false, false] && h.sets[1].kg == 22.5 && h.sets[2].reps.durationSec == 45)
     let url = try #require(BuddyLink.url(code: "ABCDEF123456", handoff: h))
+    // 02/01/2027, thử thật: tham số từng tên `code`, app tưởng là link đăng nhập và nuốt mất.
+    #expect(AuthLink(url) == nil)
     #expect(DeepLink.target(url) == .screen(.buddy(code: "ABCDEF123456", sets: text)))
-    #expect(DeepLink.target(URL(string: "ascnd://buddy?code=zz")!) == .tab(.workouts))
+    #expect(DeepLink.target(URL(string: "ascnd://buddy?i=zz")!) == .tab(.workouts))
 
     func junk(_ json: String) -> BuddyHandoff? { BuddyHandoff(text: Data(json.utf8).base64EncodedString()) }
+    // Dài nhất mà còn cho ra mã thì cả link vẫn vừa một QR mức M (2 331 byte).
+    #expect(h.text == text)
+    func long(_ n: Int) -> BuddyHandoff? {
+      let sets = Array(repeating: "\"122.5x12\"", count: 3).joined(separator: ",")
+      let e = (0..<n).map { #"{"n":"Bài số \#($0) tên khá dài","s":[\#(sets)]}"# }.joined(separator: ",")
+      return junk(#"{"id":"\#(UUID().uuidString)","at":1798873727,"w":"x","e":[\#(e)]}"#)
+    }
+    let fits = (1...40).compactMap(long).filter { $0.text != nil }
+    #expect(fits.count > 10 && fits.count < 40)
+    #expect(fits.allSatisfy { BuddyLink.url(code: "ABCDEF123456", handoff: $0)!.absoluteString.utf8.count <= 2_331 })
+
     let id = UUID().uuidString
     #expect(junk(#"{"id":"\#(id)","at":1,"w":"x","e":[{"n":"Bench","s":["60x8"]}]}"#) != nil)
     #expect(junk(#"{"id":"\#(id)","at":1,"w":"x","e":[{"n":"Bench","s":["60x8","9999x8"]}]}"#) == nil)

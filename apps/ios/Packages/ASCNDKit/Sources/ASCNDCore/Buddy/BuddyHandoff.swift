@@ -51,11 +51,13 @@ public struct BuddyHandoff: Sendable, Hashable, Codable {
     guard !self.sets.isEmpty else { return nil }
   }
 
-  /// Chữ đặt trong link: JSON dạng base64 dùng được trong URL. `nil`: dài quá một mã QR.
+  /// Chữ đặt trong link: JSON dạng base64 dùng được trong URL. `nil`: dài quá một mã QR (mức sửa lỗi M, có logo ở giữa, chứa
+  /// 2 331 byte kể cả phần đầu link và mã mời).
   public var text: String? {
     let encoder = JSONEncoder()
-    encoder.outputFormatting = .withoutEscapingSlashes
-    guard let json = try? encoder.encode(self), json.count <= 1_900 else { return nil }
+    // Khoá xếp cố định: mỗi lần vẽ lại phải ra đúng một mã, không thì QR nhấp nháy.
+    encoder.outputFormatting = [.withoutEscapingSlashes, .sortedKeys]
+    guard let json = try? encoder.encode(self), json.count <= 1_700 else { return nil }
     return json.base64EncodedString()
       .replacingOccurrences(of: "+", with: "-").replacingOccurrences(of: "/", with: "_").replacingOccurrences(of: "=", with: "")
   }
@@ -74,13 +76,15 @@ public struct BuddyHandoff: Sendable, Hashable, Codable {
   }
 }
 
-/// Links that carry an invite code, a handoff, or both: `ascnd://buddy?code=…&w=…`.
+/// Links that carry an invite code, a handoff, or both: `ascnd://buddy?i=…&w=…`.
+///
+/// Tên tham số là `i`, không phải `code`: link có `code` là link đăng nhập (`AuthLink`), app sẽ thử mở phiên bằng nó.
 public enum BuddyLink {
   public static func url(code: String?, handoff: BuddyHandoff? = nil) -> URL? {
     var c = URLComponents()
     c.scheme = "ascnd"
     c.host = "buddy"
-    c.queryItems = [code.map { URLQueryItem(name: "code", value: $0) }, handoff?.text.map { URLQueryItem(name: "w", value: $0) }]
+    c.queryItems = [code.map { URLQueryItem(name: "i", value: $0) }, handoff?.text.map { URLQueryItem(name: "w", value: $0) }]
       .compactMap { $0 }
     return c.queryItems?.isEmpty == false ? c.url : nil
   }
@@ -88,7 +92,7 @@ public enum BuddyLink {
   /// Mã người dùng gõ hay dán cả link: chỉ giữ 12 chữ số hệ 16.
   public static func code(from text: String) -> String? {
     let t = text.trimmingCharacters(in: .whitespacesAndNewlines)
-    let raw = URLComponents(string: t)?.queryItems?.first { $0.name == "code" }?.value ?? t
+    let raw = URLComponents(string: t)?.queryItems?.first { $0.name == "i" }?.value ?? t
     let code = raw.uppercased().filter { !$0.isWhitespace && $0 != "-" }
     return code.count == 12 && code.allSatisfy(\.isHexDigit) ? code : nil
   }
@@ -127,9 +131,12 @@ extension WorkoutFlow {
     let found = records.bests.map { PersonalRecords.findRecords(draft.recordSets, bests: $0) } ?? []
     guard let record = make(!found.isEmpty) else { throw .storage }
     let entry = OutboxEntry(id: id, userId: today.userId, kind: WorkoutSessionRecord.outboxKind, payload: record.row, createdAt: now)
+    let key = DayProgressStore.key(date: day, templateId: "handoff-\(id)")
     do {
+      // Hỏi sổ ngày trước: hàng chờ gửi biến mất sau khi gửi xong, nên `commitFinish` không nhớ được lần quét cũ.
+      if try await store.loadDay(key)?.loggedSessionId == id { throw KeepRefusal.already }
       let isNew = try await store.commitFinish(
-        DayProgressStore.key(date: day, templateId: "handoff-\(id)"),
+        key,
         DayState(loggedSessionId: id, loggedAt: at, loggedPR: record.prDetected, loggedRevision: 0, loggedRpe: record.sessionRpe), entry)
       guard isNew else { throw KeepRefusal.already }
     } catch {

@@ -49,7 +49,7 @@ public enum DeepLink {
     case progressPhotos
     /// `weekly-review`: Tổng kết tuần (23/12).
     case weeklyReview
-    /// `buddy?code=&w=`: lời mời bạn tập, phần set quét từ máy bạn mình, hay cả hai. Chỉ hiện để hỏi, không tự làm gì.
+    /// `buddy?i=&w=`: lời mời bạn tập, phần set quét từ máy bạn mình, hay cả hai. Chỉ hiện để hỏi, không tự làm gì.
     case buddy(code: String?, sets: String?)
 
     /// Whether the screen holds something the person is typing in, so a later link must not close it.
@@ -118,7 +118,7 @@ public enum DeepLink {
     case "log-sleep": return .screen(.logSleep)
     case "log-biometrics": return .screen(.logBiometrics)
     case "buddy":
-      let code = q["code"].flatMap(BuddyLink.code(from:))
+      let code = q["i"].flatMap(BuddyLink.code(from:))
       return code == nil && q["w"] == nil ? .tab(.workouts) : .screen(.buddy(code: code, sets: q["w"]))
     case "sessions": return .screen(.history)
     case "log-workout": return .screen(.logWorkout)

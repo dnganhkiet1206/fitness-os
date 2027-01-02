@@ -1850,6 +1850,12 @@ final class AppServices {
     return AdminBook(userId: userId, remote: SupabaseAdmin(backend: backend))
   }
 
+  /// Bạn tập (02/01/2027): RPC `buddy_*`. Máy chủ chưa có thì sổ tự ẩn.
+  func makeBuddies(userId: String) -> BuddyBook? {
+    guard let backend else { return nil }
+    return BuddyBook(userId: userId, remote: SupabaseBuddies(backend: backend), store: UserDefaultsStore())
+  }
+
   /// Hộp thư góp ý admin (Lát 2, Kiệt duyệt 14/12/2026): RPC `admin_feedback_*`, ảnh qua link
   /// ký tạm. Lối vào ở Cài đặt chỉ hiện với admin.
   func makeFeedbackInbox(userId: String) -> FeedbackInboxBook? {

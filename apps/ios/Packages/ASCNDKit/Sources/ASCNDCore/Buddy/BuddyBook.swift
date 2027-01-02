@@ -17,6 +17,8 @@ public final class BuddyBook {
   public private(set) var cheered: Set<String> = []
   /// Buổi đang tập riêng, không gửi cho ai.
   public private(set) var privateSession: String?
+  /// Buổi của bạn mình mà mình đang tập theo (`id|session`), kể cả khi họ đã tập xong từ hôm trước.
+  public private(set) var following: String?
   /// Bạn vừa bắt đầu tập, báo đúng một lần mỗi buổi.
   @ObservationIgnored public var onStarted: (@MainActor (Buddy) -> Void)?
 
@@ -37,13 +39,14 @@ public final class BuddyBook {
     self.store = store
     self.clock = clock
     privateSession = store.string(forKey: Self.key(userId, "private"))
+    following = store.string(forKey: Self.key(userId, "following"))
   }
 
-  /// Khoá trên máy; xoá tài khoản thì xoá cả ba (`forget`).
+  /// Khoá trên máy; xoá tài khoản thì xoá hết (`forget`).
   static func key(_ userId: String, _ what: String) -> String { "ascnd.buddy.\(what).\(userId)" }
 
   public static func forget(userId: String, in store: any KeyValueStore) {
-    for what in ["private", "seen", "marks"] { store.remove(key(userId, what)) }
+    for what in ["private", "seen", "marks", "following"] { store.remove(key(userId, what)) }
   }
 
   public func close() {
@@ -52,6 +55,22 @@ public final class BuddyBook {
   }
 
   public var training: [Buddy] { buddies.filter(\.isTraining) }
+  /// Người để so nhịp trong buổi của mình: người mình tập theo, không thì người đang tập.
+  public var companion: Buddy? {
+    buddies.first { b in b.live.map { "\(b.id)|\($0.session)" == following } ?? false } ?? training.first
+  }
+
+  public func follow(_ b: Buddy) {
+    guard let live = b.live else { return }
+    following = "\(b.id)|\(live.session)"
+    store.set("\(b.id)|\(live.session)", forKey: Self.key(userId, "following"))
+  }
+
+  public func unfollow() {
+    following = nil
+    store.remove(Self.key(userId, "following"))
+  }
+
   public var sharesWithSomeone: Bool { buddies.contains(where: \.shareLive) }
 
   // MARK: - Đọc
@@ -151,6 +170,7 @@ public final class BuddyBook {
     guard status != sent else { return }
     // Mở lại app ở một buổi đã xong từ trước: không báo lại.
     if sent == nil, waiting == nil, status.ended { return }
+    if status.ended { unfollow() }
     waiting = status
     await flush()
   }
