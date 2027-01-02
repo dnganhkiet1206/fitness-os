@@ -67,7 +67,8 @@ INSERT INTO owned VALUES
   ('ai_credit_movements', '', 42, 'sổ biến động credits: chỉ service role/RPC — PR C'),
   ('ai_operation_results', '', 43, 'kết quả AI đã mã hoá cho lượt gửi trùng: chỉ service role/RPC — 20261212130000'),
   ('app_feedback', 'SI', 44, 'góp ý trong app: chủ gửi và đọc; trạng thái do admin đổi qua RPC — 20261213090000'),
-  ('account_reentries', '', 45, 'đánh dấu tài khoản tạo lại sau khi xoá: chỉ trigger / RPC — 20270102120000');
+  ('account_reentries', '', 45, 'đánh dấu tài khoản tạo lại sau khi xoá: chỉ trigger / RPC — 20270102120000'),
+  ('buddy_live', '', 46, 'buổi tập đang chia sẻ với bạn tập: chỉ qua RPC buddy_* — 20270102150000');
 -- Bảng không có user_id: quyền đi qua dòng cha.
 CREATE TEMP TABLE kids (tbl text PRIMARY KEY, fk text NOT NULL, parent text NOT NULL);
 INSERT INTO kids VALUES
@@ -84,7 +85,9 @@ INSERT INTO catalog VALUES
   ('apple_notification_events', false, 'sổ dedupe notification Apple đã verify: chỉ service role/RPC — B4-02'),
   ('edge_rate_limit_buckets', false, 'bucket rate-limit Edge: chỉ service role/RPC — residual server lifecycle'),
   ('usda_food_cache', false, 'cache tra cứu USDA: chỉ service role — Nutrition R2 20261216130000'),
-  ('deleted_identity_hashes', false, 'dấu băm danh tính đã xoá, 30 ngày: chỉ RPC của delete-account — 20270102120000');
+  ('deleted_identity_hashes', false, 'dấu băm danh tính đã xoá, 30 ngày: chỉ RPC của delete-account — 20270102120000'),
+  ('buddies', false, 'cặp bạn tập: chỉ qua RPC buddy_* — 20270102150000'),
+  ('buddy_invites', false, 'mã mời bạn tập: như trên'), ('buddy_cheers', false, 'lời cổ vũ đang chờ: như trên');
 GRANT SELECT ON owned, kids, catalog TO authenticated, anon, service_role;
 
 CREATE OR REPLACE FUNCTION pg_temp.who(u text) RETURNS void LANGUAGE sql AS $$ SELECT set_config('request.jwt.claim.sub', u, false), set_config('request.jwt.claim.role', 'authenticated', false) $$;
@@ -239,13 +242,13 @@ BEGIN
     e := pg_temp.errcode(format('UPDATE public.%I SET user_id = %L', t, B));
     EXECUTE 'RESET ROLE';
     EXECUTE format('SELECT count(*) FROM public.%I WHERE user_id = %L', t, A) INTO n;  -- không phải bảng nào cũng có `id`
-    ASSERT (e = 'ok' OR (t IN ('apple_transaction_ownership','ai_credit_reservations','ai_credit_ledger','ai_credit_provider_attempts','ai_credit_movements','ai_operation_results','account_reentries') AND e = '42501')) AND n = 1, format('O2 %s: lệnh sửa của B với tới dòng của A (%s)', t, e);
+    ASSERT (e = 'ok' OR (t IN ('apple_transaction_ownership','ai_credit_reservations','ai_credit_ledger','ai_credit_provider_attempts','ai_credit_movements','ai_operation_results','account_reentries','buddy_live') AND e = '42501')) AND n = 1, format('O2 %s: lệnh sửa của B với tới dòng của A (%s)', t, e);
 
     EXECUTE 'SET ROLE authenticated';
     e := pg_temp.errcode(format('DELETE FROM public.%I', t));
     EXECUTE 'RESET ROLE';
     EXECUTE format('SELECT count(*) FROM public.%I WHERE user_id = %L', t, A) INTO n;
-    ASSERT (e = 'ok' OR (t IN ('apple_transaction_ownership','ai_credit_reservations','ai_credit_ledger','ai_credit_provider_attempts','ai_credit_movements','ai_operation_results','account_reentries') AND e = '42501')) AND n = 1, format('O3 %s: lệnh xoá của B với tới dòng của A (%s)', t, e);
+    ASSERT (e = 'ok' OR (t IN ('apple_transaction_ownership','ai_credit_reservations','ai_credit_ledger','ai_credit_provider_attempts','ai_credit_movements','ai_operation_results','account_reentries','buddy_live') AND e = '42501')) AND n = 1, format('O3 %s: lệnh xoá của B với tới dòng của A (%s)', t, e);
 
     EXECUTE 'SET ROLE authenticated';
     e := pg_temp.errcode(ins);
@@ -299,6 +302,12 @@ BEGIN
       ins := 'INSERT INTO public.edge_rate_limit_buckets (bucket, window_start, attempts) VALUES (''webhook:global'', now(), 1)';
     ELSIF t = 'deleted_identity_hashes' THEN
       ins := 'INSERT INTO public.deleted_identity_hashes (identity_hash, ai_day) VALUES (repeat(''b'', 64), current_date)';
+    ELSIF t = 'buddies' THEN
+      ins := format('INSERT INTO public.buddies (owner_id, friend_id, share_live) VALUES (%L, %L, true)', A, B);
+    ELSIF t = 'buddy_invites' THEN
+      ins := format('INSERT INTO public.buddy_invites (owner_id, code, expires_at) VALUES (%L, ''X'', now())', A);
+    ELSIF t = 'buddy_cheers' THEN
+      ins := format('INSERT INTO public.buddy_cheers (from_id, to_id, kind) VALUES (%L, %L, ''go'')', B, A);
     ELSIF t = 'reward_prices' THEN ins := 'INSERT INTO public.reward_prices (reward_key, coins) VALUES (''B'', 999)';
     ELSE ins := 'INSERT INTO public.shop_prices (item_key, price) VALUES (''B'', 1)';
     END IF;

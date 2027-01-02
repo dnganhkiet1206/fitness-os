@@ -121,11 +121,11 @@ private actor InboxRemote: FeedbackAdminRemote {
 
   let role: String
   var rows: [JSONValue]
-  let setError: ModerationFailure?
+  let setError: AdminFailure?
   var listCalls: [ListCall] = []
   var setCalls: [SetCall] = []
 
-  init(role: String, rows: [JSONValue] = [], setError: ModerationFailure? = nil) {
+  init(role: String, rows: [JSONValue] = [], setError: AdminFailure? = nil) {
     self.role = role
     self.rows = rows
     self.setError = setError
@@ -154,7 +154,7 @@ private actor InboxRemote: FeedbackAdminRemote {
     setCalls.append(.init(id: id, status: status, note: note))
     if let setError { throw setError }
     guard let i = rows.firstIndex(where: { $0["id"]?.stringValue == id }), case .object(var o) = rows[i] else {
-      throw ModerationFailure.gone
+      throw AdminFailure.gone
     }
     o["status"] = .string(status.rawValue)
     if let note { o["admin_note"] = note.isEmpty ? .null : .string(note) }

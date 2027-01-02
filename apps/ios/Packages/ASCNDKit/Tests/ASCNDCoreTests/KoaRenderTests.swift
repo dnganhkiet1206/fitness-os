@@ -14,7 +14,7 @@ struct KoaRenderGoldenTests {
     return try JSONDecoder().decode(JSONValue.self, from: Data(contentsOf: url))
   }
 
-  static func array(_ v: JSONValue?) -> [JSONValue] { CommunityUserGoldenTests.array(v) }
+  static func array(_ v: JSONValue?) -> [JSONValue] { GoldenJSON.array(v) }
 
   /// Golden cases of the removed poses (running and stretching 21/12/2026, three-quarter view 23/12/2026): the RN
   /// fixture still lists them.

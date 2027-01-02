@@ -386,6 +386,15 @@ public final class PlanEditor {
     ])
   }
 
+  /// Chooses the workout of one date and leaves the weekly plan alone.
+  public func pick(date: LocalDate, templateId: String) async throws(Refusal) {
+    let id = templateId.lowercased()
+    guard current()?.templates.contains(where: { $0.id == id }) == true else { throw .unknownTemplate }
+    try await commit([
+      dayOverride(DayOverride(date: date, templateId: id, isRest: false), id: "\(date)@pick-\(makeId())", at: clock.nowMillis())
+    ])
+  }
+
   private func dayOverride(_ o: DayOverride, id: String, at: EpochMillis) -> OutboxEntry {
     OutboxEntry(id: id, userId: userId, kind: PlanEdit.dayOverrideKind, payload: o.row(userId: userId), createdAt: at)
   }

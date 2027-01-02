@@ -71,7 +71,7 @@ public struct FeedbackCounts: Sendable, Hashable {
 
   init(row: JSONValue?) {
     var v: [FeedbackStatus: Int] = [:]
-    for s in FeedbackStatus.allCases { v[s] = CommunityHiddenReason.count(row?[s.rawValue]) }
+    for s in FeedbackStatus.allCases { v[s] = AdminCount.of(row?[s.rawValue]) }
     values = v
   }
 
@@ -84,7 +84,7 @@ public struct FeedbackCounts: Sendable, Hashable {
   }
 }
 
-/// Server side of the admin feedback inbox. Throws `ModerationFailure`, already mapped.
+/// Server side of the admin feedback inbox. Throws `AdminFailure`, already mapped.
 ///
 /// Hộp thư góp ý trên server: RPC `admin_feedback_*` (migration
 /// `20261214090000_xsuite_feedback_admin.sql`), quyền kiểm ở database.
@@ -108,8 +108,8 @@ public protocol FeedbackAdminRemote: Sendable {
 /// admin nào. Đổi trạng thái chỉ ở màn chi tiết; dòng trả về thay dòng cũ, số đếm dời theo.
 @MainActor @Observable
 public final class FeedbackInboxBook {
-  public typealias Phase = ModerationBook.Phase
-  public typealias DecisionResult = ModerationBook.DecisionResult
+  public typealias Phase = AdminPhase
+  public typealias DecisionResult = AdminDecision
 
   public static let pageSize = 50
 
@@ -117,7 +117,7 @@ public final class FeedbackInboxBook {
   /// `nil` = chưa hỏi.
   public private(set) var role: AppRole?
   public private(set) var phase: Phase = .loading
-  public private(set) var failure: ModerationFailure?
+  public private(set) var failure: AdminFailure?
   public private(set) var counts = FeedbackCounts()
   /// Các dòng đã tải của bộ lọc hiện tại. Dòng vừa đổi sang trạng thái khác vẫn nằm đây (màn chi
   /// tiết đang mở cần nó) nhưng `visible` bỏ nó đi.
@@ -181,7 +181,7 @@ public final class FeedbackInboxBook {
       phase = .ready
     } catch {
       guard !closed, gen == generation else { return }
-      failure = ModerationBook.map(error)
+      failure = AdminFailure.map(error)
       if phase != .ready { phase = .failed }
     }
   }
@@ -212,7 +212,7 @@ public final class FeedbackInboxBook {
       apply(r, append: true)
     } catch {
       guard !closed, gen == generation else { return }
-      failure = ModerationBook.map(error)
+      failure = AdminFailure.map(error)
     }
   }
 
@@ -251,7 +251,7 @@ public final class FeedbackInboxBook {
       }
       return .done
     } catch {
-      return .failed(ModerationBook.map(error))
+      return .failed(AdminFailure.map(error))
     }
   }
 

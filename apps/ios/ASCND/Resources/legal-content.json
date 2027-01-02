@@ -117,6 +117,7 @@
       "Nhật ký: bữa ăn và món ăn, nước, giấc ngủ, buổi tập (bài, hiệp, tạ, số lần, cảm nhận), cân nặng, số đo cơ thể, chỉ số sinh trắc (nhịp tim nghỉ, HRV, SpO₂, mức đau mỏi), thực phẩm bổ sung.",
       "Ảnh tiến trình và ảnh món ăn bạn chụp để nhận diện.",
       "Cộng đồng: tên hiển thị, tên người dùng, linh vật đại diện, bài đăng, bình luận, lượt thích, lưu, theo dõi, báo cáo, chặn.",
+      "Bạn tập: chỉ với người bạn đã đồng ý kết bạn và chỉ khi bạn bật chia sẻ, họ thấy tên của bạn, buổi tập đang hay vừa tập (bài, số set, thời điểm) và số buổi trong tuần; mức tạ và số rep chỉ khi bạn bật thêm. Chỉ lưu buổi gần nhất. Bạn tắt hay bỏ bạn tập bất cứ lúc nào.",
       "Trò chuyện cũ với Koa Coach, nếu bạn từng dùng, và ghi chú rút ra từ đó. Tính năng này đã ngừng.",
       "Giọng nói khi bạn bật micro trong Kể cho Koa: được chuyển thành chữ để bạn xem trước khi ghi; trên iPhone hỗ trợ ngôn ngữ của bạn việc này chạy ngay trên máy, nếu không Apple xử lý âm thanh. Chúng tôi không lưu âm thanh."
      ]
@@ -432,6 +433,7 @@
       "Logs: meals and foods, water, sleep, workouts (exercises, sets, weight, reps, effort), weight, body measurements, biometrics (resting heart rate, HRV, SpO₂, soreness), supplements.",
       "Progress photos, and food photos you take for recognition.",
       "Community: display name, username, mascot avatar, posts, comments, likes, saves, follows, reports and blocks.",
+      "Training buddies: only people you agreed to connect with, and only while you turn sharing on, see your name, your current or latest workout (exercises, sets, timing) and workouts per week; weights and reps only if you turn that on too. Only the latest workout is kept. You can stop sharing or remove a buddy at any time.",
       "Past conversations with Koa Coach, if you used it, and notes taken from them. This feature has ended.",
       "Your voice when you turn on the mic in Tell Koa: it is turned into text for you to review before anything is logged; on iPhones that support your language this happens on the device, otherwise Apple processes the audio. We do not store the audio."
      ]
@@ -747,6 +749,7 @@
       "Registros: comidas y alimentos, agua, sueño, entrenamientos (ejercicios, series, peso, repeticiones, esfuerzo), peso, medidas corporales, biometría (frecuencia cardiaca en reposo, VFC, SpO₂, dolor muscular), suplementos.",
       "Fotos de progreso y fotos de comida que tomas para reconocerla.",
       "Comunidad: nombre visible, nombre de usuario, avatar de mascota, publicaciones, comentarios, me gusta, guardados, seguidos, denuncias y bloqueos.",
+      "Compañeros de entreno: solo las personas con las que aceptaste conectar, y solo mientras compartes, ven tu nombre, tu entreno actual o el último (ejercicios, series, horas) y tus entrenos por semana; pesos y repeticiones solo si también lo activas. Solo se guarda el último entreno. Puedes dejar de compartir o eliminar a alguien cuando quieras.",
       "Conversaciones antiguas con Koa Coach, si lo usaste, y notas extraídas de ellas. Esta función ya no está disponible.",
       "Tu voz cuando activas el micrófono en Cuéntale a Koa: se convierte en texto para que lo revises antes de registrar nada; en iPhone compatibles con tu idioma ocurre en el dispositivo y, si no, Apple procesa el audio. No guardamos el audio."
      ]

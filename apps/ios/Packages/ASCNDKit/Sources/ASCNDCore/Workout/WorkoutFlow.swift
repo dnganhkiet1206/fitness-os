@@ -46,9 +46,9 @@ public final class WorkoutFlow {
   /// không đưa chỗ ghi.
   public private(set) var plan: PlanEditor?
 
-  @ObservationIgnored private let store: any WorkoutStore
-  @ObservationIgnored private let clock: any WallClock
-  @ObservationIgnored private let timeZone: TimeZone
+  @ObservationIgnored let store: any WorkoutStore
+  @ObservationIgnored let clock: any WallClock
+  @ObservationIgnored let timeZone: TimeZone
   @ObservationIgnored private let onRest: @MainActor (RestEvent, RestTarget?) -> Void
   @ObservationIgnored private let onEnqueued: @MainActor (OutboxEntry) -> Void
   @ObservationIgnored private let makeId: @Sendable () -> String
@@ -463,7 +463,7 @@ public final class WorkoutFlow {
   /// thành lịch sử cho kỷ lục và "lần trước" — buổi sau không nổ lại cùng kỷ
   /// lục, kể cả offline. Bản ghi lại (#296) mang cả hàng, nuốt lại là idempotent
   /// (lấy max / thay theo id).
-  private func enqueued(for date: LocalDate) -> @MainActor (OutboxEntry) -> Void {
+  func enqueued(for date: LocalDate) -> @MainActor (OutboxEntry) -> Void {
     { [weak self] entry in
       guard let self else { return }
       self.onEnqueued(entry)

@@ -102,6 +102,7 @@ private struct SignedInScope<Content: View>: View {
   /// Cân / bữa ăn / ngủ / sinh trắc hôm nay cho kế hoạch nhắc nhở (#527
   /// A-NEXT-4). Chưa đọc được thì lời nhắc vẫn đặt, như RN.
   @State private var reminderToday: ReminderTodayBook?
+  @State private var buddies: BuddyBook?
 
   var body: some View {
     Group {
@@ -112,6 +113,8 @@ private struct SignedInScope<Content: View>: View {
           // màn tập đổi đơn vị ngay, không đợi lượt đọc lại.
           .environment(profile)
           .environment(nutrition)
+          .environment(buddies)
+          .background { if let buddies { BuddySync(flow: flow, book: buddies) } }
       } else {
         ProgressView()
           .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -121,6 +124,9 @@ private struct SignedInScope<Content: View>: View {
     .task {
       let f = services.makeWorkoutFlow(userId: userId, rest: rest)
       f.setWeightUnit(weightUnit)
+      let friends = services.makeBuddies(userId: userId)
+      friends?.onStarted = { BuddyAlerts.post($0) }
+      buddies = friends
       flow = f
       services.watch.attach(flow: f, rest: rest)
       let books = NutritionBooks(
@@ -180,6 +186,7 @@ private struct SignedInScope<Content: View>: View {
     // đang bay, để nó không ghi cache của người vừa rời đi.
     .onDisappear {
       flow?.close()
+      buddies?.close()
       services.watch.detach(flow: flow)
       reminderToday?.close()
       services.closeQuestObserver(userId: userId)
@@ -191,6 +198,7 @@ private struct SignedInScope<Content: View>: View {
     .onChange(of: isCurrentSession) { _, current in
       if !current {
         flow?.close()
+        buddies?.close()
         nutrition?.close()
         reminderToday?.close()
         services.closeQuestObserver(userId: userId)

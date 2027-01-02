@@ -318,7 +318,7 @@ struct ExercisesView: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .accessibilityLabel(Text(String(localized: "community.search.clear")))
+        .accessibilityLabel(Text(String(localized: "ex.search.clear")))
       }
     }
     .padding(.leading, 18)

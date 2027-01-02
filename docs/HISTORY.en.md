@@ -19,6 +19,8 @@ plan when life changes, and see real progress through Koa.
   quests, medals, analytics.
 - **Deferred:** social feed, messaging, community challenges, AI features not yet verified
   end to end.
+  *(2 Jan 2027: the social feed, messaging, challenges and moderation were removed from the app, code
+  included; server tables are untouched. The own-profile page and the admin tools stayed.)*
 - **Principles:** Koa never punishes rest (no rank loss for absence; scheduled rest days are
   not failures); one progress scale (Gains), coins are only in-game currency; XP removed
   from the UI.

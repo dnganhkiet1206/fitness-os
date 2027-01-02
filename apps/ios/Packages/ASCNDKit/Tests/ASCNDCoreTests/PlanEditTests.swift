@@ -569,46 +569,9 @@ struct PlanEditTests {
   }
 }
 
-/// Bản sao template (#430): "Thử workout" — hành động sao chép duy nhất của RN
-/// (`workoutFromPost`) — và các bất biến chống trùng id / ghi đè.
+/// Bản sao template (#430): các bất biến chống trùng id / ghi đè.
 @MainActor
 struct TemplateCopyTests {
-  private let lines = [
-    SharedWorkoutLine(exerciseId: "ex-bench", exerciseName: "Bench Press", library: true, sets: 4, reps: 6),
-    SharedWorkoutLine(exerciseId: "ex-mine", exerciseName: "My Curl", library: false, sets: 3, reps: 12),
-    SharedWorkoutLine(exerciseId: nil, exerciseName: "Typed Row", library: true, sets: 3, reps: 10),
-    SharedWorkoutLine(exerciseId: "ex-dip", exerciseName: "Dips", library: true, sets: 0, reps: -2),
-  ]
-
-  /// `workoutFromPost`: chỉ bài thư viện có id, tạ về 0, sets/reps ≥ 1, đếm bài bỏ.
-  @Test func sharedWorkoutKeepsStructureNotLoad() {
-    let d = TemplateCopy.fromShared(title: nil, lines: lines, fallbackName: "Buổi tập")
-    #expect(d.name == "Buổi tập" && d.skipped == 2)
-    #expect(d.exercises.map(\.exerciseId) == ["ex-bench", "ex-dip"])
-    #expect(d.exercises.allSatisfy { $0.weightKg == 0 })
-    #expect(d.exercises[1].sets == 1 && d.exercises[1].reps == 1)
-    #expect(TemplateCopy.fromShared(title: "Push A", lines: [], fallbackName: "x").name == "Push A")
-  }
-
-  /// Thử: template MỚI loại `community`, không gán ngày; bấm lại cùng id là
-  /// idempotent — kể cả sau khi đã lên server và làm mới.
-  @Test func tryCreatesACommunityTemplateIdempotently() async throws {
-    let h = Harness()
-    await h.flow.start()
-    let (t, skipped) = try await h.editor.copyShared(id: "TRY-1", title: "Push A", lines: lines, fallbackName: "x")
-    #expect(t.id == "try-1" && t.type == "community" && skipped == 2)
-    _ = try await h.editor.copyShared(id: "try-1", title: "Push A", lines: lines, fallbackName: "x")
-    #expect(await h.store.outbox.count == 1)
-    #expect(await h.store.outbox.allSatisfy { $0.kind == PlanEdit.templateKind }, "không gán ngày")
-    _ = await h.sync()
-    await h.flow.refresh()
-    _ = try await h.editor.copyShared(id: "try-1", title: "Push A", lines: lines, fallbackName: "x")
-    #expect(await h.server.templates.count == 1)
-    await #expect(throws: PlanEditor.Refusal.noExercises) {
-      _ = try await h.editor.copyShared(id: "try-2", title: nil, lines: [lines[1]], fallbackName: "x")
-    }
-  }
-
   /// Bất biến chống trùng (âm): id đã là của template KHÁC nội dung → từ chối.
   /// Trước #430 lệnh "tạo" trả về template CŨ, hàng mới bị server bỏ trùng và
   /// gán ngày trỏ vào template cũ — người dùng tưởng có template mới.
@@ -659,5 +622,51 @@ struct TemplateCopyTests {
     _ = await h.sync()
     let server = await h.server.templates
     #expect(server["tpl-copy"] != nil && server["tpl-old"] == nil)
+  }
+}
+
+/// Following a buddy's workout, and keeping the sets scanned from a shared phone.
+@MainActor
+struct BuddyPlanTests {
+  @Test func followingChangesTodayOnlyAndReusesTheTemplate() async throws {
+    let h = Harness()
+    try await h.seed()
+    let today = h.flow.today.today
+    let live = try #require(Buddy.Live(json: .object([
+      "session": .string("s"), "started_at": .string("2026-10-05T07:00:00Z"),
+      "plan": .array([.object(["n": .string("Bench Press"), "s": .number(4), "r": .number(6)])]),
+    ])))
+    #expect(h.flow.canFollow)
+    try await h.flow.follow(live, name: "Push (Minh)")
+    await h.flow.refresh()
+    #expect(h.flow.session?.plan.templateName == "Push (Minh)" && h.flow.session?.rows.count == 4)
+    #expect(h.flow.today.library?.day(0)?.templateId == "tpl-old", "lịch tuần giữ nguyên")
+    #expect(h.flow.today.library?.plan(for: today.adding(days: 7), today: today).template?.id == "tpl-old")
+    let count = h.flow.today.library?.templates.count
+    try await h.flow.follow(live, name: "Push (Minh)")
+    #expect(h.flow.today.library?.templates.count == count)
+
+    let session = try #require(h.flow.session)
+    #expect(BuddyStatus(session) == nil, "chưa tập set nào thì chưa có gì để chia sẻ")
+    _ = await session.toggle(session.rows[0].key)
+    let status = try #require(BuddyStatus(session))
+    #expect(status.set == 2 && status.sets == 4 && status.done == 1 && status.total == 4 && !status.ended)
+    #expect(status.plan == [.init(name: "Bench Press", sets: 4, reps: 6)])
+    #expect(!h.flow.canFollow, "đang tập dở thì không đổi buổi")
+  }
+
+  @Test func scannedSetsAreKeptOnce() async throws {
+    let h = Harness()
+    await h.flow.start()
+    let id = UUID().uuidString
+    let json = #"{"id":"\#(id)","at":\#(mondayAt2pm / 1000),"w":"Ngực","e":[{"n":"Bench Press","s":["40x10w","60x8","0x45s"]}]}"#
+    let handoff = try #require(BuddyHandoff(text: Data(json.utf8).base64EncodedString()))
+    #expect(try await h.flow.keep(handoff) == 3)
+    let entry = try #require(h.enqueued.last)
+    #expect(entry.id == id.lowercased() && entry.userId == "u1" && entry.payload["volume_load"]?.doubleValue == 480)
+    await #expect(throws: WorkoutFlow.KeepRefusal.already) { try await h.flow.keep(handoff) }
+    await h.store.drainOutbox()
+    await #expect(throws: WorkoutFlow.KeepRefusal.already, "đã gửi lên máy chủ rồi vẫn nhớ") { try await h.flow.keep(handoff) }
+    #expect(h.enqueued.count { $0.id == id.lowercased() } == 1)
   }
 }
