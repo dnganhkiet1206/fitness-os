@@ -34,6 +34,10 @@ public struct DuoWorkout: Sendable, Hashable, Codable {
   public private(set) var loads: [String: Load] = [:]
   /// Mức của những người từng tập cùng, theo tên: đổi sang người khác thì không dùng nhầm mức tạ.
   public private(set) var others: [String: [String: Load]]?
+  /// Bài đã chọn tay kiểu tập, theo `memoryKey` (set chính): `true` = cùng lúc, `false` = luân phiên.
+  public private(set) var together: [String: Bool]?
+  /// Buổi này mỗi người một chỗ: mọi bài đều cùng lúc. Chỉ cho buổi đang tập, buổi sau hỏi lại theo dụng cụ.
+  public private(set) var allTogether: Bool?
 
   public init() {}
 
@@ -42,12 +46,14 @@ public struct DuoWorkout: Sendable, Hashable, Codable {
   /// Bắt đầu. Set đã xong từ trước không tính là bạn tập còn nợ.
   public mutating func start(_ workout: String, rows: [PlannedSet], progress: DayProgress) {
     self.workout = workout
+    allTogether = nil
     turns = rows.filter { progress.done[$0.key] == true }
       .map { Turn(exercise: WorkoutFocus.exerciseKey($0), load: nil) }
   }
 
   public mutating func stop() {
     workout = nil
+    allTogether = nil
     turns = []
   }
 
@@ -96,6 +102,28 @@ public struct DuoWorkout: Sendable, Hashable, Codable {
   }
 
   public mutating func skip(_ exercise: String) { turns.append(Turn(exercise: exercise, load: nil)) }
+
+  /// Hai người tập cùng lúc hay luân phiên ở bài này. Tạ đòn, máy, cáp (hay không rõ dụng cụ) thường chung một chỗ nên
+  /// luân phiên; tạ đơn, không tạ, dây… mỗi người một bộ nên cùng lúc. Chọn tay thì nhớ theo bài.
+  public func isTogether(_ row: PlannedSet, equipment: Equipment?) -> Bool {
+    if allTogether == true { return true }
+    if let chosen = together?[Self.memoryKey(row, warmup: false)] { return chosen }
+    switch equipment {
+    case .dumbbell, .bodyweight, .kettlebell, .band, .medicineBall, .exerciseBall, .foamRoll: return true
+    case .barbell, .ezBar, .machine, .cable, nil: return false
+    }
+  }
+
+  public mutating func setAllTogether(_ on: Bool) { allTogether = on }
+
+  /// Chọn luân phiên cho một bài cũng tắt "cùng lúc cả buổi": nếu không, lựa chọn vừa bấm không có tác dụng.
+  public mutating func setTogether(_ on: Bool, _ row: PlannedSet) {
+    if !on { allTogether = nil }
+    together = (together ?? [:]).merging([Self.memoryKey(row, warmup: false): on]) { _, new in new }
+  }
+
+  /// Ghi mức sẽ dùng của bạn tập mà chưa tính là đã làm set.
+  public mutating func remember(_ load: Load, memory: String) { loads[memory] = load }
 
   /// Trả lại lượt vừa xong của bạn tập (bấm nhầm).
   public var canUndo: Bool { turns.last?.load != nil }

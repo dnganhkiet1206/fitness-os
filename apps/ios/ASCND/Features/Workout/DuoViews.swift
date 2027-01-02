@@ -7,11 +7,17 @@ import SwiftUI
 ///
 /// Thanh "ai đang tập" của buổi hai người (02/01/2027). Nửa sáng trượt sang người tới lượt.
 struct DuoBar: View {
+  enum Up { case me, partner, both }
   /// Rỗng = chưa đặt tên.
   let partner: String
-  let partnerUp: Bool
+  let up: Up
   let rest: RestTimer?
   let canUndo: Bool
+  /// Bài đang tập: hai người cùng lúc hay luân phiên.
+  let together: Bool
+  let allTogether: Bool
+  var onTogether: (Bool) -> Void
+  var onAllTogether: (Bool) -> Void
   var onRename: () -> Void
   var onUndo: () -> Void
   var onStop: () -> Void
@@ -20,32 +26,43 @@ struct DuoBar: View {
 
   var body: some View {
     HStack(spacing: 0) {
-      half(name: String(localized: "duo.you"), up: !partnerUp, symbol: nil) { restStatus }
+      half(name: String(localized: "duo.you"), up: up != .partner, symbol: nil) { restStatus }
         .accessibilityElement(children: .combine)
       Menu {
+        Picker(
+          String(localized: "duo.mode"), selection: Binding(get: { together }, set: { onTogether($0) })
+        ) {
+          Label(String(localized: "duo.mode.together"), systemImage: "person.2").tag(true)
+          Label(String(localized: "duo.mode.turns"), systemImage: "arrow.left.arrow.right").tag(false)
+        }
+        // Không dùng `Toggle`: kiểu công tắc chung của app vẽ sai trong menu.
+        Button { onAllTogether(!allTogether) } label: {
+          Label(String(localized: "duo.mode.all"), systemImage: allTogether ? "checkmark" : "person.2.wave.2")
+        }
+        .accessibilityAddTraits(allTogether ? .isSelected : [])
         Button(action: onRename) { Label(String(localized: "duo.rename"), systemImage: "pencil") }
         if canUndo {
           Button(action: onUndo) { Label(String(localized: "duo.undo"), systemImage: "arrow.uturn.backward") }
         }
         Button(role: .destructive, action: onStop) { Label(String(localized: "duo.stop"), systemImage: "xmark") }
       } label: {
-        half(name: partner.isEmpty ? String(localized: "duo.partner") : partner, isNamed: !partner.isEmpty, up: partnerUp, symbol: "ellipsis") {
-          Text(String(localized: partnerUp ? "duo.lifting" : "duo.resting"))
+        half(name: partner.isEmpty ? String(localized: "duo.partner") : partner, isNamed: !partner.isEmpty, up: up != .me, symbol: "ellipsis") {
+          if up == .both { restStatus } else { Text(String(localized: up == .partner ? "duo.lifting" : "duo.resting")) }
         }
       }
       .buttonStyle(.plain)
       .accessibilityHint(Text("ws.more"))
       .accessibilityIdentifier("duo.partner")
     }
-    .background(alignment: partnerUp ? .trailing : .leading) {
+    .background(alignment: .leading) {
       GeometryReader { geo in
         Capsule()
           .fill(WorkoutsHomeView.accent.opacity(0.16))
           .overlay { Capsule().strokeBorder(WorkoutsHomeView.accent.opacity(0.5), lineWidth: 1) }
-          .frame(width: geo.size.width / 2)
-          .offset(x: partnerUp ? geo.size.width / 2 : 0)
+          .frame(width: up == .both ? geo.size.width : geo.size.width / 2)
+          .offset(x: up == .partner ? geo.size.width / 2 : 0)
       }
-      .animation(DSMotion.animation(DSMotion.standard, reduceMotion: reduceMotion), value: partnerUp)
+      .animation(DSMotion.animation(DSMotion.standard, reduceMotion: reduceMotion), value: up)
     }
     .background(DS.Color.foreground.swiftUI.opacity(0.06), in: Capsule())
   }
@@ -58,7 +75,7 @@ struct DuoBar: View {
           .contentTransition(.numericText(countsDown: true))
       }
     } else {
-      Text(String(localized: partnerUp ? "duo.ready" : "duo.lifting"))
+      Text(String(localized: up == .partner ? "duo.ready" : "duo.lifting"))
     }
   }
 

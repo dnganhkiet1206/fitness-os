@@ -143,4 +143,34 @@ struct DuoWorkoutTests {
     let old = #"{"name":"Minh","turns":[],"loads":{"bench":{"kg":80,"reps":"6"}}}"#
     #expect(try JSONDecoder().decode(DuoWorkout.self, from: Data(old.utf8)).name == "Minh")
   }
+
+  @Test func sharedEquipmentTakesTurnsAndTheChoiceIsKept() throws {
+    var duo = DuoWorkout()
+    for shared: Equipment? in [.barbell, .ezBar, .machine, .cable, nil] { #expect(!duo.isTogether(rows[0], equipment: shared)) }
+    for own in [Equipment.dumbbell, .bodyweight, .band, .kettlebell] { #expect(duo.isTogether(rows[0], equipment: own)) }
+    duo.setTogether(true, rows[0])
+    #expect(duo.isTogether(rows[1], equipment: .barbell))  // cùng bài
+    #expect(!duo.isTogether(rows[2], equipment: .barbell))
+    let saved = try JSONDecoder().decode(DuoWorkout.self, from: JSONEncoder().encode(duo))
+    #expect(saved.isTogether(rows[0], equipment: .barbell))
+  }
+
+  @Test func bothFinishingAtOnceOwesNobody() {
+    var duo = DuoWorkout()
+    duo.start("w", rows: rows, progress: done())
+    duo.finish("bench", .init(kg: 20, reps: "10"), memory: "bench")
+    #expect(duo.owed(rows, done("b1")) == nil && duo.doneSets == 1)
+  }
+
+  @Test func ownPlacesForTheWholeWorkout() {
+    var duo = DuoWorkout()
+    duo.start("w", rows: rows, progress: done())
+    duo.setAllTogether(true)
+    #expect(duo.isTogether(rows[0], equipment: .barbell) && duo.isTogether(rows[2], equipment: .machine))
+    duo.setTogether(false, rows[0])
+    #expect(!duo.isTogether(rows[0], equipment: .barbell) && !duo.isTogether(rows[2], equipment: .machine))
+    duo.setAllTogether(true)
+    duo.start("w2", rows: rows, progress: done())
+    #expect(!duo.isTogether(rows[2], equipment: .machine))
+  }
 }

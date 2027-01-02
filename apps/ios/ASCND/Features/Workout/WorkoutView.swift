@@ -62,6 +62,8 @@ public struct WorkoutView: View {
     var reps: String?
   }
   @State private var duoTurnAt = Date.distantPast
+  /// Đang sửa mức của bạn tập ở bài tập cùng lúc.
+  @State private var duoEditing = false
   @State private var renamingPartner = false
   @State private var partnerDraft = ""
   /// Màn nghỉ có Koa đã thu nhỏ (xem cả buổi); quãng nghỉ sau lại mở to.
@@ -580,7 +582,7 @@ public struct WorkoutView: View {
           }
           if duoOn {
             let owed = duo.owed(controller.rows, controller.progress)
-            if owed != nil || next != nil { duoBar(partnerUp: owed != nil) }
+            if let row = owed ?? next { duoBar(row, partnerUp: owed != nil) }
             if let owed { OwnStep { duoCard(owed) }.id("duo.\(duo.turns.count)") }
           }
           ForEach(exerciseGroups, id: \.key) { group in
@@ -694,11 +696,14 @@ public struct WorkoutView: View {
           .padding(.horizontal, 4)
 
         let owed = duoOn ? duo.owed(rows, controller.progress) : nil
-        if duoOn, owed != nil || next != nil { duoBar(partnerUp: owed != nil) }
+        if duoOn, let row = owed ?? next { duoBar(row, partnerUp: owed != nil) }
         if let owed {
           OwnStep { duoCard(owed) }
             .id("duo.\(duo.turns.count)")
             .transition(.asymmetric(insertion: .move(edge: .trailing).combined(with: .opacity), removal: .opacity))
+        } else if duoOn, duoEditing, let next {
+          OwnStep { duoCard(next, editing: true) }
+            .transition(.opacity)
         } else if let timer = restTimer, !duoOn {
           if koaOn {
             // Màn nghỉ có Koa phủ toàn màn (07/11, `KoaRestScreen`); thu nhỏ thì còn dải này, chạm để mở lại.
@@ -787,6 +792,7 @@ public struct WorkoutView: View {
     let previous = previousWeight(row, in: group.rows)
     let hint = previous ?? flow?.insights?.history(for: row.exerciseName).last?.bestWeightKg.map { unit.seed($0) } ?? ""
     let shape = DS.Spacing.card
+    let together = duoTogether(row)
     return VStack(alignment: .leading, spacing: DS.Spacing.md) {
       VStack(alignment: .leading, spacing: 4) {
         focusBadges(row, key: key)
@@ -828,6 +834,7 @@ public struct WorkoutView: View {
 
       // Bạn tập vừa dùng thanh đòn: cần tháo / lắp gì để về mức của mình.
       if !platesBesideFigure, let change = duoPlatesForMe(row, text: weight.wrappedValue) { plateLine(change) }
+      if together { partnerLine(row) }
 
       VStack(spacing: 0) {
         // Ô trống mà set trước hôm nay có tạ: một chạm để lấy lại mức ấy. Không điền ngầm — ô trống là bodyweight,
@@ -867,12 +874,15 @@ public struct WorkoutView: View {
           Task {
             focusedField = nil
             await flushWrites()
+            // Ghi cho bạn tập trước: nếu không, thẻ "tới lượt" nháy lên giữa hai bước.
+            if together { finishPartner(row) }
             await controller.toggle(row.key)
+            if together, controller.progress.done[row.key] != true { updateDuo { $0.undo() } }
             // "Hỏi RPE sau mỗi set" (mặc định tắt): mở màn RPE cho set vừa xong.
             if askRpeEachSet, controller.progress.done[row.key] == true { rpeTarget = RpeTarget(key: row.key) }
           }
         } label: {
-          Text(String(localized: "ws.doneSet"))
+          Text(String(localized: together ? "duo.done.both" : "ws.doneSet"))
         }
         .buttonStyle(.wideTinted(WorkoutsHomeView.accent))
         .disabled(!ready || !editable)
@@ -958,9 +968,64 @@ public struct WorkoutView: View {
     if let key = duoStoreKey, let data = try? JSONEncoder().encode(duo) { UserDefaults.standard.set(data, forKey: key) }
   }
 
-  private func duoBar(partnerUp: Bool) -> some View {
-    DuoBar(
-      partner: duo.name, partnerUp: partnerUp, rest: restTimer, canUndo: duo.canUndo,
+  private func duoTogether(_ row: PlannedSet) -> Bool { duoOn && duo.isTogether(row, equipment: equipment(row)) }
+
+  /// Mức của chủ máy ở hàng này: chỗ bắt đầu khi bạn tập chưa có mức riêng.
+  private func partnerLoad(_ row: PlannedSet) -> DuoWorkout.Load {
+    duo.load(
+      for: DuoWorkout.memoryKey(row, warmup: number(row).warmup),
+      mine: DuoWorkout.Load(
+        kg: controller.performed(row).weightKg,
+        reps: controller.progress.repsText[row.key] ?? NumberInput.plannedReps(row.reps)))
+  }
+
+  private func finishPartner(_ row: PlannedSet) {
+    let load = partnerLoad(row)
+    updateDuo {
+      $0.finish(WorkoutFocus.exerciseKey(row), load, memory: DuoWorkout.memoryKey(row, warmup: number(row).warmup))
+    }
+  }
+
+  /// Tập cùng lúc: mức của bạn tập nằm gọn một dòng, chạm để sửa.
+  private func partnerLine(_ row: PlannedSet) -> some View {
+    let load = partnerLoad(row)
+    return Button {
+      focusedField = nil
+      duoEditing = true
+    } label: {
+      HStack(spacing: DS.Spacing.sm) {
+        Text(verbatim: partnerName)
+          .foregroundStyle(DS.Color.mutedForeground.swiftUI)
+        Text(verbatim: "\(NumberInput.display(unit.seed(load.kg), decimalSeparator: decimalSeparator)) \(unit.label) × \(load.reps)")
+          .fontWeight(.semibold)
+          .foregroundStyle(DS.Color.foreground.swiftUI)
+        Spacer(minLength: 0)
+        Image(systemName: "pencil")
+          .foregroundStyle(DS.Color.mutedForeground.swiftUI)
+          .accessibilityHidden(true)
+      }
+      .font(DS.TextStyle.body.monospacedDigit())
+      .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+      .contentShape(Rectangle())
+    }
+    .buttonStyle(.plain)
+    .accessibilityHint(Text("ws.edit"))
+    .accessibilityIdentifier("duo.partnerLine")
+  }
+
+  private func duoBar(_ row: PlannedSet, partnerUp: Bool) -> some View {
+    let together = duoTogether(row)
+    return DuoBar(
+      partner: duo.name, up: partnerUp ? .partner : together ? .both : .me, rest: restTimer, canUndo: duo.canUndo,
+      together: together, allTogether: duo.allTogether == true,
+      onTogether: { on in
+        duoEditing = false
+        updateDuo { $0.setTogether(on, row) }
+      },
+      onAllTogether: { on in
+        duoEditing = false
+        updateDuo { $0.setAllTogether(on) }
+      },
       onRename: {
         partnerDraft = duo.name
         renamingPartner = true
@@ -968,10 +1033,12 @@ public struct WorkoutView: View {
       onUndo: { updateDuo { $0.undo() } }, onStop: { updateDuo { $0.stop() } })
   }
 
-  private func usesBarbell(_ row: PlannedSet) -> Bool {
+  private func usesBarbell(_ row: PlannedSet) -> Bool { equipment(row) == .barbell }
+
+  private func equipment(_ row: PlannedSet) -> Equipment? {
     let library = flow?.library?.exercises ?? []
     let found = library.first { $0.id == row.exerciseId } ?? library.first { $0.name == row.exerciseName }
-    return Equipment.canonical(found?.equipment) == .barbell
+    return Equipment.canonical(found?.equipment)
   }
 
   private func amount(_ text: String) -> Double? { Double(text.replacingOccurrences(of: ",", with: ".")) }
@@ -986,7 +1053,7 @@ public struct WorkoutView: View {
 
   /// Chỉ nói khi bạn tập đã có lượt ở bài này (kể cả bỏ lượt: lúc ấy thanh đòn còn tạ của mình).
   private func duoPlatesForMe(_ row: PlannedSet, text: String) -> BarLoad.Change? {
-    guard duoOn, usesBarbell(row), let want = amount(text) else { return nil }
+    guard duoOn, !duoTogether(row), usesBarbell(row), let want = amount(text) else { return nil }
     let key = WorkoutFocus.exerciseKey(row)
     guard let done = rowsOfExercise(row).last(where: { controller.progress.done[$0.key] == true }) else { return nil }
     let mine = platesOfMine(done)
@@ -1015,24 +1082,23 @@ public struct WorkoutView: View {
   }
 
   /// Thẻ của bạn tập: cùng bố cục với thẻ của mình, chỉ một việc phải làm là "xong set".
-  private func duoCard(_ row: PlannedSet) -> some View {
+  private func duoCard(_ row: PlannedSet, editing: Bool = false) -> some View {
     let key = WorkoutFocus.exerciseKey(row)
     let n = number(row)
-    let mine = DuoWorkout.Load(
-      kg: controller.performed(row).weightKg,
-      reps: controller.progress.repsText[row.key] ?? NumberInput.plannedReps(row.reps))
     let memory = DuoWorkout.memoryKey(row, warmup: n.warmup)
-    let load = duo.load(for: memory, mine: mine)
+    let load = partnerLoad(row)
     let kgText = (duoTexts.key == row.key ? duoTexts.kg : nil) ?? unit.seed(load.kg)
     let repsText = (duoTexts.key == row.key ? duoTexts.reps : nil) ?? load.reps
-    let barbell = usesBarbell(row)
+    let barbell = usesBarbell(row) && !editing && !duoTogether(row)
     let now = barbell ? platesOfMine(row) : nil
     let want = barbell ? amount(kgText) : nil
     let change = now.flatMap { now in want.flatMap { BarLoad.change(from: now, to: $0, unit: unit) } }
     // Cùng nhân vật, cùng cỡ, cùng đèn với thẻ của mình.
     let figure = focusFigure(row, group: (key: key, name: row.exerciseName, rows: rowsOfExercise(row)))
     let title = VStack(alignment: .leading, spacing: 4) {
-        Text(duo.name.isEmpty ? String(localized: "duo.turn.partner") : String(localized: "duo.turn \(duo.name)"))
+        Text(
+          editing ? partnerName
+            : duo.name.isEmpty ? String(localized: "duo.turn.partner") : String(localized: "duo.turn \(duo.name)"))
           .font(DS.TextStyle.largeTitle)
           .foregroundStyle(DS.Color.foreground.swiftUI)
           .lineLimit(2)
@@ -1084,16 +1150,20 @@ public struct WorkoutView: View {
         Button {
           guard takeDuoTurn() else { return }
           focusedField = nil
-          updateDuo { $0.finish(key, .init(kg: unit.toKg(amount(kgText) ?? 0), reps: repsText), memory: memory) }
+          let new = DuoWorkout.Load(kg: unit.toKg(amount(kgText) ?? 0), reps: repsText)
+          if editing { duoEditing = false }
+          updateDuo { if editing { $0.remember(new, memory: memory) } else { $0.finish(key, new, memory: memory) } }
         } label: {
-          Text(duo.name.isEmpty ? String(localized: "duo.done.partner") : String(localized: "duo.done \(duo.name)"))
+          Text(editing ? String(localized: "common.save") : duo.name.isEmpty ? String(localized: "duo.done.partner") : String(localized: "duo.done \(duo.name)"))
         }
         .buttonStyle(.wideTinted(WorkoutsHomeView.accent))
         .accessibilityIdentifier("duo.doneSet")
-        Button { if takeDuoTurn() { updateDuo { $0.skip(key) } } } label: {
-          quietLabel(String(localized: "duo.skip"), systemImage: "forward.end")
+        if !editing {
+          Button { if takeDuoTurn() { updateDuo { $0.skip(key) } } } label: {
+            quietLabel(String(localized: "duo.skip"), systemImage: "forward.end")
+          }
+          .buttonStyle(.plain)
         }
-        .buttonStyle(.plain)
       }
     }
     .padding(DS.Spacing.card)
