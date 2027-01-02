@@ -169,7 +169,10 @@ import UIKit
   }
 
   @Test func pauseCard() {
-    check(KoaPauseCard(pause: KoaPause(from: Self.today.adding(days: -1), days: 5), today: Self.today, build: 2) {})
+    check(
+      KoaPauseCard(
+        pause: KoaPause(from: Self.today.adding(days: -1), days: 5), today: Self.today, planAhead: {}, logFree: {},
+        endEarly: {}))
   }
 
   @Test func pauseSheet() {
