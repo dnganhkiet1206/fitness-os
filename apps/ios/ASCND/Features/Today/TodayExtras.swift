@@ -211,7 +211,11 @@ struct TodayExtras<Plan: View>: View {
       }
     }
     if let flow, let pause = services.koaPause(userId: userId, today: flow.today.today) {
-      KoaPauseCard(pause: pause, today: flow.today.today, build: services.koaBuild) {
+      KoaPauseCard(
+        pause: pause, today: flow.today.today,
+        planAhead: dailyPlan?.input?.hasSchedule == false ? { onChoosePlan?() } : nil,
+        logFree: { onLogWorkout?() }
+      ) {
         Telemetry.capture(.pauseEndedEarly, KoaAnalytics.pauseEndedEarlyProps(pause, today: flow.today.today))
         services.setKoaPause(pause.ended(on: flow.today.today), userId: userId)
         dailyPlan?.recompute(services: services, flow: flow)
@@ -221,24 +225,27 @@ struct TodayExtras<Plan: View>: View {
     // Evidence-Based Planning D4 (04/12): không còn thẻ gợi ý Tạm nghỉ riêng khi đổi buổi lần hai — lối Tạm nghỉ
     // nằm trong thẻ việc chính ("Tạm nghỉ vài ngày…"). `KoaSwapNudge` giữ code, không gọi.
     if let dailyPlan, let flow {
-      // GĐ1: MỘT việc chính + lý do + phương án; rồi Tuần của Koa (lịch thật).
-      // Các thẻ khác nằm sau việc chính, vuốt sang (Kiệt duyệt mock 28/10): thẻ đầu tuần
-      // (04/11, Kiệt: "gộp lại như thẻ progressive overload"), rồi "Tăng tải hôm nay".
-      let backs = stackBacks(dailyPlan, flow)
-      if backs.isEmpty {
-        planHero(dailyPlan, flow)
-          .todayEntrance(2)
-      } else {
-        let hero = planHero(dailyPlan, flow)
-        TodayOverloadStack(
-          backs: backs, mainPeek: hero.title ?? "", mainAction: hero.primary ?? "",
-          onMainAction: { primary(dailyPlan.result.action) },
-          onOpenLoad: flow.insights == nil ? nil : { showsOverload = true },
-          zoom: zoom
-        ) {
+      // Đang tạm nghỉ thì thẻ nghỉ là việc chính; chỉ khi có buổi đang dở hay vừa tập xong mới có thêm thẻ này.
+      if !onBreak(dailyPlan, flow) {
+        // GĐ1: MỘT việc chính + lý do + phương án; rồi Tuần của Koa (lịch thật).
+        // Các thẻ khác nằm sau việc chính, vuốt sang (Kiệt duyệt mock 28/10): thẻ đầu tuần
+        // (04/11, Kiệt: "gộp lại như thẻ progressive overload"), rồi "Tăng tải hôm nay".
+        let backs = stackBacks(dailyPlan, flow)
+        if backs.isEmpty {
           planHero(dailyPlan, flow)
+            .todayEntrance(2)
+        } else {
+          let hero = planHero(dailyPlan, flow)
+          TodayOverloadStack(
+            backs: backs, mainPeek: hero.title ?? "", mainAction: hero.primary ?? "",
+            onMainAction: { primary(dailyPlan.result.action) },
+            onOpenLoad: flow.insights == nil ? nil : { showsOverload = true },
+            zoom: zoom
+          ) {
+            planHero(dailyPlan, flow)
+          }
+          .todayEntrance(2)
         }
-        .todayEntrance(2)
       }
       // E1 (30/11, Kiệt duyệt mock `koa-trial.html`): thí nghiệm đang chạy — một dòng + câu hỏi về hôm qua.
       // M8 (04/12, D4 / D8): Hôm nay chỉ ba vùng và Koa Lab chờ duyệt lại — thẻ hỏi hằng ngày ẩn khi lời mời tắt.
@@ -262,7 +269,7 @@ struct TodayExtras<Plan: View>: View {
     // D4 / D6 (04/12): thẻ "Hỏi Koa" rời Hôm nay (chat chung sắp ngừng). `TodayAskKoaCard` giữ code, không gọi.
     // RDY-02: chip đau cơ / ốm một chạm ngay dưới việc chính — một chạm là
     // điểm + kế hoạch đổi thật; đã trả lời hôm nay thì thu gọn, không hỏi lặp.
-    TodaySorenessChip(userId: userId, refreshTick: refreshTick) {
+    TodaySorenessChip(userId: userId, refreshTick: refreshTick, brief: flow.map { onBreak(dailyPlan, $0) } ?? false) {
       Task { await reloadDay() }
     }
     .todayEntrance(3)
@@ -984,12 +991,8 @@ struct TodayExtras<Plan: View>: View {
     let monday = today.weekStart
     let answered = AppServices.uiTest
       ? WeekCoachUITest.answers.contains(weekCoachKey(monday)) : UserDefaults.standard.bool(forKey: weekCoachKey(monday))
-    // KOA-T23 (Kiệt 19/11): đang Tạm nghỉ thì thẻ nói lời nhẹ nhàng (trước đây biến mất), một lần mỗi tuần.
-    if services.koaPause(userId: userId, today: today) != nil {
-      guard !answered else { return nil }
-      return WeekCoach(
-        monday: monday, kind: .paused, lastWeek: .init(planned: 0, done: 0), highlight: nil, targets: [])
-    }
+    // Kiệt 01/01/2027 (thay KOA-T23 19/11): đang Tạm nghỉ thì thẻ nghỉ đã nói đủ, không thêm "Tuần này: nghỉ ngơi".
+    guard services.koaPause(userId: userId, today: today) == nil else { return nil }
     // Tuần trước trừ ngày Tạm nghỉ: tuần nghỉ có chủ đích không thành "lỡ buổi" → tuần nhẹ sai.
     let last = KoaWeek.state(
       today: today.adding(days: -7), library: library, trained: flow.today.trained,
@@ -1383,6 +1386,15 @@ struct TodayExtras<Plan: View>: View {
     }
     let foods = p.planned(meal).map(\.name).joined(separator: ", ")
     planNext = String(localized: "day.plan.next \(DiaryView.mealName(meal)) \(foods)")
+  }
+
+  /// Resting on purpose today with nothing else to do: the break card stands alone.
+  private func onBreak(_ dailyPlan: DailyPlanSource?, _ flow: WorkoutFlow) -> Bool {
+    guard services.koaPause(userId: userId, today: flow.today.today) != nil else { return false }
+    return switch dailyPlan?.result.action {
+    case .recovery, .loading: true
+    default: false
+    }
   }
 
   private func planHero(_ dailyPlan: DailyPlanSource, _ flow: WorkoutFlow) -> TodayPlanHero {

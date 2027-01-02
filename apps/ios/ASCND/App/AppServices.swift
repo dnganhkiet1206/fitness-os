@@ -1066,7 +1066,11 @@ final class AppServices {
   /// Đổi mỗi lần tạm nghỉ đổi, để các màn đọc `koaPause` vẽ lại.
   var koaPauseRevision = 0
   /// UI test: tạm nghỉ chỉ sống trong một lần mở app, để flow này không làm hỏng flow sau.
-  @ObservationIgnored private var uiTestPauses: [String: Data] = [:]
+  #if DEBUG
+    @ObservationIgnored private var uiTestPauses: [String: Data] = UITestMode.seedPause
+  #else
+    @ObservationIgnored private var uiTestPauses: [String: Data] = [:]
+  #endif
 
   // MARK: - Tạm nghỉ Koa: hợp đồng bền (R2-SYNC-05)
 

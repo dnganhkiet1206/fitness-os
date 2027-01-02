@@ -114,6 +114,14 @@
     /// `-uiTestPauseWalk`: Tạm nghỉ 3 và 2 ngày trước, hôm qua chỉ đi bộ (Apple Health) (KOA-T20: đích tuần trừ ngày Tạm nghỉ, ngày chỉ đi bộ không tính).
     static var pauseWalk: Bool { flag("uiTestPauseWalk") }
 
+    /// `-uiTestOnBreak`: đang tạm nghỉ từ hôm kia, còn 3 ngày. Kèm `-uiTestNewAccount` là tạm nghỉ khi chưa có lịch tuần.
+    static var seedPause: [String: Data] {
+      guard isOn, flag("uiTestOnBreak") else { return [:] }
+      let today = LocalDate(SystemWallClock().nowMillis(), in: .current)
+      let pause = KoaPause(from: today.adding(days: -2), days: 5)
+      return (try? JSONEncoder().encode(pause)).map { [userId: $0] } ?? [:]
+    }
+
     /// `-uiTestSlowGains`: lịch sử Gains về chậm 45 s (KOA-T57: mở phòng Koa trước khi Gains về thì cửa
     /// hàng không được khoá như hạng 0).
     static var slowGains: Bool { flag("uiTestSlowGains") }

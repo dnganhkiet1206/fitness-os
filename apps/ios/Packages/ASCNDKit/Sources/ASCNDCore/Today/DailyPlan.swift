@@ -322,8 +322,16 @@ public enum DailyPlan {
     // 1
     if let s = i.inProgress { return Result(action: .resume(s), reason: .none) }
     // 2
-    guard i.hasSchedule else { return Result(action: .setUpWeek, reason: .noSchedule, alternatives: [.logFree]) }
     let trained = !i.doneToday.isEmpty
+    guard i.hasSchedule else {
+      // A break comes before "set up your week": someone resting is not asked to plan (Kiệt 01/01/2027).
+      // Đang tạm nghỉ mà chưa có lịch: vẫn là nghỉ, không mời lên lịch; hết kỳ nghỉ mới mời.
+      if let back = i.pausedUntil {
+        return Result(
+          action: trained ? .progress : .recovery, reason: trained ? .trainedToday : .paused(until: back), alternatives: [.logFree])
+      }
+      return Result(action: .setUpWeek, reason: .noSchedule, alternatives: [.logFree])
+    }
     let caution = i.caution
     let left: Session? = if case .planned(let sessions) = i.today { remaining(sessions, done: i.doneToday).first } else { nil }
     let reschedule: [Alternative] =
