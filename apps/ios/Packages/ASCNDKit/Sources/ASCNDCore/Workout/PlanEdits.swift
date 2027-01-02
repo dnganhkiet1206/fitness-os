@@ -214,14 +214,16 @@ public final class PlanEditor {
     scheduleOn day: Int? = nil, date: LocalDate? = nil
   ) async throws(Refusal) -> WorkoutTemplate {
     let id = id.lowercased()
-    let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
-    guard !trimmed.isEmpty else { throw .emptyName }
+    let wanted = name.trimmingCharacters(in: .whitespacesAndNewlines)
+    guard !wanted.isEmpty else { throw .emptyName }
     guard !exercises.isEmpty else { throw .noExercises }
     if let day, !PlanEdit.days.contains(day) { throw .invalidDay }
+    let saved = current()?.templates.first { $0.id == id }
+    let trimmed = saved?.name == wanted ? wanted : freeName(wanted, besides: id)
     let kind = type.trimmingCharacters(in: .whitespacesAndNewlines)
     let template = WorkoutTemplate(
       id: id, name: trimmed, exercises: exercises, type: kind.isEmpty ? PlanEdit.defaultType : kind)
-    if let existing = current()?.templates.first(where: { $0.id == id }),
+    if let existing = saved,
       // So qua đúng đường đọc lại (`init(json:)`): template trên server / trong
       // lớp phủ được dựng từ JSON, gửi lại cùng nội dung phải ra bằng nhau.
       existing.name != template.name || existing.exercises != exercises.map({ TemplateExercise(json: $0.json) })
@@ -261,8 +263,10 @@ public final class PlanEditor {
   ) async throws(Refusal) -> WorkoutTemplate {
     let id = templateId.lowercased()
     guard let old = current()?.templates.first(where: { $0.id == id }) else { throw .unknownTemplate }
-    let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
-    guard !trimmed.isEmpty else { throw .emptyName }
+    let wanted = name.trimmingCharacters(in: .whitespacesAndNewlines)
+    guard !wanted.isEmpty else { throw .emptyName }
+    // Không đổi tên thì giữ nguyên, kể cả khi dữ liệu cũ đã trùng.
+    let trimmed = wanted == old.name ? wanted : freeName(wanted, besides: id)
     guard !exercises.isEmpty else { throw .noExercises }
     let kind = type?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
     let next = WorkoutTemplate(
@@ -278,6 +282,14 @@ public final class PlanEditor {
         "exercises": .array(exercises.map(\.json)),
       ]), createdAt: clock.nowMillis())])
     return next
+  }
+
+  /// Two templates never share a name: a taken name gets the next free number (Kiệt 01/01/2027). Every way of saving
+  /// (form, duplicate, ready-made week, shared workout) goes through here.
+  ///
+  /// Hai mẫu không trùng tên: tên đã có thì thêm số. Mọi đường lưu đều đi qua đây.
+  private func freeName(_ name: String, besides id: String) -> String {
+    TemplateDraft.freeName(name, in: (current()?.templates ?? []).filter { $0.id != id })
   }
 
   /// Xoá template (màn hỏi lại TRƯỚC, `templates.tsx:64`). Các ngày đang dùng

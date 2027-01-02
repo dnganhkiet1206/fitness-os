@@ -367,6 +367,47 @@ struct PlanEditTests {
     await #expect(throws: PlanEditor.Refusal.unknownTemplate) { try await h.editor.update(templateId: "nope", name: "A", exercises: [squat]) }
   }
 
+  /// Hai mẫu không bao giờ trùng tên (Kiệt 01/01/2027): mọi đường lưu đều thêm số khi tên đã có.
+  @Test func aTakenNameGetsANumber() async throws {
+    let h = Harness()
+    await h.flow.start()
+    for id in ["a", "b", "c"] { try await h.editor.create(id: id, name: "Thân dưới B", exercises: [squat]) }
+    let names = { h.flow.today.library?.templates.sorted { $0.id < $1.id }.map(\.name) }
+    #expect(names() == ["Thân dưới B", "Thân dưới B 2", "Thân dưới B 3"])
+    // Bấm Lưu lại với cùng id vẫn là một mẫu, không nhảy số.
+    try await h.editor.create(id: "b", name: "Thân dưới B", exercises: [squat])
+    #expect(names() == ["Thân dưới B", "Thân dưới B 2", "Thân dưới B 3"])
+    // Nhân bản "… 2" đếm tiếp; khác hoa thường hay khoảng trắng vẫn là trùng.
+    try await h.editor.create(id: "d", name: "Thân dưới B 2", exercises: [squat])
+    try await h.editor.create(id: "e", name: " thân dưới b ", exercises: [squat])
+    #expect(names()?.suffix(2) == ["Thân dưới B 4", "thân dưới b 5"])
+    // Đổi tên sang tên đã có; giữ tên mình thì không thêm số.
+    try await h.editor.update(templateId: "e", name: "Thân dưới B", exercises: [squat])
+    try await h.editor.update(templateId: "a", name: "Thân dưới B", exercises: [squat, bench])
+    #expect(names()?.first == "Thân dưới B" && names()?.last == "Thân dưới B 5")
+    _ = await h.sync()
+    await h.flow.refresh()
+    #expect(Set(names() ?? []).count == 5)
+  }
+
+  @Test func aNumberThatIsPartOfTheNameStays() {
+    let t = ["Ngày 1", "Ngày 3", "Push 2"].map { WorkoutTemplate(id: $0, name: $0, exercises: [squat]) }
+    #expect(TemplateDraft.freeName("Ngày 1", in: t) == "Ngày 1 2")
+    #expect(TemplateDraft.freeName("Ngày 3", in: t) == "Ngày 3 2")
+    #expect(TemplateDraft.freeName("Ngày 2", in: t) == "Ngày 2")
+  }
+
+  /// Danh sách chỉ hiện phần trước "—": số phải nằm ở phần ấy, không thì hai hàng trông vẫn trùng.
+  @Test func theNumberGoesWhereTheListShowsIt() {
+    let t = ["Full Body B — Lưng", "Full Body B 2 — Lưng"].map { WorkoutTemplate(id: $0, name: $0, exercises: [squat]) }
+    #expect(TemplateDraft.freeName("Full Body B — Lưng", in: t) == "Full Body B 3 — Lưng")
+    #expect(TemplateDraft.freeName("Full Body B — Vai", in: [t[0]]) == "Full Body B 2 — Vai")
+    #expect(TemplateDraft.freeName("Full Body B", in: [t[0]]) == "Full Body B 2")
+    #expect(TemplateDraft.freeName("Full Body A — Lưng", in: t) == "Full Body A — Lưng")
+    #expect(
+      TemplateDraft.duplicate(name: "Full Body B", exercises: [], in: [t[0]]) == .sameName(t[0], free: "Full Body B 2"))
+  }
+
   /// Sửa trước khi lệnh tạo tới server: tạo rồi sửa, đúng thứ tự. Mẫu đã xoá thì lệnh sửa không dựng nó lại.
   @Test func updateWhileCreateIsPendingAndAfterDelete() async throws {
     let h = Harness()

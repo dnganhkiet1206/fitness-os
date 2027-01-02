@@ -16,6 +16,8 @@ struct TodaySorenessChip: View {
   let userId: String
   /// Nhịp kéo-để-tải-lại của trang: đọc lại trạng thái đã trả lời.
   var refreshTick = 0
+  /// Đang tạm nghỉ: đã trả lời thì chỉ một hàng, vì không có buổi nào để điểm đau cơ đổi.
+  var brief = false
   /// Sau khi ghi xong: trang đọc lại điểm / kế hoạch.
   var onSaved: () -> Void = {}
 
@@ -54,7 +56,7 @@ struct TodaySorenessChip: View {
     // Không `close()` khi đổi tab: quay lại Hôm nay chip phải đọc/ghi tiếp được.
   }
 
-  private var oneRow: Bool { answered && !editing && !unknown && !failed && !ill && level == .fine }
+  private var oneRow: Bool { answered && !editing && !unknown && !failed && !ill && (brief || level == .fine) }
 
   private var card: some View {
     VStack(alignment: .leading, spacing: DS.Spacing.sm) {
@@ -122,7 +124,7 @@ struct TodaySorenessChip: View {
         .foregroundStyle(.tint)
         .disabled(busy)
       }
-      if ill || level != .fine {
+      if ill || (level != .fine && !brief) {
         Text(verbatim: consequenceText)
           .font(DS.TextStyle.footnote)
           .foregroundStyle(DS.Color.mutedForeground.swiftUI)

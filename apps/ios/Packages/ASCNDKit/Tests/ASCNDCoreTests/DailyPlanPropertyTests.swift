@@ -117,7 +117,14 @@ import Testing
       default:
         if i.hasSchedule { #expect(left.isEmpty, "P4: còn buổi trong lịch mà không gợi: \(at)") }
       }
-      if !i.hasSchedule { #expect(out.action == .setUpWeek && out.reason == .noSchedule, "luật 2: \(at)") }
+      if !i.hasSchedule {
+        if let back = i.pausedUntil {
+          #expect(out.action == (trained ? .progress : .recovery), "luật 2 tạm nghỉ: \(at)")
+          #expect(out.reason == (trained ? .trainedToday : .paused(until: back)), "luật 2 tạm nghỉ: \(at)")
+        } else {
+          #expect(out.action == .setUpWeek && out.reason == .noSchedule, "luật 2: \(at)")
+        }
+      }
 
       // P5 — lý do chỉ dựng từ số liệu có thật.
       switch out.reason {

@@ -37,12 +37,14 @@ import Testing
   /// Kiệt 21/12: mặt khác thường ở Hôm nay luôn kèm một câu — cả câu cho người dùng đọc lẫn chỗ hiện nó.
   @Test func everyUnusualFaceShowsALine() {
     for r: KoaMood.Reason in [
-      .shortSleep, .rested, .recovery, .welcomeBack, .allDone, .night, .windDown, .birthday, .pump, .ill, .paused,
+      .shortSleep, .rested, .recovery, .welcomeBack, .allDone, .night, .windDown, .birthday, .pump, .ill,
       .midSession, .walked,
     ] {
       #expect(TodayDayBlock.showsStateLine(.init(emotion: .idle, reason: r), record: false), "\(r)")
     }
     #expect(!TodayDayBlock.showsStateLine(.init(emotion: .idle, reason: .calm), record: false))
+    // Tạm nghỉ: thẻ nghỉ ngay dưới nói ngày tập lại.
+    #expect(!TodayDayBlock.showsStateLine(.init(emotion: .recover, reason: .paused), record: false))
     #expect(!TodayDayBlock.showsStateLine(.init(emotion: .happy, reason: .doneEarlier), record: false))
   }
 

@@ -248,19 +248,38 @@ public struct TemplateDraft: Sendable, Hashable {
     if !keys.isEmpty, let same = templates.first(where: { exerciseKeys($0.exercises) == keys }) {
       return .sameExercises(same)
     }
-    let key = nameKey(name)
-    guard !key.isEmpty, let same = templates.first(where: { nameKey($0.name) == key }) else { return nil }
+    let key = nameKey(shownPart(name).head)
+    guard !key.isEmpty, let same = templates.first(where: { nameKey(shownPart($0.name).head) == key }) else { return nil }
     return .sameName(same, free: freeName(name, in: templates))
   }
 
-  /// "Tập ngực" đã có → "Tập ngực 2", rồi "Tập ngực 3"…
+  /// The name a template is saved under: the wanted one, or the next free number when it is taken. A name that already
+  /// carries such a number counts on from it instead of gaining a second one.
+  ///
+  /// "Tập ngực" đã có → "Tập ngực 2", rồi "Tập ngực 3"… "Tập ngực 2" trùng thì cũng thành "Tập ngực 3", không thành
+  /// "Tập ngực 2 2". Số là một phần của tên ("Ngày 1", không có buổi "Ngày") thì giữ nguyên rồi mới thêm số.
+  ///
+  /// Danh sách chỉ hiện phần trước " — " (`WorkoutHistoryView.shortName`), nên so trùng và thêm số ở phần ấy:
+  /// "Full Body B — Lưng" → "Full Body B 2 — Lưng".
   public static func freeName(_ name: String, in templates: [WorkoutTemplate]) -> String {
-    let base = name.trimmingCharacters(in: .whitespacesAndNewlines)
-    let taken = Set(templates.map { nameKey($0.name) })
-    guard taken.contains(nameKey(base)) else { return base }
-    var n = 2
+    let (head, tail) = shownPart(name)
+    let taken = Set(templates.map { nameKey(shownPart($0.name).head) })
+    guard taken.contains(nameKey(head)) else { return head + tail }
+    var (base, n) = (head, 2)
+    if let space = head.lastIndex(of: " "), let number = Int(head[head.index(after: space)...]), (2..<1000).contains(number) {
+      let stem = head[..<space].trimmingCharacters(in: .whitespaces)
+      if taken.contains(nameKey(stem)) { (base, n) = (stem, number + 1) }
+    }
     while taken.contains(nameKey("\(base) \(n)")) { n += 1 }
-    return "\(base) \(n)"
+    return "\(base) \(n)\(tail)"
+  }
+
+  /// Phần tên danh sách hiện, và phần còn lại (gồm cả " — ").
+  private static func shownPart(_ name: String) -> (head: String, tail: String) {
+    let name = name.trimmingCharacters(in: .whitespacesAndNewlines)
+    guard let dash = name.range(of: " — ") else { return (name, "") }
+    let head = name[..<dash.lowerBound].trimmingCharacters(in: .whitespaces)
+    return head.isEmpty ? (name, "") : (head, String(name[dash.lowerBound...]))
   }
 
   /// Tên sẽ lưu (`shownName.trim() || suggestedName`, `:454`).

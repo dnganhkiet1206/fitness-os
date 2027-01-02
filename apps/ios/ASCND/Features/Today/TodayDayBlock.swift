@@ -278,9 +278,10 @@ struct TodayDayBlock: View {
   /// ở cỡ nhỏ mặt là mặt thường (`compactEmotion`).
   static func showsStateLine(_ mood: KoaMood.Read, record: Bool) -> Bool {
     switch mood.reason {
-    case .recovery, .ill, .paused, .welcomeBack, .allDone, .night, .shortSleep, .rested, .windDown, .birthday, .pump,
+    case .recovery, .ill, .welcomeBack, .allDone, .night, .shortSleep, .rested, .windDown, .birthday, .pump,
       .midSession, .walked: true
-    case .unread, .trained, .fed, .calm, .waiting, .doneEarlier: record
+    // Tạm nghỉ: thẻ ngay dưới đã nói ngày tập lại (01/01/2027).
+    case .paused, .unread, .trained, .fed, .calm, .waiting, .doneEarlier: record
     }
   }
 

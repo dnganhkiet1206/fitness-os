@@ -2,40 +2,124 @@ import ASCNDCore
 import ASCNDDesignSystem
 import SwiftUI
 
-/// Thẻ "Đang tạm nghỉ" ở Hôm nay: Koa nói rõ những gì đang tắt, và nút quay lại sớm.
+/// The only main card on Today during a break: when training resumes, the days left, and two ways out.
+///
+/// Thẻ "Đang tạm nghỉ" ở Hôm nay (Kiệt chọn mock A 01/01/2027): nói ngày tập lại, và thay luôn thẻ việc chính — trước
+/// hai thẻ chồng nhau, một bảo nghỉ, một mời lên lịch. Chưa có lịch tuần thì dải nhỏ phía sau nhắc, không giục.
 struct KoaPauseCard: View {
   let pause: KoaPause
   let today: LocalDate
-  let build: Int
+  /// Chưa có lịch tuần: mở trang chọn lịch. `nil` = đã có lịch.
+  var planAhead: (() -> Void)?
+  let logFree: () -> Void
   let endEarly: () -> Void
+  @Environment(\.colorScheme) private var scheme
+  @Environment(\.dynamicTypeSize) private var typeSize
+
+  /// Dải ngày dài hơn thế này thì vạch quá mảnh, chỉ còn câu chữ.
+  private static let maxBars = 15
+  /// Từ số cột này trở lên thì chỉ ghi thứ ở hai đầu.
+  private static let maxLabels = 7
 
   var body: some View {
+    VStack(spacing: 0) {
+      card.zIndex(1)
+      if let planAhead { strip(planAhead) }
+    }
+  }
+
+  private var card: some View {
     VStack(alignment: .leading, spacing: DS.Spacing.sm) {
-      Text(String(localized: "pause.card.eyebrow \(pause.daysLeft(from: today))"))
-        .eyebrow()
-      HStack(alignment: .center, spacing: DS.Spacing.sm) {
-        // Hôm nay đã có Koa ở thẻ ảnh (22/12: một màn một Koa).
-        Image(systemName: "moon.zzz.fill")
-          .font(DS.TextStyle.headline)
-          .foregroundStyle(DS.Color.mutedForeground.swiftUI)
-          .frame(width: 44, height: 44)
-          .background(DS.Color.secondary.swiftUI.opacity(0.6), in: Circle())
-          .accessibilityHidden(true)
-        Text("pause.card.line")
-          .font(DS.TextStyle.body.weight(.semibold))
-          .foregroundStyle(DS.Color.foreground.swiftUI)
-          .fixedSize(horizontal: false, vertical: true)
-      }
+      Text("dp.eyebrow.paused").eyebrow()
+      Text(verbatim: backTitle)
+        .font(DS.TextStyle.title)
+        .foregroundStyle(DS.Color.foreground.swiftUI)
+        .fixedSize(horizontal: false, vertical: true)
+        .accessibilityAddTraits(.isHeader)
+      if pause.daysLeft(from: today) < Self.maxBars { days.padding(.vertical, DS.Spacing.xs) }
       Text("pause.card.what")
         .font(DS.TextStyle.footnote)
         .foregroundStyle(DS.Color.mutedForeground.swiftUI)
         .fixedSize(horizontal: false, vertical: true)
       DSButton(String(localized: "pause.card.end"), style: .secondary, action: endEarly)
         .accessibilityIdentifier("today.pause.end")
+        .padding(.top, DS.Spacing.xs)
+      Button(action: logFree) {
+        Text("dp.title.logFree")
+          .font(DS.TextStyle.footnote.weight(.semibold))
+          .frame(maxWidth: .infinity, minHeight: 44)
+          .contentShape(Rectangle())
+      }
+      .buttonStyle(.plain)
+      .foregroundStyle(DS.Color.primary.swiftUI)
+      .accessibilityIdentifier("today.pause.logFree")
     }
+    .padding([.horizontal, .top], DS.Spacing.card)
+    .padding(.bottom, DS.Spacing.xs)
     .frame(maxWidth: .infinity, alignment: .leading)
-    .padding(DS.Spacing.md)
     .todayCard()
+    .background(RoundedRectangle(cornerRadius: DS.Radius.xl, style: .continuous).fill(DS.Color.background.swiftUI))
+  }
+
+  private var backTitle: String {
+    // Nửa đêm UTC của ngày ấy, định dạng theo UTC — không lệch ngày theo múi giờ máy.
+    var style = Date.FormatStyle.dateTime.weekday(.wide).day().month(.wide).locale(.app)
+    style.timeZone = TimeZone(identifier: "UTC")!
+    let day = Date(timeIntervalSince1970: TimeInterval(pause.returnDay.daysSinceEpoch) * 86_400).formatted(style)
+    return String(localized: "pause.sheet.back \(day)")
+  }
+
+  /// Hôm nay, những ngày nghỉ còn lại, rồi ngày tập lại.
+  private var days: some View {
+    let list = (0...pause.daysLeft(from: today)).map { today.adding(days: $0) }
+    return HStack(alignment: .top, spacing: 6) {
+      ForEach(list, id: \.self) { d in
+        let isBack = d == pause.returnDay, isToday = d == today
+        VStack(spacing: 6) {
+          Capsule()
+            .fill(
+              isBack ? DS.Color.metricOrangeGraphic.swiftUI
+                : isToday ? DS.Color.foreground.swiftUI : DS.Color.mutedForeground.swiftUI.opacity(0.35))
+            .frame(height: 5)
+          if !typeSize.isAccessibilitySize, list.count <= Self.maxLabels || isBack || isToday {
+            Text(verbatim: TodayPlanHero.narrowWeekday(d))
+              .font(.caption.weight(isBack || isToday ? .semibold : .regular))
+              .foregroundStyle(isBack || isToday ? DS.Color.foreground.swiftUI : DS.Color.mutedForeground.swiftUI)
+              .fixedSize()
+          }
+        }
+        .frame(maxWidth: .infinity)
+      }
+    }
+    .accessibilityElement(children: .ignore)
+    .accessibilityLabel(Text("pause.card.eyebrow \(pause.daysLeft(from: today))"))
+  }
+
+  /// Dải nằm sau thẻ, cùng kiểu với dải của `TodayOverloadStack`.
+  private func strip(_ open: @escaping () -> Void) -> some View {
+    let layout = typeSize.isAccessibilitySize
+      ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4)) : AnyLayout(HStackLayout(spacing: DS.Spacing.sm))
+    return Button(action: open) {
+      layout {
+        Text("pause.strip.noPlan").foregroundStyle(DS.Color.foreground.swiftUI)
+        if !typeSize.isAccessibilitySize { Spacer(minLength: 4) }
+        Text(verbatim: "\(String(localized: "pause.strip.plan")) ›").foregroundStyle(DS.Color.mutedForeground.swiftUI)
+      }
+      .font(DS.TextStyle.footnote.weight(.semibold))
+      .frame(maxWidth: .infinity, minHeight: TodayOverloadStack<EmptyView>.minPeek, alignment: .leading)
+      .padding(.horizontal, DS.Spacing.md)
+      .padding(.vertical, typeSize.isAccessibilitySize ? DS.Spacing.sm : 0)
+      .contentShape(Rectangle())
+    }
+    .buttonStyle(.plain)
+    .accessibilityIdentifier("today.pause.plan")
+    .padding(.top, DS.Radius.xl)
+    .background {
+      let shape = RoundedRectangle(cornerRadius: DS.Radius.xl, style: .continuous)
+      Color.clear.todayCard().overlay { shape.fill(.black.opacity(scheme == .dark ? 0.32 : 0.05)) }
+    }
+    .padding(.horizontal, DS.Spacing.sm)
+    .padding(.top, -DS.Radius.xl)
   }
 }
 

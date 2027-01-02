@@ -79,8 +79,8 @@ struct TemplateFormView: View {
         case .sameExercises:
           Button(String(localized: "wb.dup.saveAnyway")) { Task { await save(name: d.name, kind: d.kind) } }
         case .sameName(_, let free):
+          // Không còn "Vẫn lưu": hai buổi không được trùng tên (Kiệt 01/01/2027).
           Button(String(localized: "wb.dup.saveAs \(free)")) { Task { await save(name: free, kind: d.kind) } }
-          Button(String(localized: "wb.dup.saveAnyway")) { Task { await save(name: d.name, kind: d.kind) } }
         }
         Button(String(localized: "common.cancel"), role: .cancel) {}
       } message: { d in

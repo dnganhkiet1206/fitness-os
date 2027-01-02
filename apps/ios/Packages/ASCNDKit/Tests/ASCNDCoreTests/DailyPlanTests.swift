@@ -46,6 +46,16 @@ struct DailyPlanTests {
     #expect(r.action == .setUpWeek && r.reason == .noSchedule && r.alternatives == [.logFree])
   }
 
+  /// Kiệt 01/01/2027: đang tạm nghỉ mà chưa có lịch thì thẻ "Lên lịch tuần" nói ngược với thẻ nghỉ.
+  @Test func aBreakComesBeforeSettingUpTheWeek() {
+    let back = Self.today.adding(days: 3)
+    let rest = DailyPlan.decide(.init(date: Self.today, loaded: true, hasSchedule: false, today: .rest, pausedUntil: back))
+    #expect(rest.action == .recovery && rest.reason == .paused(until: back) && rest.alternatives == [.logFree])
+    let trained = DailyPlan.decide(
+      .init(date: Self.today, loaded: true, hasSchedule: false, today: .rest, doneToday: [nil], pausedUntil: back))
+    #expect(trained.action == .progress && trained.reason == .trainedToday)
+  }
+
   // MARK: - Luật 3: buổi trong lịch
 
   @Test func plannedSessionStartsWithRescheduleOptions() {

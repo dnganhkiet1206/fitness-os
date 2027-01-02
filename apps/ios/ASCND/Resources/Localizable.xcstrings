@@ -54058,29 +54058,6 @@
         }
       }
     },
-    "wh.tpl.copyName %@": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ (copy)"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ (copia)"
-          }
-        },
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ (bản sao)"
-          }
-        }
-      }
-    },
     "wh.tpl.deleteMessage %@": {
       "extractionState": "manual",
       "localizations": {
@@ -60176,48 +60153,71 @@
         }
       }
     },
-    "pause.card.line": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Rest up properly. Koa is keeping your spot on the stage."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Descansa bien. Koa te guarda el sitio en el escenario."
-          }
-        },
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nghỉ cho khoẻ hẳn nhé. Koa giữ chỗ trên bục cho bạn."
-          }
-        }
-      }
-    },
     "pause.card.what": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "No workout reminders, no dust in the room, and these days don't count this week."
+            "value": "Koa won't remind you to train. Days off don't count toward your week."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sin recordatorios de entreno, sin polvo en la sala, y estos días no cuentan esta semana."
+            "value": "Koa no te recordará entrenar. Los días de descanso no cuentan en tu semana."
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Không nhắc tập, phòng không bám bụi, tuần này không tính những ngày nghỉ."
+            "value": "Koa không nhắc tập. Ngày nghỉ không tính vào tuần."
+          }
+        }
+      }
+    },
+    "pause.strip.noPlan": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No weekly plan yet"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aún sin plan semanal"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chưa có lịch tuần"
+          }
+        }
+      }
+    },
+    "pause.strip.plan": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Plan ahead"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Planear ya"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lên lịch trước"
           }
         }
       }
