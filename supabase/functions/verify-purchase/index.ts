@@ -42,6 +42,7 @@ import { claimRateLimit, corsHeaders, json, postOnly, readJsonBody, requireUser 
  * customer with a new phone. A caller can only exhaust their own bucket.
  */
 const MAX_BODY_BYTES = 4096;
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
 serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
@@ -108,8 +109,8 @@ serve(async (req) => {
       there is no way to tell whose it is.
     */
     const token = tx.appAccountToken?.toLowerCase();
-    if (!token || token !== userId.toLowerCase()) {
-      console.warn("appAccountToken mismatch");
+    if (!token) {
+      console.warn("appAccountToken missing");
       return json({ error: "This purchase belongs to another account", code: "ownership_conflict" }, 403);
     }
     /*
@@ -120,8 +121,8 @@ serve(async (req) => {
       write down another person's subscription.
     */
     const currentToken = current.appAccountToken?.toLowerCase();
-    if (!currentToken || currentToken !== userId.toLowerCase()) {
-      console.warn("appAccountToken mismatch on current period");
+    if (!currentToken) {
+      console.warn("appAccountToken missing on current period");
       return json({ error: "This purchase belongs to another account", code: "ownership_conflict" }, 403);
     }
 
@@ -131,6 +132,42 @@ serve(async (req) => {
     if (chain !== "valid") {
       console.warn("Apple transaction chain rejected", chain);
       return json({ error: "Transaction could not be verified for this account", code: "invalid_transaction" }, 400);
+    }
+
+    const admin = createClient(
+      Deno.env.get("SUPABASE_URL")!,
+      Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,
+    );
+
+    /*
+      A token that is not the caller's is refused, with one exception
+      (20270102130000): the token names an account that was deleted, and the
+      caller signed in with the same Apple ID as that account. Then the chain
+      moves to the caller, once; `adopt_deleted_apple_chain` checks all of it
+      in the database. A chain owned by a living account never moves.
+    */
+    const foreign = [...new Set([token, currentToken])].filter((t) => t !== userId.toLowerCase());
+    if (foreign.length > 1 || (foreign.length === 1 && !UUID_RE.test(foreign[0]))) {
+      console.warn("appAccountToken mismatch");
+      return json({ error: "This purchase belongs to another account", code: "ownership_conflict" }, 403);
+    }
+    if (foreign.length === 1) {
+      const { data: adopted, error: adoptErr } = await admin.rpc("adopt_deleted_apple_chain", {
+        p_user_id: userId,
+        p_token: foreign[0],
+        p_bundle_id: bundleId,
+        p_environment: environment,
+        p_original_transaction_id: current.originalTransactionId.trim(),
+      });
+      if (adoptErr) {
+        console.error("adopt_deleted_apple_chain failed", adoptErr.code ?? "unknown");
+        return json({ error: "Could not verify purchase. Please try again." }, 503);
+      }
+      if (adopted !== "adopted" && adopted !== "owned") {
+        console.warn("appAccountToken mismatch");
+        return json({ error: "This purchase belongs to another account", code: "ownership_conflict" }, 403);
+      }
+      console.log(`billing_event category=deleted_chain_${adopted}`);
     }
 
     const ent = entitlementFrom(current, status, renewalInfo);
@@ -155,10 +192,6 @@ serve(async (req) => {
       return json({ error: "Subscription state unavailable; retry verification" }, 503);
     }
 
-    const admin = createClient(
-      Deno.env.get("SUPABASE_URL")!,
-      Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,
-    );
     const tier = ent?.tier ?? "free";
     const expiresAt = ent?.expiresAt ?? null;
     const { data: applied, error } = await admin.rpc("apply_apple_entitlement", {
