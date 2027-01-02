@@ -133,6 +133,6 @@ Trang chủ nói về tập luyện, tiến bộ và Koa (Kiệt 27/12/2026). T�
 
 - **Cảnh tập** (`src/img/film/{wide,tall,turn}/`): quay bằng Blender từ Motion Kit của ASCND; quay lại bằng `apps/site/tools/render-film.sh [wide|tall|turn]`. Bản xem 3D trong app chỉ có ở bản Debug, nên lời trên trang **không** được hứa tính năng đó.
 - **Koa** (`src/img/film/koa/`, `src/img/scene/koa-bedtime.webp`): xuất thẳng từ `ASCNDCore`, không vẽ lại; đổi Koa trong app thì chạy `apps/site/tools/export-koa.sh`.
-- **Tấm xin phép AI** (`src/img/app/{vi,en,es}-consent.webp`): chụp thật trên simulator bằng backend giả; chụp lại bằng `apps/site/tools/capture-app-screens.sh <UDID>`.
+- **Tấm xin phép AI**: đã gỡ khỏi trang chủ (Kiệt 01/01/2027). Muốn đưa lại thì chụp bằng `apps/site/tools/capture-app-screens.sh <UDID>`.
 - **Ảnh khi chia sẻ link** (`src/img/og.jpg`, 1200 × 630): chụp phần mở đầu của trang tiếng Anh.
 - **Chữ:** Mona Sans (giấy phép OFL, `src/font/OFL.txt`), bản rút gọn có đủ dấu tiếng Việt, đặt ngay trên trang.

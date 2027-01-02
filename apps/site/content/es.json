@@ -369,8 +369,7 @@
           "Descarga una copia de tus datos o elimina tu cuenta en la app."
         ]
       ],
-      "link": "Leer la Política de privacidad",
-      "alt": "Aviso en la app: ¿Activar las funciones de IA? Aceptar o Ahora no"
+      "link": "Leer la Política de privacidad"
     },
     "speak": {
       "title": "Habla tu idioma.",

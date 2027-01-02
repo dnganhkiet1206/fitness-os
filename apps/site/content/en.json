@@ -369,8 +369,7 @@
           "Download a copy of your data, or delete your account in the app."
         ]
       ],
-      "link": "Read the Privacy Policy",
-      "alt": "The in-app request: Turn on AI features? Agree or Not now"
+      "link": "Read the Privacy Policy"
     },
     "speak": {
       "title": "It speaks your language.",

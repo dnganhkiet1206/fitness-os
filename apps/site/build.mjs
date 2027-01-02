@@ -118,12 +118,9 @@ function mailButton(t, subject, label) {
 }
 
 // ---- Tranh ----
-// Koa xuất từ chính app bằng tools/export-koa.sh; cảnh tập quay từ Motion Kit bằng tools/render-film.sh; giao diện app trên trang chủ vẽ bằng src/demo.js, tấm xin phép AI chụp bằng tools/capture-app-screens.sh.
+// Koa xuất từ chính app bằng tools/export-koa.sh; cảnh tập quay từ Motion Kit bằng tools/render-film.sh; giao diện app trên trang chủ vẽ bằng src/demo.js.
 const art = (n, cls = '', attrs = 'alt=""') => `<img class="${cls}" src="${asset(`img/scene/${n}.webp`)}" ${attrs} decoding="async">`;
 const lazy = 'alt="" loading="lazy"';
-// Kích thước đọc từ chính tệp (WebP VP8), để chụp lại màn hình không phải sửa số ở đây.
-const size = (p) => { const b = readFileSync(join(here, 'src', p)); return [b.readUInt16LE(26) & 0x3fff, b.readUInt16LE(28) & 0x3fff]; };
-const screen = (l, n, alt, [w, h] = size(`img/app/${l}-${n}.webp`)) => `<img src="${asset(`img/app/${l}-${n}.webp`)}" width="${w}" height="${h}" alt="${esc(alt)}" loading="lazy" decoding="async">`;
 const count = (n) => readdirSync(join(here, 'src/img/film', n)).filter((f) => /^\d+\.webp$/.test(f)).length;
 
 // ---- Nội dung từng trang ----
@@ -193,10 +190,7 @@ const render = {
 
       <section class="trust" aria-labelledby="trust">
         <h2 id="trust">${esc(h.trust.title)}</h2>
-        <div class="trust__body">
-          <dl class="lines">${h.trust.items.map(([a, b]) => `<div><dt>${esc(a)}</dt><dd>${esc(b)}</dd></div>`).join('')}</dl>
-          <div class="sheet">${screen(l, 'consent', h.trust.alt)}</div>
-        </div>
+        <dl class="lines">${h.trust.items.map(([a, b]) => `<div><dt>${esc(a)}</dt><dd>${esc(b)}</dd></div>`).join('')}</dl>
         <p><a class="more" href="${href(l, 'privacy')}">${esc(h.trust.link)}</a></p>
       </section>
 
