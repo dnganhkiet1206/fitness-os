@@ -8,7 +8,7 @@ Site tĩnh cho những gì App Store và luồng tài khoản cần (#527, 23/10
 | Điều khoản sử dụng | `/terms/` … | Đi cùng chính sách; gồm miễn trừ sức khoẻ |
 | Dữ liệu và AI | `/ai-data/` … | Cài đặt → nút thông tin; chữ "mỗi tính năng gửi gì" lấy từ `aiconsent.*` của app |
 | Giấy phép mã nguồn mở | `/licenses/` … | Cài đặt → nút thông tin → Giấy phép (MIT / BSD / Apache đòi kèm nguyên văn) |
-| Landing (trang gốc) | `/` · `/vi/` · `/es/` | Giới thiệu thương hiệu: một rep squat trong studio tối, app trên iPhone, Koa gánh tạ |
+| Landing (trang gốc) | `/` · `/vi/` · `/es/` | Giới thiệu thương hiệu: một rep squat trong studio tối, thẻ thật của app bấm được, bản dùng thử, Koa gánh tạ |
 | Trợ giúp và hỗ trợ | `/help/` … | Support URL của App Store |
 | Đổi / đặt lại mật khẩu | `/reset-password/` … | Cài đặt → Đổi mật khẩu mở trang này: nhập email, nhận link, chọn mật khẩu mới |
 | Xoá tài khoản | `/delete-account/` … | Apple yêu cầu lối xoá tài khoản xem được từ ngoài app |
@@ -100,10 +100,19 @@ Trang chủ luôn là phòng tập tối: nền đen, chữ phấn, đèn cam h�
 ## Trang chủ chuyển động thế nào
 
 - Mỗi cảnh là một chuỗi ảnh quay sẵn, vẽ lên canvas theo vị trí cuộn (`src/site.js`). Tải thưa trước rồi lấp dần, nên mạng chậm vẫn cuộn được.
-- Màn hình trên iPhone là ảnh chụp app thật, ghép vào đúng bốn góc của kính ở từng khung (`film/phone/quad.json`), nằm dưới lớp phản chiếu. Đổi ngôn ngữ chỉ đổi ảnh màn hình, không phải quay lại.
+- Phần giới thiệu app **không có khung điện thoại** (Kiệt 01/01/2027): thẻ của app vẽ bằng HTML, nằm thẳng trên trang và bấm được.
 - Cuộn chuột mượt bằng [Lenis](https://github.com/darkroomengineering/lenis) 1.3.32 (MIT, `src/vendor/`, chép vào repo nên không tải gì từ ngoài). Màn cảm ứng cuộn như thường. Không dùng GSAP: giấy phép của nó không phải mã nguồn mở.
-- Đổi ngôn ngữ (nút trên đầu trang hay ba chiếc máy ở phần "Nói tiếng của bạn") thì ở nguyên chỗ đang đọc.
+- Đổi ngôn ngữ (nút trên đầu trang hay ba nút ở phần "Nói tiếng của bạn") thì ở nguyên chỗ đang đọc.
 - Bật Giảm chuyển động, hay không có JavaScript: trang hiện ảnh tĩnh, đủ nội dung.
+
+## Bản dùng thử (`src/demo.js`)
+
+- Nút "Dùng thử app" mở bản thử: Hôm nay → tập → nghỉ → xong buổi → Tiến bộ. Trên điện thoại nó chiếm cả màn hình; trên máy tính app nằm bên phải, lời dẫn bên trái.
+- Một trạng thái chung cho thẻ trên trang và bản thử: đổi số kg trên trang rồi bấm "Xong set" là sang đúng màn nghỉ với số đó; ghi được bao nhiêu thì trang Tiến bộ tính theo bấy nhiêu (Epley, như app).
+- Chữ lấy thẳng từ `Localizable.xcstrings`: viết `t('khoá')` trong `demo.js` là `build.mjs` tự gom. Thiếu khoá thì dựng lỗi.
+- Hình: dáng người từ `WorkoutArt`, khiên từ `Medals`, tranh từ `DayWorkoutScene`, Koa từ `tools/export-koa.sh`. Để ở `src/img/demo/`.
+- Không lưu, không gửi gì, không tải gì từ ngoài. `tools/check.mjs` bấm ngẫu nhiên 4.800 lần mỗi thứ tiếng để bắt màn vỡ.
+- Đổi giao diện màn tập, màn nghỉ hay Tiến bộ trong app thì xem lại tệp này: nó vẽ lại bằng tay, không tự theo.
 
 ## Cái gì lên trang, cái gì không
 
@@ -119,8 +128,8 @@ Trang chủ chỉ nói về tập luyện, tiến bộ và Koa (Kiệt 27/12/202
 
 ## Ảnh
 
-- **Cảnh tập và iPhone** (`src/img/film/{wide,tall,turn,phone}/`): quay bằng Blender từ Motion Kit của ASCND; quay lại bằng `apps/site/tools/render-film.sh [wide|tall|turn|phone]`. Bản xem 3D trong app chỉ có ở bản Debug, nên lời trên trang **không** được hứa tính năng đó.
+- **Cảnh tập** (`src/img/film/{wide,tall,turn}/`): quay bằng Blender từ Motion Kit của ASCND; quay lại bằng `apps/site/tools/render-film.sh [wide|tall|turn]`. Bản xem 3D trong app chỉ có ở bản Debug, nên lời trên trang **không** được hứa tính năng đó.
 - **Koa** (`src/img/film/koa/`, `src/img/scene/koa-bedtime.webp`): xuất thẳng từ `ASCNDCore`, không vẽ lại; đổi Koa trong app thì chạy `apps/site/tools/export-koa.sh`.
-- **Màn hình app** (`src/img/app/{vi,en,es}-{plan,set,done,gains,consent}.webp`): chụp thật trên simulator bằng backend giả, giao diện tối; chụp lại bằng `apps/site/tools/capture-app-screens.sh <UDID>`. Nút "3D" (chỉ có ở bản Debug) được xoá khỏi ảnh.
+- **Tấm xin phép AI** (`src/img/app/{vi,en,es}-consent.webp`): chụp thật trên simulator bằng backend giả; chụp lại bằng `apps/site/tools/capture-app-screens.sh <UDID>`.
 - **Ảnh khi chia sẻ link** (`src/img/og.jpg`, 1200 × 630): chụp phần mở đầu của trang tiếng Anh.
 - **Chữ:** Mona Sans (giấy phép OFL, `src/font/OFL.txt`), bản rút gọn có đủ dấu tiếng Việt, đặt ngay trên trang.

@@ -6,6 +6,7 @@ import { readFileSync, readdirSync, existsSync, statSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { dirname, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { createRequire } from 'node:module';
 
 const site = join(dirname(fileURLToPath(import.meta.url)), '..');
 const dist = join(site, 'dist');
@@ -60,6 +61,27 @@ for (const l of ['en', 'vi', 'es']) {
 }
 const headers = readFileSync(join(dist, '_headers'), 'utf8');
 for (const h of ['Strict-Transport-Security', 'nosniff', "frame-ancestors 'none'", 'Permissions-Policy', 'no-store']) if (!headers.includes(h)) bad.push(`_headers thiếu ${h}`);
+
+// Bản dùng thử: bấm ngẫu nhiên vào đúng những nút đang hiện, ba thứ tiếng. Không được vỡ, không được hiện chữ hỏng.
+const demo = createRequire(import.meta.url)('../src/demo.js');
+for (const l of ['en', 'vi', 'es']) {
+  const env = JSON.parse(readFileSync(join(dist, l === 'en' ? '' : l, 'index.html'), 'utf8').match(/id="demo-env">([^]*?)<\/script>/)[1]);
+  const V = demo.kit(env);
+  let seed = 7, seen = new Set();
+  const dice = (n) => (seed = (seed * 48271) % 2147483647) % n;
+  for (let run = 0; run < 60; run++) {
+    const s = demo.fresh();
+    for (let k = 0; k < 80; k++) {
+      const html = V.screen(s);
+      seen.add(s.screen);
+      if (/undefined|NaN|null|%@|lld/.test(html)) { bad.push(`demo ${l}: chữ hỏng ở màn ${s.screen}`); run = 60; break; }
+      const acts = [...html.matchAll(/data-act="(\w+)"(?: data-arg="([^"]+)")?/g)];
+      const [, act, arg] = acts[dice(acts.length)];
+      demo.press(s, act, arg);
+    }
+  }
+  if (seen.size !== 5) bad.push(`demo ${l}: chỉ tới được ${[...seen]}`);
+}
 
 if (bad.length) { console.error(`✘ ${bad.length} lỗi:\n${bad.map((x) => `  ${x}`).join('\n')}`); process.exit(1); }
 console.log(`✔ ${pages.length} trang: link, ảnh, CSP, ba thứ tiếng, header đều ổn`);

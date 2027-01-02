@@ -319,13 +319,16 @@
           "See yourself get stronger.",
           "Every lift, against your first session in the last 90 days."
         ]
-      ],
-      "alts": [
-        "ASCND Today screen: Full Body A session and the start button",
-        "ASCND workout screen: Squat, 80 kg, 5 reps",
-        "ASCND rest screen: Koa breathing while the timer counts down",
-        "ASCND Progress screen: strength per lift compared with the first session"
       ]
+    },
+    "demo": {
+      "barbell": "Barbell",
+      "title": "Try it right here.",
+      "body": "No download, no account. The numbers are examples and nothing is saved.",
+      "open": "Try the app",
+      "badge": "Demo",
+      "again": "Start over",
+      "close": "Close"
     },
     "koa": {
       "title": "Koa lifts too.",
@@ -364,7 +367,7 @@
     },
     "speak": {
       "title": "It speaks your language.",
-      "body": "The whole app, from every button to what Koa says. Tap a phone to switch this page."
+      "body": "The whole app, from every button to what Koa says. Tap a button to switch this page."
     },
     "facts": [
       [

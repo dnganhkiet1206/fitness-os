@@ -319,13 +319,16 @@
           "Mira cómo ganas fuerza.",
           "Cada ejercicio, frente a tu primera sesión de los últimos 90 días."
         ]
-      ],
-      "alts": [
-        "Pantalla Hoy de ASCND: sesión Full Body A y botón para empezar",
-        "Pantalla de entreno de ASCND: Squat, 80 kg, 5 reps",
-        "Pantalla de descanso de ASCND: Koa respira mientras corre el reloj",
-        "Pantalla Progreso de ASCND: fuerza por ejercicio frente a la primera sesión"
       ]
+    },
+    "demo": {
+      "barbell": "Barra",
+      "title": "Pruébala aquí mismo.",
+      "body": "Sin descargas ni cuenta. Los datos son de ejemplo y no se guarda nada.",
+      "open": "Probar la app",
+      "badge": "Demo",
+      "again": "Empezar de nuevo",
+      "close": "Cerrar"
     },
     "koa": {
       "title": "Koa también entrena.",
@@ -364,7 +367,7 @@
     },
     "speak": {
       "title": "Habla tu idioma.",
-      "body": "Toda la app, de cada botón a lo que dice Koa. Toca un teléfono para cambiar esta página."
+      "body": "Toda la app, desde cada botón hasta lo que dice Koa. Toca un botón para cambiar el idioma de esta página."
     },
     "facts": [
       [
