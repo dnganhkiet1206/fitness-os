@@ -20,9 +20,9 @@ DO $$ BEGIN
 END $$;
 RESET ROLE;
 SET ROLE service_role;
--- 775 xu cách đây 23 giờ (hôm qua theo lịch, kể cả theo UTC): vẫn trong cửa sổ
+-- 775 xu một giây trước nửa đêm UTC vừa qua: hôm qua theo ngày UTC, nhưng vẫn trong 24 giờ
 INSERT INTO mascot_transactions (user_id, amount, reason, ref_key, created_at)
-  VALUES ('ad000000-0000-4000-8000-000000000001', 775, 'thử', 'seed:r1-new', now() - interval '23 hours');
+  VALUES ('ad000000-0000-4000-8000-000000000001', 775, 'thử', 'seed:r1-new', date_trunc('day', now()) - interval '1 second');
 RESET ROLE;
 SELECT pg_temp.who('ad000000-0000-4000-8000-000000000001'); SET ROLE authenticated;
 DO $$ BEGIN
