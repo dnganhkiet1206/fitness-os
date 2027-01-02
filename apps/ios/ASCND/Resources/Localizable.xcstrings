@@ -508,25 +508,48 @@
         }
       }
     },
-    "duo.summary %lld %@ %lld": {
+    "duo.sets %lld": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "You %1$lld sets · %2$@ %3$lld sets"
+            "value": "%lld sets"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tú %1$lld series · %2$@ %3$lld series"
+            "value": "%lld series"
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Bạn %1$lld set · %2$@ %3$lld set"
+            "value": "%lld set"
+          }
+        }
+      }
+    },
+    "duo.turn.you": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your turn"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tu turno"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tới lượt bạn"
           }
         }
       }

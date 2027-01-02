@@ -98,6 +98,41 @@ struct DuoBar: View {
   }
 }
 
+/// What the two of them did, side by side, once every set is done.
+///
+/// Kết quả của hai người khi xong hết set (mock 2, màn 4). Phần của bạn tập không được lưu vào lịch sử.
+struct DuoSummary: View {
+  let partner: String
+  let mine: Int
+  let theirs: Int
+
+  var body: some View {
+    HStack(spacing: 0) {
+      side(String(localized: "duo.you"), mine)
+      Divider()
+      side(partner, theirs)
+    }
+    .fixedSize(horizontal: false, vertical: true)
+    .background(DS.Color.foreground.swiftUI.opacity(0.06), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+  }
+
+  private func side(_ name: String, _ sets: Int) -> some View {
+    VStack(alignment: .leading, spacing: 2) {
+      Text(verbatim: name)
+        .font(DS.TextStyle.footnote)
+        .foregroundStyle(DS.Color.mutedForeground.swiftUI)
+      Text(String(localized: "duo.sets \(sets)"))
+        .font(DS.TextStyle.title2.monospacedDigit())
+        .foregroundStyle(DS.Color.foreground.swiftUI)
+    }
+    .lineLimit(1)
+    .minimumScaleFactor(0.7)
+    .frame(maxWidth: .infinity, alignment: .leading)
+    .padding(DS.Spacing.md)
+    .accessibilityElement(children: .combine)
+  }
+}
+
 /// One end of the barbell. It opens with the plates the last lifter used, then the plates to take off slide out and the ones
 /// to put on slide in with an orange rim, so the picture says what the hands do.
 ///

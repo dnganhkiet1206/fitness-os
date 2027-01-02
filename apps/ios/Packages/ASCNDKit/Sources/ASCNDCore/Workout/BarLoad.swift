@@ -26,6 +26,9 @@ public enum BarLoad {
     public let remove: [Double]
     /// Bánh lắp thêm, từ trong ra.
     public let add: [Double]
+    /// Đã lắp sẵn, không phải đổi gì.
+    public init(loaded: [Double]) { self.init(keep: loaded, remove: [], add: []) }
+    init(keep: [Double], remove: [Double], add: [Double]) { (self.keep, self.remove, self.add) = (keep, remove, add) }
     public var after: [Double] { keep + add }
     public var isEmpty: Bool { remove.isEmpty && add.isEmpty }
   }

@@ -310,6 +310,8 @@ struct SettingsSheet: View {
             if let gone {
               await services.sync.purge(userId: gone)
               await services.purgeWorkoutDays(userId: gone)
+              // Tên và mức tạ của bạn tập cũng là dữ liệu của tài khoản này.
+              UserDefaults.standard.removeObject(forKey: WorkoutView.duoStoreKey(gone))
             }
             await Self.signOut(services)
           }
